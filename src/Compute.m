@@ -114,6 +114,8 @@ else
 end
 
 tlm.var.time_for_geometry=toc;
+tlm.var.study_mesh_nodes = numvertex;
+tlm.var.study_mesh_elements = numelem;
 
 %Message=sprintf('\n\t * Mesh Statitics: %u �l�ments, %u nodes',size(fem.mesh.t,2),size(fem.mesh.p,2));
 Message=sprintf('\n\t * Mesh Statitics: %u �l�ments, %u nodes',numelem,numvertex);
@@ -153,7 +155,7 @@ end
 % Search for the numbers of the points PT1, PT2, ... in the global mesh
 % Flag each domains and fix their conductivity & permittivity
 
-tic;
+tlmTimer = tic;
 
 if (tlm.conf.dim==2)
     [tlm,model]=RechercheIndice2D(tlm,model);
@@ -222,8 +224,26 @@ cirPath = sprintf('%s\\%s\\%s.cir', tlm.conf.store, tlm.conf.Name, tlm.conf.Name
 % LANCEMENT DE XYCE EN PARALLÈLE VIA LINUX (WSL)
 % =========================================================================
 
-% 1. Définir le nombre de cœurs à utiliser (on met 10 pour garder de la marge pour Windows)
-num_cores = '8'; % Ajustez selon votre machine (ex: 4, 8, 16, etc.)
+% Recheck the WSL CPU limit at the point of launching the solver.
+[available, maximum, diagnostic] = biocadMPILimit();
+if maximum < 1
+    error('BIOCAD:MPIUnavailable', '%s', diagnostic);
+end
+if isfield(tlm.conf, 'mpiProcesses')
+    requested = tlm.conf.mpiProcesses;
+else
+    requested = 8; % compatibility with older direct callers
+end
+validateattributes(requested, {'numeric'}, {'scalar','real','finite','integer','positive'});
+actual = min(requested, maximum);
+if actual < requested
+    warning('BIOCAD:MPILimit', 'MPI count reduced from %d to %d due to the 90%% limit.', requested, actual);
+end
+num_cores = num2str(actual);
+tlm.var.mpi_processes = actual;
+tlm.var.mpi_available = available;
+tlm.var.mpi_maximum = maximum;
+tlm.var.xyce_seconds = NaN;
 
 % 2. Le chemin de ton exécutable Xyce compilé sous Linux
 xyceLinuxPath = '/usr/local/xyce_mpi/bin/Xyce';
@@ -248,15 +268,23 @@ if exist(cirPathWindows, 'file')
     
     disp(['Lancement de Xyce Parallel (WSL) sur ', num_cores, ' coeurs...']);
     
-    % 6. Lancement de la simulation !
-    tic; % Démarre un chronomètre
-    system(commande_xyce);
-    temps_xyce = toc; % Arrête le chronomètre
-    
-    disp(['Simulation Xyce terminée en ', num2str(temps_xyce), ' secondes !']);
+    % Use an independent timer and stop immediately on Xyce failure.
+    xyceTimer = tic;
+    status = system(commande_xyce);
+    temps_xyce = toc(xyceTimer);
+    tlm.var.xyce_seconds = temps_xyce;
+    if status ~= 0
+        error('BIOCAD:XyceFailed', ...
+            'Xyce failed (exit code %d). See MATLAB Command Window for details.', status);
+    end
+    message = sprintf('Simulation Xyce terminée en %.2f secondes avec %d processus MPI !', ...
+        temps_xyce, actual);
+    disp(message);
+    if tlm.conf.log == 1
+        fprintf(fil, '\n %s\n', message);
+    end
 else
-    warning('Le chemin de Xyce n''a pas été trouvé. Lancement de ngspice à la place.');
-    system(sprintf('ngspice \"%s\\%s\\%s.cir\"', tlm.conf.store, tlm.conf.Name, tlm.conf.Name));
+    error('BIOCAD:MissingCircuit', 'Input circuit not found: %s', cirPathWindows);
 end
 
 % move resulting files in tlm.conf.store/tlm.conf.Name ( results directory)
@@ -277,20 +305,20 @@ end
 % go to said directory
 cd(strcat(tlm.conf.store, "\", tlm.conf.Name));
 
-tlm.var.time_for_tlm=toc;
-
-Message=sprintf('\n\t * Generate ascii file (%s.spi): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
-disp(Message);
-if tlm.conf.log==1
-    fprintf(fil,'\n\t * Generate ascii file (%s.spi): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
-    fprintf(fil,'\n ');
+tlm.var.time_for_tlm = toc(tlmTimer);
+% For the current 3D Xyce workflow, stop if the expected output is absent.
+if tlm.conf.dim == 3
+    csvName = sprintf('%s.cir.FD.csv', tlm.conf.Name);
+    csvInfo = dir(csvName);
+    if isempty(csvInfo) || csvInfo(1).bytes == 0
+        error('BIOCAD:MissingXyceOutput', 'Xyce did not generate a nonempty %s.', csvName);
+    end
 end
-        
-Message=sprintf('\n\t * Generate ascii file (%s_XX.spi_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
+
+Message = sprintf('\n\t * Xyce output (%s.cir.FD.csv): impedance and nodal potentials', tlm.conf.Name);
 disp(Message);
-if tlm.conf.log==1
-    fprintf(fil,'\n\t * Generate ascii file (%s_XX.spi_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-    fprintf(fil,'\n ');
+if tlm.conf.log == 1
+    fprintf(fil, '\n%s\n', Message);
 end
 
 % Solve the Problem by Finite Element Method
@@ -304,7 +332,7 @@ if (tlm.conf.calcul==1 || tlm.conf.calcul==2)
         fprintf(fil,'\n ');
     end
     
-    tic;
+    femTimer = tic;
     
     if (tlm.conf.dim==2)
         [tlm,model]=SolFEM2D(tlm,model);
@@ -312,7 +340,7 @@ if (tlm.conf.calcul==1 || tlm.conf.calcul==2)
         [tlm,model]=SolFEM3D(tlm,model);
     end
     
-    tlm.var.time_for_fem=toc;
+    tlm.var.time_for_fem=toc(femTimer);
     
     Message=sprintf('\n\t * Generate ascii file (%s.fem): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
     disp(Message);
@@ -341,7 +369,7 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
         fprintf(fil,'\n ');
     end
     
-    tic;
+    anaTimer = tic;
     
     if (tlm.conf.dim==2)
        [tlm,fem]=SolANA2D(tlm,fem);
@@ -349,7 +377,7 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
        [tlm,model]=SolANA3D(tlm,model);
     end
     
-    tlm.var.time_for_ana=toc;
+    tlm.var.time_for_ana=toc(anaTimer);
     
     Message=sprintf('\n\t * Generate ascii file (%s.ana): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
     disp(Message);

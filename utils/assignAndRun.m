@@ -18,6 +18,7 @@
 %   app - Biocad application
 function assignAndRun(app)
     global tlm;
+    tlm.conf.mpiProcesses = biocadStudyUI('selection', app);
     
     % Debug
     tlm.conf.save = 1;
@@ -151,6 +152,10 @@ function assignAndRun(app)
     if tlm.conf.log == 1 % open log file
         name = sprintf('%s_postprocess.log', tlm.conf.Name);
         fil = fopen(name, 'w');
+        if fil < 0
+            error('BIOCAD:LogFile', 'Cannot open study log: %s', name);
+        end
+        logGuard = onCleanup(@() fclose(fil)); %#ok<NASGU>
     else
         fil = 0;
     end
@@ -168,9 +173,7 @@ function assignAndRun(app)
 
     app.tlm = tlm;
     
-    if tlm.conf.log == 1
-        fclose(fil); % close log file
-    end
+    % logGuard closes the log on success or error.
     app.lastResultFolderName = tlm.conf.Name;
     cd(tlm.conf.src);
     %ajouté par vsnz le 09/10/2024
