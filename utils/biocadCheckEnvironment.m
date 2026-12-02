@@ -1,6 +1,6 @@
 
 function status = biocadCheckEnvironment()
-
+    import com.comsol.model.util.*
     % Default environment status
     status.comsol = false;
     status.xyce = false;
@@ -20,7 +20,7 @@ function status = biocadCheckEnvironment()
         end
 
         % Check the actual server connection
-        import com.comsol.model.util.*
+        
         ModelUtil.tags();
 
         status.comsol = true;
