@@ -1,6 +1,7 @@
 function runNativeTiC(app)
 % Run the existing TiC electrical study without saving the MPH file.
 % The plots show input impedance (Vin / terminal 1 current), not TLM.
+    biocadMaterialUI('apply', app);
     model = app.loadedModel.model;
     study = model.study('std3');
     step = study.feature('freq');
@@ -19,7 +20,6 @@ function runNativeTiC(app)
     fprintf('[BIOCAD] Study completed in %.2f seconds\n', ...
         toc(studyTime));
 
-    study.run();
     solTags = string(study.getSolverSequences('SolverSequence'));
     if numel(solTags) ~= 1
         error('Expected one electrical solver sequence; inspect mphsolutioninfo(model).');

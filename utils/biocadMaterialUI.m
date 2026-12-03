@@ -1,0 +1,117 @@
+function biocadMaterialUI(action, app)
+% Show separate culture-medium and extracellular-matrix material controls.
+% CM1 and CM2 keep their existing app properties for saved studies and TLM.
+    switch action
+        case 'init'
+            updatePanelVisibility(app, false);
+        case 'refresh'
+            [mediumTag, matrixTag] = materialTags(app.loadedModel.model);
+            hasMatrix = ~isempty(matrixTag);
+            updatePanelVisibility(app, hasMatrix);
+            readMaterial(app.loadedModel.model, mediumTag, ...
+                app.CM1_conduct, app.CM1_permit);
+            if hasMatrix
+                readMaterial(app.loadedModel.model, matrixTag, ...
+                    app.CM2_conduct, app.CM2_permit);
+            end
+        case 'apply'
+            [mediumTag, matrixTag] = materialTags(app.loadedModel.model);
+            writeMaterial(app.loadedModel.model, mediumTag, ...
+                app.CM1_conduct.Value, app.CM1_permit.Value);
+            writeMaterial(app.loadedModel.model, matrixTag, ...
+                app.CM2_conduct.Value, app.CM2_permit.Value);
+        otherwise
+            error('BIOCAD:MaterialUI', 'Unknown material action: %s', action);
+    end
+end
+
+function updatePanelVisibility(app, hasMatrix)
+    if hasMatrix
+        app.CultureMediumPanel.Position = [9 361 450 76];
+        app.MatrixPanel.Visible = 'on';
+        conductY = 28;
+        permitY = 2;
+    else
+        app.CultureMediumPanel.Position = [9 277 450 160];
+        app.MatrixPanel.Visible = 'off';
+        conductY = 109;
+        permitY = 79;
+    end
+    conductControls = {app.CM1_conduct_Label, app.CM1_conduct, ...
+        app.CM1_conduct_unit};
+    permitControls = {app.CM1_permit_Label, app.CM1_permit, ...
+        app.CM1_unit};
+    for k = 1:numel(conductControls)
+        position = conductControls{k}.Position;
+        position(2) = conductY;
+        conductControls{k}.Position = position;
+        position = permitControls{k}.Position;
+        position(2) = permitY;
+        permitControls{k}.Position = position;
+    end
+end
+
+function [mediumTag, matrixTag] = materialTags(model)
+    mediumTag = '';
+    matrixTag = '';
+    if isempty(model)
+        return
+    end
+    materials = model.component('comp1').material;
+    tags = string(materials.tags());
+    for k = 1:numel(tags)
+        tag = char(tags(k));
+        label = lower(strtrim(char(model.component('comp1').material(tag).label())));
+        if strcmp(label, 'culture medium') || strcmp(label, 'milorga')
+            mediumTag = tag;
+        elseif strcmp(label, 'matrix') || ...
+                strcmp(label, 'extracellular matrix') || ...
+                strcmp(label, 'matrice extracellulaire')
+            matrixTag = tag;
+        end
+    end
+end
+
+function readMaterial(model, tag, conduct, permit)
+    if isempty(tag)
+        return
+    end
+    group = model.component('comp1').material(tag).propertyGroup('def');
+    conduct.Value = numericProperty(group.getStringArray('electricconductivity'), ...
+        conduct.Value);
+    permit.Value = numericProperty(group.getStringArray('relpermittivity'), ...
+        permit.Value);
+end
+
+function value = numericProperty(raw, fallback)
+    if iscell(raw)
+        raw = raw{1};
+    end
+    raw = string(raw);
+    if isempty(raw)
+        value = fallback;
+        return
+    end
+    value = str2double(raw(1));
+    if ~isfinite(value)
+        value = fallback;
+    end
+end
+
+function writeMaterial(model, tag, conduct, permit)
+    if isempty(tag)
+        return
+    end
+    validateattributes(conduct, {'numeric'}, ...
+        {'scalar', 'real', 'finite', 'nonnegative'});
+    validateattributes(permit, {'numeric'}, ...
+        {'scalar', 'real', 'finite', 'nonnegative'});
+    group = model.component('comp1').material(tag).propertyGroup('def');
+    group.set('electricconductivity', isotropicTensor(conduct));
+    group.set('relpermittivity', isotropicTensor(permit));
+end
+
+function tensor = isotropicTensor(value)
+    tensor = repmat({'0'}, 1, 9);
+    tensor([1 5 9]) = {num2str(value, 16)};
+end
