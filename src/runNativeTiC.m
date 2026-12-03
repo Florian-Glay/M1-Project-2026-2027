@@ -19,7 +19,6 @@ function runNativeTiC(app)
     fprintf('[BIOCAD] Study completed in %.2f seconds\n', ...
         toc(studyTime));
 
-    study.run();
     solTags = string(study.getSolverSequences('SolverSequence'));
     if numel(solTags) ~= 1
         error('Expected one electrical solver sequence; inspect mphsolutioninfo(model).');

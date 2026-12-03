@@ -136,9 +136,6 @@ function assignAndRun(app)
     
     
     % Initialize other geometry parameters
-    app.loadedModel.model.mesh(tlm.conf.mesh_label).feature('size').set('hauto',tlm.conf.mesh);
-    app.loadedModel.model.mesh(tlm.conf.mesh_label).run;
-    
     tlm.model = app.loadedModel.model;
 
     tlm = IniGeoPhy(tlm,tlm.model,app);
