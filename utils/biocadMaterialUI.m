@@ -77,9 +77,9 @@ function readMaterial(model, tag, conduct, permit)
         return
     end
     group = model.component('comp1').material(tag).propertyGroup('def');
-    conduct.Value = numericProperty(group.get('electricconductivity'), ...
+    conduct.Value = numericProperty(group.getStringArray('electricconductivity'), ...
         conduct.Value);
-    permit.Value = numericProperty(group.get('relpermittivity'), ...
+    permit.Value = numericProperty(group.getStringArray('relpermittivity'), ...
         permit.Value);
 end
 
@@ -88,6 +88,10 @@ function value = numericProperty(raw, fallback)
         raw = raw{1};
     end
     raw = string(raw);
+    if isempty(raw)
+        value = fallback;
+        return
+    end
     value = str2double(raw(1));
     if ~isfinite(value)
         value = fallback;
