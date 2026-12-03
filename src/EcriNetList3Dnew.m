@@ -426,9 +426,9 @@ for i=1:1:size(fem_mesh_p,2)                                        % Loop on th
                         tlm.conf.Capacitor = tlm.conf.Capacitor + 1;
                     end
                 elseif ((fem_mesh_t(5,tlm.result{i}{j-5})==tlm.ind.dom.Cytoplasme(1))&&...     % Here we are exactly on the special boundary (cell membrane)
-                        (fem_mesh_t(5,tlm.result{i}{j-6})==tlm.ind.dom.MilOrga))||...                 
+                        (ismember(fem_mesh_t(5,tlm.result{i}{j-6}), tlm.ind.dom.MilOrga)))||...
                        ((fem_mesh_t(5,tlm.result{i}{j-6})==tlm.ind.dom.Cytoplasme(1))&&...
-                        (fem_mesh_t(5,tlm.result{i}{j-5})==tlm.ind.dom.MilOrga))
+                        (ismember(fem_mesh_t(5,tlm.result{i}{j-5}), tlm.ind.dom.MilOrga)))
                         % Impedance in the organic medium
                         if tlm.result{i}{j-4}~=-1
                             fprintf(fid, 'Rmter%u_%u\t%umter\t%umter\t%17.16e\n',i, tlm.result{i}{j-6}, i, tlm.result{i}{j-6}, tlm.result{i}{j-4});
@@ -448,9 +448,9 @@ for i=1:1:size(fem_mesh_p,2)                                        % Loop on th
                             tlm.conf.Capacitor=tlm.conf.Capacitor+1;
                         end
                 elseif ((fem_mesh_t(5,tlm.result{i}{j-5})==tlm.ind.dom.Cytoplasme(2))&&...     % Here we are exactly on the special boundary (cell membrane)
-                        (fem_mesh_t(5,tlm.result{i}{j-6})==tlm.ind.dom.MilOrga))||...                 
+                        (ismember(fem_mesh_t(5,tlm.result{i}{j-6}), tlm.ind.dom.MilOrga)))||...
                        ((fem_mesh_t(5,tlm.result{i}{j-6})==tlm.ind.dom.Cytoplasme(2))&&...
-                        (fem_mesh_t(5,tlm.result{i}{j-5})==tlm.ind.dom.MilOrga))
+                        (ismember(fem_mesh_t(5,tlm.result{i}{j-5}), tlm.ind.dom.MilOrga)))
                         % Impedance in the organic medium
                         if tlm.result{i}{j-4}~=-1
                             fprintf(fid, 'Rmter%u_%u\t%umter\t%umter\t%17.16e\n',i, tlm.result{i}{j-6}, i, tlm.result{i}{j-6}, tlm.result{i}{j-4});

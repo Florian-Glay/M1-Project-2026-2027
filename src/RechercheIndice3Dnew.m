@@ -47,65 +47,47 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     tlm.ind.pt.elec2 = find_node(coord_pt2); % Point sur l'électrode terminale
 
 
-    % --- 3. RÉCUPÉRATION DES ENSEMNLES DE DOMAINES VIA SÉLECTIONS COMSOL ---
-    % L'ordre des sélections est important sur COMSOL
+    % Resolve the COMSOL 3D selections and assign each domain its properties.
 
-    if numel(unique(fem_mesh_t(:))) == 3
-        domaines_MilOrga = getDomainsByLabel(model, 'MilOrg');
-        domaines_elec1 = getDomainsByLabel(model, 'Electrode1');
-        domaines_elec2 = getDomainsByLabel(model, 'Electrode2');
+    % Determine the physical regions from COMSOL selections, not domain count.
+    tlm.ind.dom.MilOrga = getDomainsByLabel(model, 'MilOrg');
+    tlm.ind.dom.elec1 = getDomainsByLabel(model, 'Electrode1');
+    tlm.ind.dom.elec2 = getDomainsByLabel(model, 'Electrode2');
 
-        % Création de variables - Ce sont des vecteurs d'indices de domaines
-        tlm.ind.dom.MilOrga = domaines_MilOrga;
-        tlm.ind.dom.elec1 = domaines_elec1;
-        tlm.ind.dom.elec2 = domaines_elec2;
+    regions = {
+        tlm.ind.dom.MilOrga, 'MilOrga';
+        tlm.ind.dom.elec1,   'electrode';
+        tlm.ind.dom.elec2,   'electrode'
+    };
+    optional = {
+        'Matrix',      'MilOrgb';
+        'PDMS',        'PDMS';
+        'Glass',       'Glass';
+        'Plastic Cap', 'Plastic_Cap'
+    };
+    for k = 1:size(optional, 1)
+        domains = getDomainsByLabel(model, optional{k, 1}, false);
+        if ~isempty(domains)
+            if ~isfield(tlm.var.sig, optional{k, 2}) || ...
+                    ~isfield(tlm.var.eps, optional{k, 2})
+                error('Parametres electriques manquants pour "%s".', optional{k, 1});
+            end
+            tlm.ind.dom.(optional{k, 2}) = domains;
+            regions(end + 1, :) = {domains, optional{k, 2}}; %#ok<AGROW>
+        end
+    end
 
-        % Assignation de l'Électrode 1 
-        tlm.dom.sig(domaines_elec1) = tlm.var.sig.electrode;
-        tlm.dom.eps(domaines_elec1) = tlm.var.eps.electrode;
-
-        % Assignation de l'Électrode 2
-        tlm.dom.sig(domaines_elec2) = tlm.var.sig.electrode;
-        tlm.dom.eps(domaines_elec2) = tlm.var.eps.electrode;
-
-        % Assignation du Milieu Organique (Fluide)
-        tlm.dom.sig(domaines_MilOrga) = tlm.var.sig.MilOrga;
-        tlm.dom.eps(domaines_MilOrga) = tlm.var.eps.MilOrga;
-    else
-        domaines_MilOrga = getDomainsByLabel(model, 'MilOrg');
-        domaines_elec1 = getDomainsByLabel(model, 'Electrode1');
-        domaines_elec2 = getDomainsByLabel(model, 'Electrode2');
-        domaines_PDMS = getDomainsByLabel(model, 'PDMS');
-        domaines_Glass = getDomainsByLabel(model, 'Glass');
-        domaines_Cap = getDomainsByLabel(model, 'Plastic Cap');
-
-        % Création de variables - Ce sont des vecteurs d'indices de domaines
-        tlm.ind.dom.MilOrga = domaines_MilOrga;
-        tlm.ind.dom.elec1 = domaines_elec1;
-        tlm.ind.dom.elec2 = domaines_elec2;
-
-        % Assignation de l'Électrode 
-        tlm.dom.sig(domaines_elec1) = tlm.var.sig.electrode;
-        tlm.dom.eps(domaines_elec1) = tlm.var.eps.electrode;
-        tlm.dom.sig(domaines_elec2) = tlm.var.sig.electrode;
-        tlm.dom.eps(domaines_elec2) = tlm.var.eps.electrode;
-
-        % Assignation du Milieu Organique (Fluide)
-        tlm.dom.sig(domaines_MilOrga) = tlm.var.sig.MilOrga;
-        tlm.dom.eps(domaines_MilOrga) = tlm.var.eps.MilOrga;
-
-        % Assignation du PDMS
-        tlm.dom.sig(domaines_PDMS) = tlm.var.sig.PDMS;
-        tlm.dom.eps(domaines_PDMS) = tlm.var.eps.PDMS;
-
-        % Assignation du Plastic Cap
-        tlm.dom.sig(domaines_Cap) = tlm.var.sig.Plastic_Cap;
-        tlm.dom.eps(domaines_Cap) = tlm.var.eps.Plastic_Cap;
-
-        % Assignation du Glass
-        tlm.dom.sig(domaines_Glass) = tlm.var.sig.Glass;
-        tlm.dom.eps(domaines_Glass) = tlm.var.eps.Glass;
-
+    assigned = [];
+    for k = 1:size(regions, 1)
+        domains = regions{k, 1};
+        tlm.dom.sig(domains) = tlm.var.sig.(regions{k, 2});
+        tlm.dom.eps(domains) = tlm.var.eps.(regions{k, 2});
+        assigned = [assigned, domains(:)']; %#ok<AGROW>
+    end
+    missing = setdiff(unique(double(fem_mesh_t(:))), unique(assigned));
+    if ~isempty(missing)
+        error('Domaines du maillage sans proprietes electriques : %s. Verifiez les selections COMSOL.', ...
+            mat2str(missing(:)'));
     end
 end
 
@@ -122,9 +104,12 @@ function idx = find_nearest_node(mesh_p, target)
     end
 end
 
-function domains = getDomainsByLabel(model, targetLabel)
+function domains = getDomainsByLabel(model, targetLabel, required)
+    if nargin < 3
+        required = true;
+    end
     component = model.component('comp1');
-    tags = component.selection.tags();
+    tags = string(component.selection.tags());
     domains = [];
     found = false;
     for i = 1:numel(tags)
@@ -145,8 +130,28 @@ function domains = getDomainsByLabel(model, targetLabel)
             found = true;
         end
     end
+    % Geometry-generated selections are not always exposed by
+    % component.selection.tags(). The material carries the same domain set.
+    if ~found && strcmpi(targetLabel, 'Matrix')
+        materialTags = string(component.material.tags());
+        for i = 1:numel(materialTags)
+            material = component.material(char(materialTags(i)));
+            if strcmpi(strtrim(char(material.label())), 'Matrix')
+                info = mphgetselection(material.selection);
+                if info.dimension ~= 3
+                    error('Le materiau "Matrix" doit couvrir des domaines 3D.');
+                end
+                domains = double(info.entities);
+                found = true;
+                break;
+            end
+        end
+    end
     if ~found
-        error('Selection COMSOL "%s" introuvable.', targetLabel);
+        if required
+            error('Selection COMSOL "%s" introuvable.', targetLabel);
+        end
+        return;
     end
     if isempty(domains)
         error('La selection "%s" est vide.', targetLabel);
