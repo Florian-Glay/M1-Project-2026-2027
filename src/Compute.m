@@ -212,13 +212,9 @@ end
 %dos('..\..\wspice3_test Simu1.cir');
 %dos(strcat("ngspice ", tlm.conf.Name)); % dos('ngspice Simu1.cir');
 
-% go to the directory that contains ngspice.exe
+% Run Xyce from the source directory; generated files are collected below.
 cd(tlm.conf.src);
 cd('src');
-
-xycePath = 'C:\Program Files\XyceNF_7.10\bin\Xyce.exe';
-ngspicePath = fullfile(pwd, 'ngspice.exe');
-cirPath = sprintf('%s\\%s\\%s.cir', tlm.conf.store, tlm.conf.Name, tlm.conf.Name);
 
 % =========================================================================
 % LANCEMENT DE XYCE EN PARALLÈLE VIA LINUX (WSL)

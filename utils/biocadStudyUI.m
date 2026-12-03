@@ -3,6 +3,7 @@ function varargout = biocadStudyUI(action, app, varargin)
     switch action
         case 'init'
             initControls(app);
+            buildComparisonTab(app);
         case 'refresh'
             refreshLimit(app);
         case 'selection'

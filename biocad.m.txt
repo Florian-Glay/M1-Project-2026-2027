@@ -112,6 +112,7 @@ classdef biocad < matlab.apps.AppBase
         BC1_Cyto_conduct_Label          matlab.ui.control.Label
         BC1_CytoLabel                   matlab.ui.control.Label
         CultureMediumPanel              matlab.ui.container.Panel
+        MatrixPanel                     matlab.ui.container.Panel
         CM2_unit                        matlab.ui.control.DropDown
         CM2_permit                      matlab.ui.control.NumericEditField
         CM2_permit_Label                matlab.ui.control.Label
@@ -260,16 +261,16 @@ classdef biocad < matlab.apps.AppBase
         lastAxisClicked = 0; % record the last ui axis that has been clicked on (context menu purpose)
         lastResultFolderName;
     end
-    
+
     properties (Access = public)
         tlm; % Description
     end
-    
+
     % [Created]
     methods (Access = public)
-        
+
         % ----- Initialization -----
-        
+
         % Initialize the cells property as a struct.
         % Input:
         %   app - Self app
@@ -286,10 +287,10 @@ classdef biocad < matlab.apps.AppBase
                 app.cells.number = countElements(app, "Cell");
             end
         end
-        
-        
+
+
         % ----- Parameters -----
-        
+
         % Get all ui children of a given parent that has the given ui type.
         % Inputs:
         %   app - Self app
@@ -301,7 +302,7 @@ classdef biocad < matlab.apps.AppBase
             for i = 1:length(children)
                 p = properties(children(i)); % list the properties of the component
                 hasChildren = length(p(ismember(p, 'Children') == 1)) > 0;
-                
+
                 if children(i).Type == type
                     components = [components children(i)];
                 elseif hasChildren
@@ -309,7 +310,7 @@ classdef biocad < matlab.apps.AppBase
                 end
             end
         end
-        
+
         % Change the available parameters given the system parameters at creation/load of parameters.
         % Input :
         %   app - Self app
@@ -317,17 +318,17 @@ classdef biocad < matlab.apps.AppBase
             % Change system labels
             app.EntryDimensionLabel.Text = strcat(string(app.settings.dimensions),'D');
             app.EntryProbeLabel.Text = string(app.settings.probes);
-            
+
             % Update electrode roles limits
             app.V0DropDown_E.Items = string(1:app.settings.probes);
             app.VDDropDown_E.Items = string(1:app.settings.probes);
             app.CurrentPositiveDropDown_E.Items = string(1:app.settings.probes);
             app.CurrentNegativeDropDown_E.Items = string(1:app.settings.probes);
-            
+
             % Write above the current file
             app.FoldernameLabel.Text = app.settings.workingDir;
         end
-        
+
         % Update the file information depending on the panel.
         % Inputs:
         %   app - Self app
@@ -344,10 +345,10 @@ classdef biocad < matlab.apps.AppBase
                     app.FileInfoEntryLabel_MicroSystem.Text = fileInfo;
             end
         end
-        
+
         % Append all editable children values from given parent to given array.
-        % Inputs: 
-        %   app - Self app 
+        % Inputs:
+        %   app - Self app
         %   parent - Parent component
         %   array - Destination array
         % Output:
@@ -361,54 +362,54 @@ classdef biocad < matlab.apps.AppBase
                 end
             end
         end
-        
+
         % Set all editable fields of given parent to values from given array.
         % This function relies on the order in which values were saved :
         % saved files will not be compatible after an interface update.
-        % Inputs: 
-        %   app - Self app 
+        % Inputs:
+        %   app - Self app
         %   parent - Destination parent component
         %   array - Source array
         function setValuesFromArray(app, parent, array)
             children = parent.Children;
             idx = 1;
-        
+
             for i = 1:length(children)
                 component = children(i);
                 if component.Type == "uidropdown" || ...
-                   component.Type == "uinumericeditfield"        
+                   component.Type == "uinumericeditfield"
                     if idx > numel(array)
                         error("Missing saved parameter at index %d.", idx);
-                    end        
-                    rawValue = string(array(idx));        
+                    end
+                    rawValue = string(array(idx));
                     fprintf("Index %d | Type: %s | Value: %s\n", ...
-                        idx, component.Type, rawValue);        
-                    if component.Type == "uidropdown"        
-                        if any(string(component.Items) == rawValue)        
-                            component.Value = rawValue;        
-                        else        
-                            error("Invalid dropdown value: %s", rawValue);        
-                        end        
-                    elseif component.Type == "uinumericeditfield"        
-                        value = str2double(rawValue);        
-                        if isfinite(value)        
-                            component.Value = value;        
-                        else        
+                        idx, component.Type, rawValue);
+                    if component.Type == "uidropdown"
+                        if any(string(component.Items) == rawValue)
+                            component.Value = rawValue;
+                        else
+                            error("Invalid dropdown value: %s", rawValue);
+                        end
+                    elseif component.Type == "uinumericeditfield"
+                        value = str2double(rawValue);
+                        if isfinite(value)
+                            component.Value = value;
+                        else
                             error("Invalid numeric value at index %d: %s", ...
-                                idx, rawValue);        
-                        end        
-                    end        
-                    idx = idx + 1;        
-                end        
-            end        
+                                idx, rawValue);
+                        end
+                    end
+                    idx = idx + 1;
+                end
+            end
         end
-        
+
         % Save all parameters to user-specified file.
         % Input:
         %   app - Self app
         function saveParameters(app)
             savedParameters = [];
-            
+
             % Save global app settings
             savedParameters.settings = app.settings;
             savedParameters.log = app.LogCheckBox.Value;
@@ -421,47 +422,52 @@ classdef biocad < matlab.apps.AppBase
             savedParameters.curpos = app.CurrentPositiveDropDown_E.Value;
             savedParameters.curneg = app.CurrentNegativeDropDown_E.Value;
             % modif 29/10 f
-            
+
             % Save Mesh Density
             savedParameters.meshDensity = app.MeshdensitySlider.Value;
-            
+
             % Save Biocell geometry
             savedParameters.cells = app.cells;
-            
+
             % Save Model geometry
             savedParameters.model.path = app.loadedModel.path;
             savedParameters.model.filename = app.loadedModel.filename;
             % COMSOL Model Object cannot be saved in .mat file ( root is not serializable )
-            
+
             % Save Physics parameters
             % Save Physics parameters
             savedParameters.physics.minFrequency = ...
                 app.minFrequencyEditField.Value;
-            
+
             savedParameters.physics.minFrequencyUnit = ...
                 app.minFrequencyUnitDropDown.Value;
-            
+
             savedParameters.physics.intFrequency = ...
                 app.intFrequencyEditField.Value;
-            
+
             savedParameters.physics.intFrequencyUnit = ...
                 app.intFrequencyUnitDropDown.Value;
-            
+
             savedParameters.physics.maxFrequency = ...
                 app.maxFrequencyEditField.Value;
-            
+
             savedParameters.physics.maxFrequencyUnit = ...
                 app.maxFrequencyUnitDropDown.Value;
-            
+
             savedParameters.physics.pointsPerDecade = ...
                 app.PointsperdecadeEditField.Value;
 
             savedParameters.physics.voltage = ...
                 app.VoltageDropEditField.Value;
-            
+
             savedParameters.physics.voltageUnit = ...
                 app.VoltageUnitDropDown.Value;
-            
+
+            savedParameters.physics.cultureConductivity = app.CM1_conduct.Value;
+            savedParameters.physics.culturePermittivity = app.CM1_permit.Value;
+            savedParameters.physics.matrixConductivity = app.CM2_conduct.Value;
+            savedParameters.physics.matrixPermittivity = app.CM2_permit.Value;
+
             % Let user chose name and location of saved file
             [filename, pathname] = uiputfile('*.mat','Save Parameters As');
             if filename == 0
@@ -472,9 +478,9 @@ classdef biocad < matlab.apps.AppBase
 
             uialert(app.UIFigure, "Settings successfully saved!", "Action completed", "Icon", "success");
         end
-       
+
         % Fill interface with parameters from .mat file.
-        % Input: 
+        % Input:
         %   app - Self app
         % Output:
         %   success - Successfully loaded file logical
@@ -485,17 +491,17 @@ classdef biocad < matlab.apps.AppBase
             if savedParametersFile == 0 % action canceled
                 return
             end
-            
+
             loadingBar = uiprogressdlg(app.UIFigure, 'Title', 'Loading parameters from .mat','Indeterminate','on');
             drawnow
             try
             data = load(fullfile(filePath, savedParametersFile));
             savedParameters = data.savedParameters;
-            
+
             % Load global app settings and update display
             app.settings.dimensions = ...
                 savedParameters.settings.dimensions;
-            
+
             app.settings.probes = ...
                 savedParameters.settings.probes;
             app.LogCheckBox.Value = savedParameters.log;
@@ -509,10 +515,10 @@ classdef biocad < matlab.apps.AppBase
             app.CurrentPositiveDropDown_E.Value = savedParameters.curpos;
             app.CurrentNegativeDropDown_E.Value = savedParameters.curneg;
             % modif 29/10 f
-           
+
             % Load Mesh Density
             app.MeshdensitySlider.Value = savedParameters.meshDensity;
-            
+
             % Load Biocell geometry
             app.cells = savedParameters.cells;
 
@@ -520,62 +526,72 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.path = savedParameters.model.path;
             app.loadedModel.filename = savedParameters.model.filename;
             app.loadedModel.model = mphload(savedParameters.model.path); % saving COMSOL objects is not supported, reloading from file is necessary
+            biocadMaterialUI('refresh', app);
             checkModelCells(app); % update add imaris cells button enablement
-            
-            % Load Physics parameters 
+
+            % Load Physics parameters
             % Load Physics parameters
             if isstruct(savedParameters.physics)
-            
+
                 p = savedParameters.physics;
-            
+
                 app.minFrequencyEditField.Value = ...
                     p.minFrequency;
-            
+
                 app.minFrequencyUnitDropDown.Value = ...
                     p.minFrequencyUnit;
-            
+
                 app.intFrequencyEditField.Value = ...
                     p.intFrequency;
-            
+
                 app.intFrequencyUnitDropDown.Value = ...
                     p.intFrequencyUnit;
-            
+
                 app.maxFrequencyEditField.Value = ...
                     p.maxFrequency;
-            
+
                 app.maxFrequencyUnitDropDown.Value = ...
                     p.maxFrequencyUnit;
-            
+
                 app.PointsperdecadeEditField.Value = ...
                     p.pointsPerDecade;
 
                 if isfield(p, 'voltage')
                     app.VoltageDropEditField.Value = p.voltage;
                 end
-                
+
                 if isfield(p, 'voltageUnit')
                     app.VoltageUnitDropDown.Value = p.voltageUnit;
                 end
-            
+
+                if isfield(p, 'cultureConductivity')
+                    app.CM1_conduct.Value = p.cultureConductivity;
+                    app.CM1_permit.Value = p.culturePermittivity;
+                end
+                if isfield(p, 'matrixConductivity')
+                    app.CM2_conduct.Value = p.matrixConductivity;
+                    app.CM2_permit.Value = p.matrixPermittivity;
+                end
+
             else
-            
+
                 error("Old study format. Please recreate the study.");
-            
+
             end
-            
+
             % Update Info
             dispFileInfo(app, "biocells");
             dispFileInfo(app, "system");
-            
+
             % Preview system
             cla(app.UIAxes_MicroSystem);
-            try 
+            try
                 mphgeom(app.loadedModel.model, 'geom1', 'facemode', 'off', 'parent', app.UIAxes_MicroSystem);
             catch
                  warning('COMSOL function "mphgeom" does not quite handle UI axes.');
             end
             grid(app.UIAxes_MicroSystem, 'on');
-            
+
             % Preview Cells
             cla(app.UIAxes_Biocells);
             IMSCellPreview(app, app.UIAxes_Biocells);
@@ -583,22 +599,22 @@ classdef biocad < matlab.apps.AppBase
                 if isvalid(loadingBar)
                     close(loadingBar);
                 end
-            
+
                 disp(getReport(ME, 'extended'));
-            
+
                 uialert(app.UIFigure, ME.message, ...
                     'Loading error', 'Icon', 'error');
-            
+
                 success = 0;
                 return
             end
             close(loadingBar);
-            
+
             uialert(app.UIFigure, "Settings successfully loaded!", "Action completed", "Icon", "success");
             success = 1;
         end
-        
-        % Count the number of elements from the loaded COMSOL model that have a label containing the given string. 
+
+        % Count the number of elements from the loaded COMSOL model that have a label containing the given string.
         % Inputs:
         %   app - Self app
         %   type - String (Cell | Electrode | Bioreactor | Pt) (case sensitive)
@@ -640,9 +656,9 @@ classdef biocad < matlab.apps.AppBase
                 end
             end
         end
-        
+
         % ----- Plot -----
-        
+
         % Initialize the external Figure from app properties.
         % Input:
         %   app - Self app
@@ -653,7 +669,7 @@ classdef biocad < matlab.apps.AppBase
                 app.externalFigure.Visible = 'on'; % at app start, is invisible
             end
         end
-        
+
         % Plot the geometry of each loaded cell from IMS folder as an ellipsoid.
         % Inputs :
         %   app - Self app
@@ -664,18 +680,18 @@ classdef biocad < matlab.apps.AppBase
             if app.cells.filename == "" % no folder imported yet
                 return
             end
-            
+
             hold(ax, 'on');
             for i = 1: app.cells.number
                 [x_pos, y_pos, z_pos] = deal(app.cells.pos.X(i) , app.cells.pos.Y(i), app.cells.pos.Z(i));
                 [eX, eY, eZ] = ellipsoid(x_pos, y_pos, z_pos, app.cells.size.X(i), app.cells.size.Y(i), app.cells.size.Z(i));
                 h = surf(ax, eX, eY, eZ);
-                
+
                 angles = cell2mat(app.cells.angles_axisA(i));
                 rotate(h, [1 0 0], angles(1), [x_pos, y_pos, z_pos]); % rotations of axis A in (x,y,z) coordinate system
                 rotate(h, [0 1 0], angles(2), [x_pos, y_pos, z_pos]); %
                 rotate(h, [0 0 1], angles(3), [x_pos, y_pos, z_pos]); %
-                
+
                 h.FaceColor = [0.68,0.82,0.50];
                 h.FaceAlpha = 0.6;
                 h.EdgeAlpha = 0.1;
@@ -685,9 +701,9 @@ classdef biocad < matlab.apps.AppBase
             view(ax, 3); % start with a 3D perpective view
             grid(ax, 'on');
         end
-        
+
         % ----- Errors -----
-        
+
         % Check if all mandatory and needed csv files are in the selected IMS folder.
         % Inputs:
         %   app - Self app
@@ -696,21 +712,21 @@ classdef biocad < matlab.apps.AppBase
         %   success - Bool true if all files are there
         function [success] = checkIMSFiles(app, dirpath)
             success = 0;
-            
+
             % Mandatory files to find
             filesToCheck = ["_Position.csv" "_Ellipsoid_Axis_A.csv" "_Ellipsoid_Axis_B.csv" "_Ellipsoid_Axis_C.csv" ...
                 "_Ellipsoid_Axis_Length_A.csv" "_Ellipsoid_Axis_Length_B.csv" "_Ellipsoid_Axis_Length_C.csv"];
-            
+
             [~, dirname] = fileparts(dirpath); % extract the directory name
             dirinfo = dir(dirpath);
             listing = string({dirinfo.name}); % only get the name of the files
-            
+
             % Add folder name to needed files
             dirname = dirname.erase("_Statistics"); % retrieve IMS file name
             for i = 1:length(filesToCheck)
                 filesToCheck(i) = strcat(dirname, filesToCheck(i));
             end
-            
+
             % Check for missing files
             res = ismember(filesToCheck, listing); % logical array
             if res
@@ -721,7 +737,7 @@ classdef biocad < matlab.apps.AppBase
                 uialert(app.UIFigure, strcat(missingFiles(1)," file is missing."), "Missing files", "Modal", true);
             end
         end
-        
+
         % Check if all mandatory variables exits or are not null for run.
         % Input:
         %   app - Self app
@@ -729,12 +745,12 @@ classdef biocad < matlab.apps.AppBase
         %   success - Bool true if all variables are correct
         function [success] = checkMandatoryFields(app)
             success = 0;
-            
+
              if app.loadedModel.filename == "" % no COMSOL model imported yet
                   uialert(app.UIFigure, "Cannot run without COMSOL model.", "Execution error", "Modal", true);
                   return
              end
-             
+
              % Check Physics edit fields
              children = app.FrequencyDomainPanel.Children;
              for i = 1:length(children)
@@ -743,10 +759,10 @@ classdef biocad < matlab.apps.AppBase
                       return
                  end
              end
-             
-             success = 1; 
+
+             success = 1;
         end
-        
+
         % Check that the min frequency is lower than the max frequency.
         % Input:
         %   app - Self app
@@ -756,9 +772,9 @@ classdef biocad < matlab.apps.AppBase
             success = 0;
             min = app.minFrequencyEditField.Value; % initialize
             max = app.intFrequencyEditField.Value;
-            
+
             % Adjust value according to selected unit
-            % Minimum frequency 
+            % Minimum frequency
             switch app.minFrequencyUnitDropDown.Value
                 case "kHz"
                     min = min * 1000;
@@ -772,7 +788,7 @@ classdef biocad < matlab.apps.AppBase
                 case "MHz"
                     max = max * 1000000;
             end
-            
+
             if min < max % check for correct order
                 success = 1;
                 return
@@ -780,7 +796,7 @@ classdef biocad < matlab.apps.AppBase
                 uialert(app.UIFigure, "The frequency range is incorrect : min must be higher than max frequency.", "Execution error", "Modal", true);
             end
         end
-        
+
         % Check if the loaded model on import is already a copy containing IMARIS cells
         % or if cells has been created (in COMSOL)
         % and prevent superposing imaris cells from different or same scans.
@@ -795,9 +811,9 @@ classdef biocad < matlab.apps.AppBase
                 app.SaveCopyCheckBox.Enable = 'on';
             end
         end
-        
+
     end
-    
+
 
     % Callbacks that handle component events
     methods (Access = private)
@@ -807,23 +823,23 @@ classdef biocad < matlab.apps.AppBase
             % Get application directory
             app.settings.srcDir = ...
                 fileparts(mfilename('fullpath'));
-        
+
             % Load application dependencies
             folders = {'assets', 'utils', 'src'};
-        
+
             for i = 1:numel(folders)
-        
+
                 folderPath = fullfile( ...
                     app.settings.srcDir, folders{i});
-        
+
                 if isfolder(folderPath)
-                    addpath(genpath(folderPath));
+                    addpath(folderPath);
                 else
                     warning('Missing folder: %s', folderPath);
                 end
-        
+
             end
-            
+
             % --- NEW: Defining the default simulation folder ---
             app.settings.workingDir = fullfile(app.settings.srcDir, 'simulation');
 
@@ -833,17 +849,28 @@ classdef biocad < matlab.apps.AppBase
             end
 
             app.FilePathLabel.Text = app.settings.workingDir;
-            
+
             % Initialize images (has to be done after addpath(assets))
             app.SaveButton.Icon = "saveicon.png";
             app.BiocadLogo.ImageSource = "biocad.png";
-            
+
             % Initialize properties
-            initCells(app);       
-            
-            movegui(app.UIFigure,"center") 	% move to center
+            initCells(app);
+            biocadMaterialUI('init', app);
+            % Initialize Study interface
             biocadStudyUI('init', app);
-            delete(app.LoadingPanel) % let user access app
+            % Initialize environment diagnostics
+            biocadEnvironmentUI(app);
+            % Remove loading screen
+            delete(app.LoadingPanel);
+            % Enable window resizing
+            app.UIFigure.Resize = 'off';
+            app.UIFigure.AutoResizeChildren = 'off';
+            % Set application title
+            app.UIFigure.Name = 'BIOCAD';
+
+            % Center application
+            movegui(app.UIFigure, 'center');
         end
 
         % Close request function: UIFigure
@@ -855,21 +882,44 @@ classdef biocad < matlab.apps.AppBase
 
         % Button pushed function: RunButton
         function RunButtonPushed(app, event)
-            % Keep the original COMSOL-only workflow for the TiC model.
-            nativeOnly = contains(string(app.loadedModel.filename), ...
-                "26_04_02_TiC_elec", 'IgnoreCase', true);
+            % Preserve the native COMSOL workflow
+            nativeOnly = contains( ...
+                string(app.loadedModel.filename), ...
+                "26_04_02_TiC_elec", ...
+                'IgnoreCase', true);
+            % Refresh environment diagnostics
+            status = biocadEnvironmentUI(app);
+            % COMSOL is required for the study
+            if ~status.comsol
+                uialert(app.UIFigure, ...
+                    status.comsolMessage, ...
+                    'COMSOL connection error', ...
+                    'Icon', 'error');
+                return;
+            end
+            % Xyce is required only for non-native studies
+            if ~nativeOnly && ~status.xyce
+                uialert(app.UIFigure, ...
+                    status.xyceMessage, ...
+                    'Xyce connection error', ...
+                    'Icon', 'error');
+                return;
+            end
+            % Validate study parameters
             if ~nativeOnly
-                if ~checkMandatoryFields(app) || ~checkFrequencyRange(app)
-                    return
+                if ~checkMandatoryFields(app) || ...
+                   ~checkFrequencyRange(app)
+                    return;
                 end
             end
+            % Run the study
             biocadStudyUI('run', app, nativeOnly);
         end
 
         % Callback function
         function MeshdensitySliderValueChanged(app, event)
             value = app.MeshdensitySlider.Value;
-            
+
             % Determine which discrete option the current value is closest to.
             [~, minIdx] = min(abs(value - event.Source.MajorTicks(:)));
             % Move the slider to that option
@@ -885,17 +935,17 @@ classdef biocad < matlab.apps.AppBase
                 ax = app.externalFigure.Children(end); % last element is axes component (else legend)
                 cla(ax);
             end
-            
+
             hold(ax, "on")
                 if app.cells.number ~= 0
                     IMSCellPreview(app, ax); % cells to preview
                 end
-                
+
                 if ~strcmp(class(app.loadedModel.model), "double") % model to preview
                     mphgeom(app.loadedModel.model, 'geom1', 'facemode', 'off', 'parent', ax);
                 end
             hold(ax, "off")
-            
+
             if app.settings.dimensions == 3
                 view(ax, [-37.5, 30]) % specify 3D view for the axes (view offset changed to see the 3D space)
             end
@@ -918,7 +968,7 @@ classdef biocad < matlab.apps.AppBase
         % Button pushed function: ImportButton_Biocells
         function LoadIMSFolderButtonPushed(app, event)
             path = uigetdir(app.settings.workingDir);
-            
+
             if path == 0 % action canceled
                 figure(app.UIFigure) % focus on main interface
                 return
@@ -937,64 +987,64 @@ classdef biocad < matlab.apps.AppBase
             end
             dirname = dirname.erase("_Statistics");
             addpath(path);
-            
+
             % Read and store in cells property the information
             posData = readtable(strcat(dirname,"_Position.csv"), "VariableNamingRule","preserve");
-            
-            basisData_A = readtable(strcat(dirname,"_Ellipsoid_Axis_A.csv"), "VariableNamingRule","preserve"); 
-            basisData_B = readtable(strcat(dirname,"_Ellipsoid_Axis_B.csv"), "VariableNamingRule","preserve"); 
-            basisData_C = readtable(strcat(dirname,"_Ellipsoid_Axis_C.csv"), "VariableNamingRule","preserve"); 
-            
+
+            basisData_A = readtable(strcat(dirname,"_Ellipsoid_Axis_A.csv"), "VariableNamingRule","preserve");
+            basisData_B = readtable(strcat(dirname,"_Ellipsoid_Axis_B.csv"), "VariableNamingRule","preserve");
+            basisData_C = readtable(strcat(dirname,"_Ellipsoid_Axis_C.csv"), "VariableNamingRule","preserve");
+
             sizeData_A = readtable(strcat(dirname,"_Ellipsoid_Axis_Length_A.csv"), "VariableNamingRule","preserve");
             sizeData_B = readtable(strcat(dirname,"_Ellipsoid_Axis_Length_B.csv"), "VariableNamingRule","preserve");
             sizeData_C = readtable(strcat(dirname,"_Ellipsoid_Axis_Length_C.csv"), "VariableNamingRule","preserve");
-            
+
             app.cells.number = height(posData);
-            
+
             for i = 1:height(posData)
                 id = posData(i,:).("ID");
-                
+
                 x_pos = posData(i,:).("Position X");
                 y_pos = posData(i,:).("Position Y");
                 z_pos = posData(i,:).("Position Z");
                 app.cells.pos.X(i) = x_pos;
                 app.cells.pos.Y(i) = y_pos;
                 app.cells.pos.Z(i) = z_pos;
-                
+
                 basisRow_A = basisData_A(basisData_A.ID == id, :);
                 basisRow_B = basisData_B(basisData_B.ID == id, :);
                 basisRow_C = basisData_C(basisData_C.ID == id, :);
-                
+
                 basisVector_A = [basisRow_A.("Ellipsoid Axis A X") basisRow_A.("Ellipsoid Axis A Y") basisRow_A.("Ellipsoid Axis A Z")];
                 basisVector_B = [basisRow_B.("Ellipsoid Axis B X") basisRow_B.("Ellipsoid Axis B Y") basisRow_B.("Ellipsoid Axis B Z")];
                 basisVector_C = [basisRow_C.("Ellipsoid Axis C X") basisRow_C.("Ellipsoid Axis C Y") basisRow_C.("Ellipsoid Axis C Z")];
                 app.cells.direction.A{i} = basisVector_A;
                 app.cells.direction.B{i} = basisVector_B;
                 app.cells.direction.C{i} = basisVector_C;
-                
+
                 axisLengthRow_A = sizeData_A(sizeData_A.ID == id, :);
                 axisLengthRow_B = sizeData_B(sizeData_B.ID == id, :);
                 axisLengthRow_C = sizeData_C(sizeData_C.ID == id, :);
-                
+
                 axisLength_A = axisLengthRow_A.("Ellipsoid Axis Length A");
                 axisLength_B = axisLengthRow_B.("Ellipsoid Axis Length B");
                 axisLength_C = axisLengthRow_C.("Ellipsoid Axis Length C");
                 app.cells.size.X(i) = axisLength_A;
                 app.cells.size.Y(i) = axisLength_B;
                 app.cells.size.Z(i) = axisLength_C;
-                
+
                 ax = rad2deg(atan(basisVector_A(3) / basisVector_A(2)));
                 ay = rad2deg(atan(basisVector_A(3) / basisVector_A(1)));
                 az = rad2deg(atan(basisVector_A(2) / basisVector_A(1)));
                 app.cells.angles_axisA{i} = [ax, ay, az];
             end
-            
+
             app.cells.filename = dirname;
-            
+
             app.MainTabGroup.SelectedTab = app.FileTab;
-            
+
             close(loadingBar);
-            
+
             dispFileInfo(app, "biocells");
             cla(app.UIAxes_Biocells);
             IMSCellPreview(app, app.UIAxes_Biocells);
@@ -1002,6 +1052,15 @@ classdef biocad < matlab.apps.AppBase
 
         % Button pushed function: ImportButton_MicroSystem
         function LoadMPHButtonPushed(app, event)
+            % Check COMSOL connection before importing
+            status = biocadEnvironmentUI(app);
+            if ~status.comsol
+                uialert(app.UIFigure, ...
+                    status.comsolMessage, ...
+                    'COMSOL connection error', ...
+                    'Icon', 'error');
+                return;
+            end
             [filename, path] = uigetfile(".mph", "Chose COMSOL Geometry File for Global System");
             figure(app.UIFigure);
             if filename == 0 % action canceled
@@ -1010,33 +1069,34 @@ classdef biocad < matlab.apps.AppBase
 
             loadingBar = uiprogressdlg(app.UIFigure, 'Title', 'Loading COMSOL geometry','Indeterminate','on');
             drawnow
-            
+
             app.loadedModel.model = mphload(strcat(path, filename));
             app.loadedModel.filename = filename;
             app.loadedModel.path = strcat(path, filename);
-            
+            biocadMaterialUI('refresh', app);
+
             % Get settings parameters from mph model
             app.settings.dimensions = app.loadedModel.model.geom('geom1').getSDim;
-            app.settings.probes = countElements(app, "Electrode");            
+            app.settings.probes = countElements(app, "Electrode");
             refreshParametersDisplay(app);
             % Get number of cells if not loaded from an IMS folder (supposely in the mph file)
             if app.cells.number == 0
                 app.cells.number = countElements(app, "Cell");
             end
-            
+
             dispFileInfo(app, "system");
             cla(app.UIAxes_MicroSystem);
-            try 
+            try
                 % Plot the geometry in the preview axes
                 mphgeom(app.loadedModel.model, 'geom1', 'facemode', 'off', 'parent', app.UIAxes_MicroSystem);
             catch
                  warning('COMSOL function "mphgeom" does not quite handle UI axes.');
             end
-            
-            
+
+
             % Update add imaris cells button enablement
             checkModelCells(app);
-            
+
             close(loadingBar)
             grid(app.UIAxes_MicroSystem, 'on');
         end
@@ -1054,10 +1114,11 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.model = [];
             app.loadedModel.path = "";
             app.loadedModel.filename = "";
-            
+            biocadMaterialUI('refresh', app);
+
             cla(app.UIAxes_MicroSystem);
             dispFileInfo(app, "system");
-            
+
             app.AddcellstomodelButton.Enable = 'on';
             app.SaveCopyCheckBox.Enable = 'on';
         end
@@ -1071,7 +1132,7 @@ classdef biocad < matlab.apps.AppBase
                            'Options',{'GitHub','Ok'},...
                            'DefaultOption',2,'CancelOption',2);
             if selection == "GitHub"
-                 web('https://github.com/RemiArbache/BIOCAD'); 
+                 web('https://github.com/RemiArbache/BIOCAD');
             end
             figure(app.UIFigure);
         end
@@ -1096,29 +1157,30 @@ classdef biocad < matlab.apps.AppBase
                 uialert(app.UIFigure, "No IMARIS folder yet loaded.", "Missing files");
                 return
             end
-            
+
             loadingBar = uiprogressdlg(app.UIFigure, 'Title', 'Adding IMARIS cells to COMSOL model','Indeterminate','on');
             drawnow
             app.loadedModel.model = buildImarisCells(app, app.SaveCopyCheckBox.Value);
-            
+            biocadMaterialUI('refresh', app);
+
             % Refresh model preview and file info
             dispFileInfo(app, "system");
             cla(app.UIAxes_MicroSystem);
-            try 
+            try
                 % Plot the geometry in the preview axes
                 mphgeom(app.loadedModel.model, 'geom1', 'facemode', 'off', 'parent', app.UIAxes_MicroSystem);
             catch
                 warning('COMSOL function "mphgeom" does not quite handle UI axes.');
             end
-            
+
             close(loadingBar);
-            
+
             % After add of IMS cells to model, disable button
             app.AddcellstomodelButton.Enable = 'off';
             app.SaveCopyCheckBox.Enable = 'off';
         end
 
-        % Button down function: UIAxesMagnitude_Bode_SPICE, 
+        % Button down function: UIAxesMagnitude_Bode_SPICE,
         % ...and 6 other components
         function UIAxesButtonDown(app, event)
             app.lastAxisClicked = event.Source;
@@ -1128,18 +1190,18 @@ classdef biocad < matlab.apps.AppBase
         function OpeninexternalfigureMenuSelected(app, event)
             initFigure(app);
             clf(app.externalFigure);
-            
+
             % Copy axes to external figure
             ax = copyobj(app.lastAxisClicked, app.externalFigure);
-            
+
             % Resize and center axes
             ax.Units = 'normalized';
             ax.OuterPosition = [.1 .1 .8 .8];
-            
+
             figure(app.externalFigure);
         end
 
-        % Button pushed function: SaveAllFiguresButton_GEOMES, 
+        % Button pushed function: SaveAllFiguresButton_GEOMES,
         % ...and 1 other component
         function SaveAllFiguresButton_SPICEPushed(app, event)
             loadingBar = uiprogressdlg(app.UIFigure, 'Title', 'Saving all figures','Indeterminate','on');
@@ -1157,28 +1219,28 @@ classdef biocad < matlab.apps.AppBase
                 axis(ax, 'tight');
 
                 % Save figure as .fig file
-                [~,name,~] = fileparts(app.loadedModel.filename);            
+                [~,name,~] = fileparts(app.loadedModel.filename);
                 saveas(fig, strcat(app.settings.workingDir, "\", app.lastResultFolderName, "\", name, ax.Tag), 'fig');
                 delete(ax)
             end
-            
+
             % Delete figure
             delete(fig);
-            
+
             % Finish task
             close(loadingBar);
-            
+
             uialert(app.UIFigure, "Successfully saved all figures to store directory.", "Save", "Icon", "success", "Modal", true);
         end
 
         % Callback function
         function ImportButton_MicroSystemPushed(app, event)
-            
+
         end
 
         % Callback function
         function SaveAllFiguresButton_GEOMESPushed(app, event)
-            
+
         end
 
         % Button pushed function: LoadMatlabFileButton_Parameters
@@ -1816,84 +1878,93 @@ classdef biocad < matlab.apps.AppBase
             app.CultureMediumPanel.BorderType = 'none';
             app.CultureMediumPanel.Title = 'Culture Medium';
             app.CultureMediumPanel.BackgroundColor = [0.9098 0.702 0.702];
-            app.CultureMediumPanel.Position = [9 277 450 160];
+            app.CultureMediumPanel.Position = [9 361 450 76];
 
             % Create CM1Label
             app.CM1Label = uilabel(app.CultureMediumPanel);
-            app.CM1Label.Position = [24 110 30 22];
+            app.CM1Label.Position = [24 28 30 22];
             app.CM1Label.Text = 'CM1';
+            app.CM1Label.Visible = 'off';
 
             % Create CM1_conduct_Label
             app.CM1_conduct_Label = uilabel(app.CultureMediumPanel);
             app.CM1_conduct_Label.HorizontalAlignment = 'right';
-            app.CM1_conduct_Label.Position = [101 109 110 22];
+            app.CM1_conduct_Label.Position = [101 28 110 22];
             app.CM1_conduct_Label.Text = 'Electric conductivity';
 
             % Create CM1_conduct
             app.CM1_conduct = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM1_conduct.Position = [221 109 63 22];
+            app.CM1_conduct.Position = [221 28 63 22];
             app.CM1_conduct.Value = 1.5;
 
             % Create CM1_conduct_unit
             app.CM1_conduct_unit = uidropdown(app.CultureMediumPanel);
             app.CM1_conduct_unit.Items = {'S/m'};
-            app.CM1_conduct_unit.Position = [292 109 58 22];
+            app.CM1_conduct_unit.Position = [292 28 58 22];
             app.CM1_conduct_unit.Value = 'S/m';
 
             % Create CM1_permit_Label
             app.CM1_permit_Label = uilabel(app.CultureMediumPanel);
             app.CM1_permit_Label.HorizontalAlignment = 'right';
-            app.CM1_permit_Label.Position = [102 79 109 22];
+            app.CM1_permit_Label.Position = [102 2 109 22];
             app.CM1_permit_Label.Text = 'Relative permittivity';
 
             % Create CM1_permit
             app.CM1_permit = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM1_permit.Position = [221 79 63 22];
+            app.CM1_permit.Position = [221 2 63 22];
             app.CM1_permit.Value = 80;
 
             % Create CM1_unit
             app.CM1_unit = uidropdown(app.CultureMediumPanel);
             app.CM1_unit.Items = {'-'};
-            app.CM1_unit.Position = [292 79 58 22];
+            app.CM1_unit.Position = [292 2 58 22];
             app.CM1_unit.Value = '-';
 
+            % Create a separate panel for the extracellular matrix.
+            app.MatrixPanel = uipanel(app.MaterialsTab);
+            app.MatrixPanel.BorderType = 'none';
+            app.MatrixPanel.Title = 'Extracellular Matrix';
+            app.MatrixPanel.BackgroundColor = [0.6902 0.7922 0.9059];
+            app.MatrixPanel.Position = [9 277 450 76];
+
             % Create CM2Label
-            app.CM2Label = uilabel(app.CultureMediumPanel);
-            app.CM2Label.Position = [24 48 30 22];
+            app.CM2Label = uilabel(app.MatrixPanel);
+            app.CM2Label.Position = [24 28 30 22];
             app.CM2Label.Text = 'CM2';
+            app.CM2Label.Visible = 'off';
 
             % Create CM2_conduct_Label
-            app.CM2_conduct_Label = uilabel(app.CultureMediumPanel);
+            app.CM2_conduct_Label = uilabel(app.MatrixPanel);
             app.CM2_conduct_Label.HorizontalAlignment = 'right';
-            app.CM2_conduct_Label.Position = [101 47 110 22];
+            app.CM2_conduct_Label.Position = [101 28 110 22];
             app.CM2_conduct_Label.Text = 'Electric conductivity';
 
             % Create CM2_conduct
-            app.CM2_conduct = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM2_conduct.Position = [221 47 63 22];
-            app.CM2_conduct.Value = 0.01;
+            app.CM2_conduct = uieditfield(app.MatrixPanel, 'numeric');
+            app.CM2_conduct.Position = [221 28 63 22];
+            app.CM2_conduct.Value = 1.5;
 
             % Create CM2_conduct_unit
-            app.CM2_conduct_unit = uidropdown(app.CultureMediumPanel);
+            app.CM2_conduct_unit = uidropdown(app.MatrixPanel);
             app.CM2_conduct_unit.Items = {'S/m'};
-            app.CM2_conduct_unit.Position = [292 47 58 22];
+            app.CM2_conduct_unit.Position = [292 28 58 22];
             app.CM2_conduct_unit.Value = 'S/m';
 
             % Create CM2_permit_Label
-            app.CM2_permit_Label = uilabel(app.CultureMediumPanel);
+            app.CM2_permit_Label = uilabel(app.MatrixPanel);
             app.CM2_permit_Label.HorizontalAlignment = 'right';
-            app.CM2_permit_Label.Position = [102 17 109 22];
+            app.CM2_permit_Label.Position = [102 2 109 22];
             app.CM2_permit_Label.Text = 'Relative permittivity';
 
             % Create CM2_permit
-            app.CM2_permit = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM2_permit.Position = [221 17 63 22];
-            app.CM2_permit.Value = 10;
+            app.CM2_permit = uieditfield(app.MatrixPanel, 'numeric');
+            app.CM2_permit.Position = [221 2 63 22];
+            app.CM2_permit.Value = 80;
 
             % Create CM2_unit
-            app.CM2_unit = uidropdown(app.CultureMediumPanel);
+            app.CM2_unit = uidropdown(app.MatrixPanel);
             app.CM2_unit.Items = {'-'};
-            app.CM2_unit.Position = [292 17 58 22];
+            app.CM2_unit.Position = [292 2 58 22];
             app.CM2_unit.Value = '-';
 
             % Create BiologicalCellsPanel
@@ -2637,7 +2708,7 @@ classdef biocad < matlab.apps.AppBase
             app.OpeninexternalfigureMenu = uimenu(app.ContextMenu);
             app.OpeninexternalfigureMenu.MenuSelectedFcn = createCallbackFcn(app, @OpeninexternalfigureMenuSelected, true);
             app.OpeninexternalfigureMenu.Text = 'Open in external figure';
-            
+
             % Assign app.ContextMenu
             app.UIAxes_Biocells.ContextMenu = app.ContextMenu;
             app.UIAxes_MicroSystem.ContextMenu = app.ContextMenu;
@@ -2672,7 +2743,7 @@ classdef biocad < matlab.apps.AppBase
             % Create Menu2
             app.Menu2 = uimenu(app.ContextMenu2);
             app.Menu2.Text = 'Menu2';
-            
+
             % Assign app.ContextMenu2
             app.MeshdensitySlider.ContextMenu = app.ContextMenu2;
 

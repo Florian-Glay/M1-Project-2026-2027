@@ -77,7 +77,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
                         tlm.geom.boundaryEE{tlm.result{i}{j-6}}=tlm.geom.boundaryEE{tlm.result{i}{j-6}}+tlm.result{i}{j}/2;
                             
                         for k=1:1:size(tlm.result{i}{j-5},2)                        %loop on the number of tetraedron around this segment
-                            if fem_mesh_t(tlm.result{i}{j-5}(k),1)==tlm.ind.dom.MilOrga                          %if tetra is in electrolyte
+                            if ismember(fem_mesh_t(tlm.result{i}{j-5}(k),1), tlm.ind.dom.MilOrga)                          %if tetra is in electrolyte
                                 tlm.result{i}{j-4}=tlm.result{i}{j-4}+tlm.dom.sig(fem_mesh_t(tlm.result{i}{j-5}(k),1)).*tlm.geom.airvol(i);
                                 tlm.result{i}{j-3}=tlm.result{i}{j-3}+tlm.dom.eps(fem_mesh_t(tlm.result{i}{j-5}(k),1)).*tlm.geom.airvol(i);
                             else                                                                                  %if the tetra is in the electrode
@@ -105,7 +105,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
         
                 elseif (size(tlm.geom.boundaryEE{i},1)==1) || (size(tlm.geom.boundaryEE{tlm.result{i}{j-6}},1)==1)
                     
-                        if fem_mesh_t(tlm.result{i}{j-5}(1),1)==tlm.ind.dom.MilOrga
+                        if ismember(fem_mesh_t(tlm.result{i}{j-5}(1),1), tlm.ind.dom.MilOrga)
                             tlm.result{i}{j}=2; %this segment is in the electrolyte
                         else
                             tlm.result{i}{j}=1; %this segment is in the electrode
@@ -126,7 +126,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
                     tlm.geom.boundaryEC{1,tlm.result{i}{j-6}}=tlm.geom.boundaryEC{1,tlm.result{i}{j-6}}+tlm.result{i}{j}/2;
                             
                     for k=1:1:size(tlm.result{i}{j-5},2) %loop on the number of tetraedra around this segment
-                        if fem_mesh_t(5,tlm.result{i}{j-5}(k))==tlm.ind.dom.MilOrga                          %if the tetrahedron is in electrolyte
+                        if ismember(fem_mesh_t(5,tlm.result{i}{j-5}(k)), tlm.ind.dom.MilOrga)                          %if the tetrahedron is in electrolyte
                             tlm.result{i}{j-4}=tlm.result{i}{j-4}+tlm.dom.sig(fem_mesh_t(5,tlm.result{i}{j-5}(k))).*tlm.geom.airvol(i);
                             tlm.result{i}{j-3}=tlm.result{i}{j-3}+tlm.dom.eps(fem_mesh_t(5,tlm.result{i}{j-5}(k))).*tlm.geom.airvol(i);
                         else                                                                                 %if the tetrahedron is in cytoplasm(1)
@@ -154,7 +154,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
             
                 elseif (size(tlm.geom.boundaryEC{1,i},1)==1) || (size(tlm.geom.boundaryEC{1,tlm.result{i}{j-6}},1)==1)
             
-                    if fem_mesh_t(5,tlm.result{i}{j-5}(1))==tlm.ind.dom.MilOrga
+                    if ismember(fem_mesh_t(5,tlm.result{i}{j-5}(1)), tlm.ind.dom.MilOrga)
                         tlm.result{i}{j}=4; %this segment is in the electrolyte
                     else
                         tlm.result{i}{j}=3; %this segment is in the cytoplasm(1)
@@ -176,7 +176,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
                     tlm.geom.boundaryEC{2,tlm.result{i}{j-6}}=tlm.geom.boundaryEC{2,tlm.result{i}{j-6}}+tlm.result{i}{j}/2;
                             
                     for k=1:1:size(tlm.result{i}{j-5},2) %loop on the number of tetraedra around this segment
-                        if fem_mesh_t(5,tlm.result{i}{j-5}(k))==tlm.ind.dom.MilOrga                          %if the tetrahedron is in electrolyte
+                        if ismember(fem_mesh_t(5,tlm.result{i}{j-5}(k)), tlm.ind.dom.MilOrga)                          %if the tetrahedron is in electrolyte
                             tlm.result{i}{j-4}=tlm.result{i}{j-4}+tlm.dom.sig(fem_mesh_t(5,tlm.result{i}{j-5}(k))).*tlm.geom.airvol(i);
                             tlm.result{i}{j-3}=tlm.result{i}{j-3}+tlm.dom.eps(fem_mesh_t(5,tlm.result{i}{j-5}(k))).*tlm.geom.airvol(i);
                         else                                                                                 %if the tetrahedron is in cytoplasm(2)
@@ -204,7 +204,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
             
                 elseif (size(tlm.geom.boundaryEC{2,i},1)==1) || (size(tlm.geom.boundaryEC{2,tlm.result{i}{j-6}},1)==1)
             
-                    if fem_mesh_t(5,tlm.result{i}{j-5}(1))==tlm.ind.dom.MilOrga
+                    if ismember(fem_mesh_t(5,tlm.result{i}{j-5}(1)), tlm.ind.dom.MilOrga)
                         tlm.result{i}{j}=10; %this segment is in the electrolyte
                     else
                         tlm.result{i}{j}=9; %this segment is in the cytoplasm(2)
