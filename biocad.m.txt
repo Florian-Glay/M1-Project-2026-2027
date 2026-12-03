@@ -112,6 +112,7 @@ classdef biocad < matlab.apps.AppBase
         BC1_Cyto_conduct_Label          matlab.ui.control.Label
         BC1_CytoLabel                   matlab.ui.control.Label
         CultureMediumPanel              matlab.ui.container.Panel
+        MatrixPanel                     matlab.ui.container.Panel
         CM2_unit                        matlab.ui.control.DropDown
         CM2_permit                      matlab.ui.control.NumericEditField
         CM2_permit_Label                matlab.ui.control.Label
@@ -462,6 +463,11 @@ classdef biocad < matlab.apps.AppBase
             savedParameters.physics.voltageUnit = ...
                 app.VoltageUnitDropDown.Value;
 
+            savedParameters.physics.cultureConductivity = app.CM1_conduct.Value;
+            savedParameters.physics.culturePermittivity = app.CM1_permit.Value;
+            savedParameters.physics.matrixConductivity = app.CM2_conduct.Value;
+            savedParameters.physics.matrixPermittivity = app.CM2_permit.Value;
+
             % Let user chose name and location of saved file
             [filename, pathname] = uiputfile('*.mat','Save Parameters As');
             if filename == 0
@@ -520,6 +526,7 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.path = savedParameters.model.path;
             app.loadedModel.filename = savedParameters.model.filename;
             app.loadedModel.model = mphload(savedParameters.model.path); % saving COMSOL objects is not supported, reloading from file is necessary
+            biocadMaterialUI('refresh', app);
             checkModelCells(app); % update add imaris cells button enablement
 
             % Load Physics parameters
@@ -555,6 +562,15 @@ classdef biocad < matlab.apps.AppBase
 
                 if isfield(p, 'voltageUnit')
                     app.VoltageUnitDropDown.Value = p.voltageUnit;
+                end
+
+                if isfield(p, 'cultureConductivity')
+                    app.CM1_conduct.Value = p.cultureConductivity;
+                    app.CM1_permit.Value = p.culturePermittivity;
+                end
+                if isfield(p, 'matrixConductivity')
+                    app.CM2_conduct.Value = p.matrixConductivity;
+                    app.CM2_permit.Value = p.matrixPermittivity;
                 end
 
             else
@@ -840,6 +856,7 @@ classdef biocad < matlab.apps.AppBase
 
             % Initialize properties
             initCells(app);
+            biocadMaterialUI('init', app);
             % Initialize Study interface
             biocadStudyUI('init', app);
             % Initialize environment diagnostics
@@ -1056,6 +1073,7 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.model = mphload(strcat(path, filename));
             app.loadedModel.filename = filename;
             app.loadedModel.path = strcat(path, filename);
+            biocadMaterialUI('refresh', app);
 
             % Get settings parameters from mph model
             app.settings.dimensions = app.loadedModel.model.geom('geom1').getSDim;
@@ -1096,6 +1114,7 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.model = [];
             app.loadedModel.path = "";
             app.loadedModel.filename = "";
+            biocadMaterialUI('refresh', app);
 
             cla(app.UIAxes_MicroSystem);
             dispFileInfo(app, "system");
@@ -1142,6 +1161,7 @@ classdef biocad < matlab.apps.AppBase
             loadingBar = uiprogressdlg(app.UIFigure, 'Title', 'Adding IMARIS cells to COMSOL model','Indeterminate','on');
             drawnow
             app.loadedModel.model = buildImarisCells(app, app.SaveCopyCheckBox.Value);
+            biocadMaterialUI('refresh', app);
 
             % Refresh model preview and file info
             dispFileInfo(app, "system");
@@ -1858,84 +1878,93 @@ classdef biocad < matlab.apps.AppBase
             app.CultureMediumPanel.BorderType = 'none';
             app.CultureMediumPanel.Title = 'Culture Medium';
             app.CultureMediumPanel.BackgroundColor = [0.9098 0.702 0.702];
-            app.CultureMediumPanel.Position = [9 277 450 160];
+            app.CultureMediumPanel.Position = [9 361 450 76];
 
             % Create CM1Label
             app.CM1Label = uilabel(app.CultureMediumPanel);
-            app.CM1Label.Position = [24 110 30 22];
+            app.CM1Label.Position = [24 28 30 22];
             app.CM1Label.Text = 'CM1';
+            app.CM1Label.Visible = 'off';
 
             % Create CM1_conduct_Label
             app.CM1_conduct_Label = uilabel(app.CultureMediumPanel);
             app.CM1_conduct_Label.HorizontalAlignment = 'right';
-            app.CM1_conduct_Label.Position = [101 109 110 22];
+            app.CM1_conduct_Label.Position = [101 28 110 22];
             app.CM1_conduct_Label.Text = 'Electric conductivity';
 
             % Create CM1_conduct
             app.CM1_conduct = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM1_conduct.Position = [221 109 63 22];
+            app.CM1_conduct.Position = [221 28 63 22];
             app.CM1_conduct.Value = 1.5;
 
             % Create CM1_conduct_unit
             app.CM1_conduct_unit = uidropdown(app.CultureMediumPanel);
             app.CM1_conduct_unit.Items = {'S/m'};
-            app.CM1_conduct_unit.Position = [292 109 58 22];
+            app.CM1_conduct_unit.Position = [292 28 58 22];
             app.CM1_conduct_unit.Value = 'S/m';
 
             % Create CM1_permit_Label
             app.CM1_permit_Label = uilabel(app.CultureMediumPanel);
             app.CM1_permit_Label.HorizontalAlignment = 'right';
-            app.CM1_permit_Label.Position = [102 79 109 22];
+            app.CM1_permit_Label.Position = [102 2 109 22];
             app.CM1_permit_Label.Text = 'Relative permittivity';
 
             % Create CM1_permit
             app.CM1_permit = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM1_permit.Position = [221 79 63 22];
+            app.CM1_permit.Position = [221 2 63 22];
             app.CM1_permit.Value = 80;
 
             % Create CM1_unit
             app.CM1_unit = uidropdown(app.CultureMediumPanel);
             app.CM1_unit.Items = {'-'};
-            app.CM1_unit.Position = [292 79 58 22];
+            app.CM1_unit.Position = [292 2 58 22];
             app.CM1_unit.Value = '-';
 
+            % Create a separate panel for the extracellular matrix.
+            app.MatrixPanel = uipanel(app.MaterialsTab);
+            app.MatrixPanel.BorderType = 'none';
+            app.MatrixPanel.Title = 'Extracellular Matrix';
+            app.MatrixPanel.BackgroundColor = [0.6902 0.7922 0.9059];
+            app.MatrixPanel.Position = [9 277 450 76];
+
             % Create CM2Label
-            app.CM2Label = uilabel(app.CultureMediumPanel);
-            app.CM2Label.Position = [24 48 30 22];
+            app.CM2Label = uilabel(app.MatrixPanel);
+            app.CM2Label.Position = [24 28 30 22];
             app.CM2Label.Text = 'CM2';
+            app.CM2Label.Visible = 'off';
 
             % Create CM2_conduct_Label
-            app.CM2_conduct_Label = uilabel(app.CultureMediumPanel);
+            app.CM2_conduct_Label = uilabel(app.MatrixPanel);
             app.CM2_conduct_Label.HorizontalAlignment = 'right';
-            app.CM2_conduct_Label.Position = [101 47 110 22];
+            app.CM2_conduct_Label.Position = [101 28 110 22];
             app.CM2_conduct_Label.Text = 'Electric conductivity';
 
             % Create CM2_conduct
-            app.CM2_conduct = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM2_conduct.Position = [221 47 63 22];
-            app.CM2_conduct.Value = 0.01;
+            app.CM2_conduct = uieditfield(app.MatrixPanel, 'numeric');
+            app.CM2_conduct.Position = [221 28 63 22];
+            app.CM2_conduct.Value = 1.5;
 
             % Create CM2_conduct_unit
-            app.CM2_conduct_unit = uidropdown(app.CultureMediumPanel);
+            app.CM2_conduct_unit = uidropdown(app.MatrixPanel);
             app.CM2_conduct_unit.Items = {'S/m'};
-            app.CM2_conduct_unit.Position = [292 47 58 22];
+            app.CM2_conduct_unit.Position = [292 28 58 22];
             app.CM2_conduct_unit.Value = 'S/m';
 
             % Create CM2_permit_Label
-            app.CM2_permit_Label = uilabel(app.CultureMediumPanel);
+            app.CM2_permit_Label = uilabel(app.MatrixPanel);
             app.CM2_permit_Label.HorizontalAlignment = 'right';
-            app.CM2_permit_Label.Position = [102 17 109 22];
+            app.CM2_permit_Label.Position = [102 2 109 22];
             app.CM2_permit_Label.Text = 'Relative permittivity';
 
             % Create CM2_permit
-            app.CM2_permit = uieditfield(app.CultureMediumPanel, 'numeric');
-            app.CM2_permit.Position = [221 17 63 22];
-            app.CM2_permit.Value = 10;
+            app.CM2_permit = uieditfield(app.MatrixPanel, 'numeric');
+            app.CM2_permit.Position = [221 2 63 22];
+            app.CM2_permit.Value = 80;
 
             % Create CM2_unit
-            app.CM2_unit = uidropdown(app.CultureMediumPanel);
+            app.CM2_unit = uidropdown(app.MatrixPanel);
             app.CM2_unit.Items = {'-'};
-            app.CM2_unit.Position = [292 17 58 22];
+            app.CM2_unit.Position = [292 2 58 22];
             app.CM2_unit.Value = '-';
 
             % Create BiologicalCellsPanel
