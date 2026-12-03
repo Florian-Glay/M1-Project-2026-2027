@@ -10,12 +10,17 @@ Ouvrir `biocad.mlapp` avec MATLAB et lancer l'application. Au démarrage, elle a
 
 `biocad.m.txt` est une copie lisible du code MATLAB contenu dans `biocad.mlapp`. Après une modification dans App Designer, l'actualiser depuis l'archive ZIP : extraire le texte de `matlab/document.xml` (élément `w:t`) en UTF-8. Le fichier `.mlapp` reste la source exécutée par MATLAB.
 
-Les fonctions 2D et les variantes `IniPara*.m` sont conservées dans `src/` pour les branches de calcul et les développements futurs. Les anciens fichiers de sauvegarde et les versions dupliquées ont été retirés. Les commentaires qui décrivent ces branches sont conservés.
+## Updates
+
+### Matériaux
 
 Dans l'onglet des matériaux, le milieu de culture est dans un panneau rose et la matrice extracellulaire dans un panneau bleu, chacun avec ses champs de conductivité et de permittivité. Le panneau bleu apparaît quand le modèle COMSOL contient un matériau nommé `Matrix`, `Extracellular matrix` ou `Matrice extracellulaire`. Pour `26_04_02_TiC_elec.mph`, ces matériaux correspondent à `mat3` et `mat4` ; les valeurs saisies sont appliquées au modèle en mémoire avant l'étude. Les champs historiques CM1 et CM2 restent utilisés en interne pour ces deux matériaux.
 
-## Comparaison des résultats
+### Comparaison des résultats
 
 L'onglet `Comparison` compare les impédances SPICE/Xyce (`*.cir.FD.csv`), FEM (`*.fem`) et ANA (`*.ana`) d'un même dossier de simulation. Il charge automatiquement la dernière étude de la session lorsque l'onglet est ouvert. `Last simulation` recharge cette étude ; `Browse...` permet de choisir un autre dossier. Il faut au moins deux méthodes disponibles pour calculer les écarts. La référence et le seuil de divergence sont modifiables ; les exports sont enregistrés dans le sous-dossier `comparison/` du dossier choisi.
+
+
+## A prévoir
 
 L'étude native du modèle TiC ne produit actuellement qu'un CSV FEM. Elle peut être affichée dans l'onglet FEM, mais une comparaison nécessite aussi une sortie SPICE ou ANA dans un format compatible.
