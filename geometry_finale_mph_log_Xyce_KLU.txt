@@ -1,0 +1,9 @@
+SPICE : Xyce KLU Optimisation
+Xyce completed in 2.94 seconds.
+Processes used: 1 / MPI limit: 19 / logical CPUs: 22
+TLM (setup + solver): 4.69 s
+Analytical method: 0.44 s
+Total time (including postprocessing): 9.70 s
+TLM frequency points: 73
+Mesh: 707 nodes / 3185 elements
+Results: C:\Users\golfn\Mes Fichiers\ISEN 4\ISEN 4 - PROJET M1\M1-Project-2026-2027\simulation\Simul06-Dec-2026_15-58-03
