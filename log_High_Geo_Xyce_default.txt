@@ -1,0 +1,9 @@
+SPICE : Xyce (default)
+Xyce completed in 355.89 seconds.
+Processes used: 12 / MPI limit: 19 / logical CPUs: 22
+TLM (setup + solver): 497.25 s
+Analytical method: 21.77 s
+Total time (including postprocessing): 545.90 s
+TLM frequency points: 73
+Mesh: 73260 nodes / 420902 elements
+Results: C:\Users\golfn\Mes Fichiers\ISEN 4\ISEN 4 - PROJET M1\M1-Project-2026-2027\simulation\Simul06-Dec-2026_16-00-24
