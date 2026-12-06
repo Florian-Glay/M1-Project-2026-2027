@@ -51,13 +51,14 @@ function [tlm,model]=Remplissage3Dnew(tlm,model)
     global fem_mesh_e;
 
     %tlm.result(:)=[];
-    tlm.result=cell(size(fem_mesh_p,2),100);
+    tlm.result=cell(size(fem_mesh_p,2),1);
     %tlm.result{size(fem_mesh_p,2)}={};
-    tlm.geom.boundaryEE{size(fem_mesh_p,2)}={};      % boudary point electrode/milOrga
-    tlm.geom.boundaryEC{2,size(fem_mesh_p,2)}={};    % boudary point  cytoplasme/milOrga
-    tlm.geom.boundaryEN{2,size(fem_mesh_p,2)}={};    % boudary point cytoplasme/nucleus
-    tlm.geom.boundaryEM{2,size(fem_mesh_p,2)}={};    % boudary point cytoplasme/mitochondria
-    tlm.geom.airvol(size(fem_mesh_t,2))=0;           % third of the surface of the triangle in 2D, Sixth of the volume of the tetrahedra in 3D
+    tlm.geom.boundaryEE=cell(1,size(fem_mesh_p,2));      % boudary point electrode/milOrga
+    tlm.geom.boundaryEC=cell(2,size(fem_mesh_p,2));    % boudary point  cytoplasme/milOrga
+    tlm.geom.boundaryEN=cell(2,size(fem_mesh_p,2));    % boudary point cytoplasme/nucleus
+    tlm.geom.boundaryEM=cell(2,size(fem_mesh_p,2));    % boudary point cytoplasme/mitochondria
+    fem_mesh_t=fem_mesh_t(:);
+    tlm.geom.airvol=zeros(size(fem_mesh_t));           % third of the surface of the triangle in 2D, Sixth of the volume of the tetrahedra in 3D
 
     for i=1:1:size(fem_mesh_t,1)                        %For each tetrahedron
         for n=1:1:3
@@ -134,5 +135,5 @@ function [tlm,model]=Remplissage3Dnew(tlm,model)
         V32=fem_mesh_p(2,fem_mesh_e(1,i)+1)-fem_mesh_p(2,fem_mesh_e(4,i)+1);
         V33=fem_mesh_p(3,fem_mesh_e(1,i)+1)-fem_mesh_p(3,fem_mesh_e(4,i)+1);
         MV=[V11 V12 V13;V21 V22 V23;V31 V32 V33];
-        tlm.geom.airvol(i)=-det(MV)/36;  % 1/6 of element volume 
+        tlm.geom.airvol(i)=abs(det(MV))/36;  % 1/6 of element volume
     end 
