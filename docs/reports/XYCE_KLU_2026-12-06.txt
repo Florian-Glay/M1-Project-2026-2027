@@ -1,3 +1,6 @@
+ARCHIVE: KLU mode has been removed. This document describes historical tests,
+not the current application. Standard Xyce and the TLM setup optimizations remain.
+
 Xyce KLU Optimisation — 6 décembre 2026
 
 Accès : Study > case SPICE (deux choix visibles). Redémarrer l'application pour afficher

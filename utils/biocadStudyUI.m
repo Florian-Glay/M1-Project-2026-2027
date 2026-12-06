@@ -4,11 +4,6 @@ function varargout = biocadStudyUI(action, app, varargin)
         case 'init'
             initControls(app);
             buildComparisonTab(app);
-        case 'refresh'
-            refreshLimit(app);
-        case 'profile'
-            dropdown = findall(app.STUDYTab, 'Tag', 'BiocadSpiceProfile');
-            varargout{1} = dropdown.Value;
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
@@ -16,12 +11,8 @@ function varargout = biocadStudyUI(action, app, varargin)
             if info.maximum < 1
                 error('BIOCAD:MPIUnavailable', '%s', info.diagnostic);
             end
-            profile = biocadSpiceProfile(struct('spiceProfile', biocadStudyUI('profile', app)));
-            if profile.useMPI
-                varargout{1} = min(info.maximum, max(1, round(spinner.Value)));
-            else
-                varargout{1} = 1;
-            end
+            % Preserve the standard MPI process selection.
+            varargout{1} = min(info.maximum, max(1, round(spinner.Value)));
         case 'run'
             executeStudy(app, varargin{1});
         otherwise
@@ -42,17 +33,15 @@ function initControls(app)
     if ~isempty(findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses'))
         return
     end
-    % Reuse the original SPICE box: both alternatives stay visible.
     selector = app.TransportLatticeListBox;
-    selector.Items = {'SPICE', 'Xyce KLU Optimisation'};
-    selector.ItemsData = {'standard', 'klu'};
-    selector.Value = 'standard';
+    selector.ItemsData = {};
+    selector.Items = {'SPICE'};
+    selector.Value = 'SPICE';
     selector.Multiselect = 'off';
-    selector.Tag = 'BiocadSpiceProfile';
-    selector.Position = [26 65 220 54];
+    selector.Position = [26 94 220 25];
     selector.BackgroundColor = [0.94 0.94 0.94];
-    selector.Tooltip = 'Select one SPICE mode. Both use Xyce.';
-    selector.ValueChangedFcn = @(~,~) biocadStudyUI('refresh', app);
+    selector.Tooltip = 'Xyce with the standard MPI settings.';
+    selector.ValueChangedFcn = [];
     app.StudiesListBox.Position = [264 65 150 54];
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadSpiceHint', ...
         'Text', '', 'WordWrap', 'on', 'FontSize', 11, ...
@@ -63,9 +52,6 @@ function initControls(app)
         'Limits', [1 8], 'Step', 1, 'RoundFractionalValues', 'on', ...
         'Value', 8, 'Position', [170 66 86 25], ...
         'Tooltip', 'Parallel processes for SPICE. More processes may not be faster.');
-    uibutton(app.RunStudy, 'push', 'Tag', 'BiocadMPIRefresh', ...
-        'Text', 'Refresh', 'Position', [266 66 83 25], ...
-        'ButtonPushedFcn', @(~,~) biocadStudyUI('refresh', app));
     uilabel(app.RunStudy, 'Tag', 'BiocadMPILimitLabel', ...
         'Text', 'Detecting WSL...', 'FontSize', 11, ...
         'WordWrap', 'on', 'Position', [170 35 185 29]);
@@ -92,17 +78,8 @@ end
 function refreshLimit(app)
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     label = findall(app.RunStudy, 'Tag', 'BiocadMPILimitLabel');
-    profile = biocadSpiceProfile(struct('spiceProfile', biocadStudyUI('profile', app)));
-    controls = findall(app.RunStudy, '-regexp', 'Tag', ...
-        '^BiocadMPI(Processes|Refresh|Title|Note)$');
     hint = findall(app.STUDYTab, 'Tag', 'BiocadSpiceHint');
-    if profile.useMPI
-        set(controls, 'Visible', 'on');
-        hint.Text = 'SPICE: adjustable parallel processing.';
-    else
-        set(controls, 'Visible', 'off');
-        hint.Text = 'KLU: automatic single-process solver for RC circuits.';
-    end
+    hint.Text = 'SPICE: adjustable parallel processing.';
     oldValue = spinner.Value;
     [available, maximum, diagnostic] = biocadMPILimit();
     setappdata(app.RunStudy, 'BiocadMPIInfo', ...
@@ -127,10 +104,7 @@ function refreshLimit(app)
     label.Text = sprintf('Max: %d / %d logical CPUs', maximum, available);
     label.Tooltip = sprintf('floor(0.90 x %d) = %d MPI processes', available, maximum);
     label.FontColor = [0.16 0.35 0.23];
-    if ~profile.useMPI
-        spinner.Enable = 'off';
-        label.Text = 'KLU: 1 process (automatic)';
-    end
+
 end
 
 function executeStudy(app, nativeOnly)
@@ -141,11 +115,7 @@ function executeStudy(app, nativeOnly)
     app.RunButton.Enable = 'off';
     app.PreviewallButton.Enable = 'off';
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
-    refresh = findall(app.RunStudy, 'Tag', 'BiocadMPIRefresh');
     spinner.Enable = 'off';
-    refresh.Enable = 'off';
-    dropdown = findall(app.STUDYTab, 'Tag', 'BiocadSpiceProfile');
-    dropdown.Enable = 'off';
     guard = onCleanup(@() restoreControls(app, startDir)); %#ok<NASGU>
     loading = uiprogressdlg(app.UIFigure, 'Title', 'Computing', ...
         'Message', 'Running study...', 'Indeterminate', 'on');
@@ -200,6 +170,14 @@ function lines = buildSummary(app, elapsed)
     if isfield(v, 'spice_profile')
         lines = [{['SPICE : ' v.spice_profile]}; lines];
     end
+    if isfield(v, 'tlm_stages')
+        s=v.tlm_stages;
+        lines{end+1,1}=sprintf('Setup: materials %.2f s / connectivity %.2f s / assembly %.2f s / netlist %.2f s', ...
+            s.materials,s.connectivity,s.assembly,s.netlist);
+    end
+    if isfield(v, 'xyce_execution')
+        lines{end+1,1}=sprintf('Execution: %s (%d workers/processes)',v.xyce_execution,v.mpi_processes);
+    end
     if ismember(result.conf.calcul, [1 2]) && isfield(v, 'time_for_fem')
         lines{end+1,1} = sprintf('COMSOL FEM : %.2f s', v.time_for_fem);
     end
@@ -244,18 +222,13 @@ function restoreControls(app, startDir)
     end
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
-    refresh = findall(app.RunStudy, 'Tag', 'BiocadMPIRefresh');
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
-    refresh.Enable = 'on';
-    dropdown = findall(app.STUDYTab, 'Tag', 'BiocadSpiceProfile');
-    dropdown.Enable = 'on';
     info = getappdata(app.RunStudy, 'BiocadMPIInfo');
     if info.maximum > 1
         spinner.Enable = 'on';
     else
         spinner.Enable = 'off';
     end
-    if strcmp(dropdown.Value, 'klu'), spinner.Enable = 'off'; end
 end
 
 function closeProgress(dialog)
