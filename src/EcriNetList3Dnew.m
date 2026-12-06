@@ -76,16 +76,22 @@ fprintf(fid, '*\n');
 fprintf(fid, '********************************************************************************\n');
 
 % Xyce-compatible analysis and output directives.
+profile = biocadSpiceProfile(tlm.conf);
+fprintf(fid, '%s', profile.options);
 fprintf(fid, '.AC DEC %f %f %f\n', tlm.var.frequence.step, tlm.var.frequence.min, tlm.var.frequence.max);
 
+% I = V(return)/Rg. Keep the output columns compatible with Read3D.
+senseResistance = 50e-5;
+senseDB = 20*log10(senseResistance);
 if tlm.conf.points == 2
-    fprintf(fid, '.PRINT AC FORMAT=CSV FREQ {VDB(%u,%u)-VDB(%u)-66} {VP(%u,%u)-VP(%u)}', ...
+    fprintf(fid, '.PRINT AC FORMAT=CSV FREQ {VDB(%u,%u)-VDB(%u)+(%17.16e)} {VP(%u,%u)-VP(%u)}', ...
             tlm.ind.pt.elec2, tlm.ind.pt.elec1, tlm.ind.pt.elec1, ...
+            senseDB, ...
             tlm.ind.pt.elec2, tlm.ind.pt.elec1, tlm.ind.pt.elec1);
 elseif tlm.conf.points == 4
-    fprintf(fid, '.PRINT AC FORMAT=CSV FREQ {VDB(%u)-VDB(%u)-66} {VP(%u,%u)-VP(%u)}', ...
-            tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, ...
-            tlm.ind.pt.elec1, tlm.ind.pt.mesu2, tlm.ind.pt.mesu1);
+    fprintf(fid, '.PRINT AC FORMAT=CSV FREQ {VDB(%u,%u)-VDB(%u)+(%17.16e)} {VP(%u,%u)-VP(%u)}', ...
+            tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, tlm.ind.pt.elec1, senseDB, ...
+            tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, tlm.ind.pt.elec1);
 else
     error('Erreur : tlm.conf.points doit être égal à 2 ou 4.');
 end
@@ -96,13 +102,13 @@ end
 fprintf(fid, '\n');
                                                                                             
 fprintf(fid, 'Vin\t%u\t0\tDC 0 AC %f\n', tlm.ind.pt.elec2, tlm.var.v0); % Left outer electrode
-fprintf(fid, 'Rg\t%u\t0\t50e-5\n', tlm.ind.pt.elec1);                   % Right outer electrode
+fprintf(fid, 'Rg\t%u\t0\t%17.16e\n', tlm.ind.pt.elec1, senseResistance);
 
 %Write the value of all electrical components in the .cir file
 
 for i=1:1:size(fem_mesh_p,2)                                        % Loop on the nodes
 
-        fprintf(fie, '%u\t%f\t%f\t%f\n', i, fem_mesh_p(1,i), fem_mesh_p(2,i), fem_mesh_p(3,i));     % Save the coordinates of the mesh in tlm.conf.Name.cor
+        fprintf(fie, '%u\t%.16g\t%.16g\t%.16g\n', i, fem_mesh_p(1,i), fem_mesh_p(2,i), fem_mesh_p(3,i));     % Save the coordinates of the mesh in tlm.conf.Name.cor
     
         if size(tlm.result{i},2)~=0                                     % if the array for node i is filled in
             for j=7:7:size(tlm.result{i},2)
@@ -112,7 +118,8 @@ for i=1:1:size(fem_mesh_p,2)                                        % Loop on th
                     % fprintf(fif, '%u\t%u\t%u\t%u\n', i, tlm.result{i}{j-6}, i ,tlm.result{i}{j-6});
                        
                         
-                    if tlm.result{i}{j-4}~=-1
+                    if (isfield(tlm.conf,'bulkP1') && tlm.conf.bulkP1 && isfinite(tlm.result{i}{j-4})) || ...
+                       (~isfield(tlm.conf,'bulkP1') && tlm.result{i}{j-4}~=-1)
                         fprintf(fid, 'R%u_%u\t%u\t%u\t%17.16e\n',i, tlm.result{i}{j-6}, i, tlm.result{i}{j-6}, tlm.result{i}{j-4});
                         tlm.conf.Resistor=tlm.conf.Resistor+1;
                     end

@@ -20,6 +20,7 @@ function assignAndRun(app)
     biocadMaterialUI('apply', app);
     global tlm;
     tlm.conf.mpiProcesses = biocadStudyUI('selection', app);
+    tlm.conf.spiceProfile = biocadStudyUI('profile', app);
     
     % Debug
     tlm.conf.save = 1;

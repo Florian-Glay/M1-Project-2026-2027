@@ -15,6 +15,12 @@
 
 function [tlm,model]=Compute(tlm,fil, model)
 
+profile = biocadSpiceProfile(tlm.conf);
+if ~profile.useMPI && tlm.conf.dim ~= 3
+    error('BIOCAD:KLUFormat', ...
+        'Xyce KLU Optimisation requires the 3D Xyce netlist; the legacy 2D writer uses SPICE3 commands.');
+end
+
 % Clear command window
 clc;
 
@@ -232,7 +238,9 @@ else
 end
 validateattributes(requested, {'numeric'}, {'scalar','real','finite','integer','positive'});
 actual = min(requested, maximum);
-if actual < requested
+if ~profile.useMPI
+    actual = 1; % KLU factorization is serial; avoid MPI launch/communication.
+elseif actual < requested
     warning('BIOCAD:MPILimit', 'MPI count reduced from %d to %d due to the 90%% limit.', requested, actual);
 end
 num_cores = num2str(actual);
@@ -240,6 +248,7 @@ tlm.var.mpi_processes = actual;
 tlm.var.mpi_available = available;
 tlm.var.mpi_maximum = maximum;
 tlm.var.xyce_seconds = NaN;
+tlm.var.spice_profile = profile.label;
 
 % 2. Le chemin de ton exécutable Xyce compilé sous Linux
 xyceLinuxPath = '/usr/local/xyce_mpi/bin/Xyce';
@@ -260,9 +269,16 @@ if exist(cirPathWindows, 'file')
     cirPathLinux = strtrim(cirPathLinux);
     
     % 5. Construire la commande finale de calcul parallèle
-    commande_xyce = sprintf('wsl mpirun --use-hwthread-cpus -n %s %s "%s"', num_cores, xyceLinuxPath, cirPathLinux);
+    if profile.useMPI
+        commande_xyce = sprintf('wsl mpirun --use-hwthread-cpus -n %s %s "%s"', num_cores, xyceLinuxPath, cirPathLinux);
+    else
+        commande_xyce = sprintf('wsl %s "%s"', xyceLinuxPath, cirPathLinux);
+    end
     
-    disp(['Lancement de Xyce Parallel (WSL) sur ', num_cores, ' coeurs...']);
+    fprintf('\n%s (WSL): %d process(es)\n', profile.label, actual);
+    if tlm.conf.log == 1
+        fprintf(fil, '\nSPICE profile: %s; processes: %d\n', profile.label, actual);
+    end
     
     % Use an independent timer and stop immediately on Xyce failure.
     xyceTimer = tic;

@@ -1,0 +1,15 @@
+Simulation: corrected
+Reference: FEM   |   Divergence threshold: 5 % on |Z|
+Frequency range: 100 Hz to 10 GHz (73 points)
+
+SPICE vs FEM
+  |Z| error: max 0.206 % at 2.15 GHz | mean 0.0205 % | RMS 0.04 %
+  Phase deviation: max 0.0957 deg at 10 GHz
+  Agreement within 5 % on the whole range.
+
+ANA vs FEM
+  |Z| error: max 0.000928 % at 7.74 GHz | mean 0.000882 % | RMS 0.000883 %
+  Phase deviation: max 5.66e-05 deg at 215 MHz
+  Agreement within 5 % on the whole range.
+
+Note: SPICE interpolated on the FEM frequencies (different grid)
