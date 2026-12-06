@@ -10,19 +10,9 @@ function [tlm,model]=CalculRC3D(tlm,model)
     end
     [G,C] = assembleTetAdmittance(double(fem_mesh_p), ...
         double(fem_mesh_e)+1, double(fem_mesh_t), tlm.dom.sig, tlm.dom.eps);
-    for node=1:size(fem_mesh_p,2)
-        for slot=7:7:numel(tlm.result{node})
-            other=tlm.result{node}{slot-6};
-            conductance=full(-G(node,other));
-            if conductance==0
-                resistance=Inf;
-            else
-                resistance=1/conductance;
-            end
-            tlm.result{node}{slot-4}=resistance;
-            tlm.result{node}{slot-3}=full(-C(node,other));
-            tlm.result{node}{slot}=0;
-        end
-    end
+    [a,b]=find(triu(spones(G)+spones(C),1));
+    idx=sub2ind(size(G),a,b);
+    tlm.bulk=struct('nodes',[a,b],'conductance',full(-G(idx)), ...
+        'capacitance',full(-C(idx)));
     tlm.conf.bulkP1 = true;
 end

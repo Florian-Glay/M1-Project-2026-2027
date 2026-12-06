@@ -1052,25 +1052,24 @@ classdef biocad < matlab.apps.AppBase
 
         % Button pushed function: ImportButton_MicroSystem
         function LoadMPHButtonPushed(app, event)
-            % Check COMSOL connection before importing
-            status = biocadEnvironmentUI(app);
-            if ~status.comsol
-                uialert(app.UIFigure, ...
-                    status.comsolMessage, ...
-                    'COMSOL connection error', ...
-                    'Icon', 'error');
-                return;
-            end
-            [filename, path] = uigetfile(".mph", "Chose COMSOL Geometry File for Global System");
+            % Open the picker before any COMSOL or WSL work.
+            [filename, path] = uigetfile("*.mph", "Choose COMSOL Geometry File for Global System");
             figure(app.UIFigure);
-            if filename == 0 % action canceled
+            if isequal(filename, 0) % action canceled
                 return
             end
 
             loadingBar = uiprogressdlg(app.UIFigure, 'Title', 'Loading COMSOL geometry','Indeterminate','on');
             drawnow
 
-            app.loadedModel.model = mphload(strcat(path, filename));
+            try
+                loadedModel = mphload(fullfile(path, filename));
+            catch ME
+                close(loadingBar);
+                uialert(app.UIFigure, ME.message, 'COMSOL import error', 'Icon', 'error');
+                return;
+            end
+            app.loadedModel.model = loadedModel;
             app.loadedModel.filename = filename;
             app.loadedModel.path = strcat(path, filename);
             biocadMaterialUI('refresh', app);

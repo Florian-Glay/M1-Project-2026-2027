@@ -15,12 +15,6 @@
 
 function [tlm,model]=Compute(tlm,fil, model)
 
-profile = biocadSpiceProfile(tlm.conf);
-if ~profile.useMPI && tlm.conf.dim ~= 3
-    error('BIOCAD:KLUFormat', ...
-        'Xyce KLU Optimisation requires the 3D Xyce netlist; the legacy 2D writer uses SPICE3 commands.');
-end
-
 % Clear command window
 clc;
 
@@ -162,6 +156,7 @@ end
 % Flag each domains and fix their conductivity & permittivity
 
 tlmTimer = tic;
+stageTimer = tic;
 
 if (tlm.conf.dim==2)
     [tlm,model]=RechercheIndice2D(tlm,model);
@@ -170,6 +165,8 @@ else
 end
 
 % Set up the Spice Data Structure
+tlm.var.tlm_stages.materials=toc(stageTimer);
+stageTimer=tic;
 
 if (tlm.conf.dim==2)
     [tlm,model]=Remplissage2D(tlm,model);
@@ -178,6 +175,8 @@ else
 end
 
 % Calculation of the values & parameters of the electrical elements
+tlm.var.tlm_stages.connectivity=toc(stageTimer);
+stageTimer=tic;
 % (Resistor, Capacitance, Voltage Generator, Current source) of the
 % equivalent electrical circuit
 
@@ -188,6 +187,8 @@ else
 end
 
 % Write the input file for the Spice Simulator
+tlm.var.tlm_stages.assembly=toc(stageTimer);
+stageTimer=tic;
 
 if (tlm.conf.dim==2)
     [tlm,model]=EcriNetList2D(tlm,model);
@@ -195,6 +196,12 @@ else
     [tlm,model]=EcriNetList3Dnew(tlm,model);
 end
 Message=sprintf('\n\t * Circuit Statistics: %u resistances and %u capacitances',tlm.conf.Resistor,tlm.conf.Capacitor);
+tlm.var.tlm_stages.netlist=toc(stageTimer);
+st=tlm.var.tlm_stages;
+stageMessage=sprintf('TLM setup: materials %.3fs; connectivity %.3fs; assembly %.3fs; netlist %.3fs', ...
+    st.materials,st.connectivity,st.assembly,st.netlist);
+disp(stageMessage);
+if tlm.conf.log==1, fprintf(fil,'\n%s\n',stageMessage); end
 disp(Message);
 if tlm.conf.log==1
     fprintf(fil,'\n\t * Circuit Statistics: %u resistances and %u capacitances',tlm.conf.Resistor,tlm.conf.Capacitor);
@@ -238,9 +245,7 @@ else
 end
 validateattributes(requested, {'numeric'}, {'scalar','real','finite','integer','positive'});
 actual = min(requested, maximum);
-if ~profile.useMPI
-    actual = 1; % KLU factorization is serial; avoid MPI launch/communication.
-elseif actual < requested
+if actual < requested
     warning('BIOCAD:MPILimit', 'MPI count reduced from %d to %d due to the 90%% limit.', requested, actual);
 end
 num_cores = num2str(actual);
@@ -248,7 +253,7 @@ tlm.var.mpi_processes = actual;
 tlm.var.mpi_available = available;
 tlm.var.mpi_maximum = maximum;
 tlm.var.xyce_seconds = NaN;
-tlm.var.spice_profile = profile.label;
+tlm.var.spice_profile = 'Xyce (default)';
 
 % 2. Le chemin de ton exécutable Xyce compilé sous Linux
 xyceLinuxPath = '/usr/local/xyce_mpi/bin/Xyce';
@@ -269,27 +274,24 @@ if exist(cirPathWindows, 'file')
     cirPathLinux = strtrim(cirPathLinux);
     
     % 5. Construire la commande finale de calcul parallèle
-    if profile.useMPI
-        commande_xyce = sprintf('wsl mpirun --use-hwthread-cpus -n %s %s "%s"', num_cores, xyceLinuxPath, cirPathLinux);
-    else
-        commande_xyce = sprintf('wsl %s "%s"', xyceLinuxPath, cirPathLinux);
-    end
-    
-    fprintf('\n%s (WSL): %d process(es)\n', profile.label, actual);
+    commande_xyce = sprintf('wsl mpirun --use-hwthread-cpus -n %s %s "%s"', num_cores, xyceLinuxPath, cirPathLinux);
+
+    fprintf('\n%s (WSL): %d process(es)\n', tlm.var.spice_profile, actual);
     if tlm.conf.log == 1
-        fprintf(fil, '\nSPICE profile: %s; processes: %d\n', profile.label, actual);
+        fprintf(fil, '\nSPICE profile: %s; processes: %d\n', tlm.var.spice_profile, actual);
     end
     
     % Use an independent timer and stop immediately on Xyce failure.
     xyceTimer = tic;
     status = system(commande_xyce);
+    tlm.var.xyce_execution='standard_mpi';
     temps_xyce = toc(xyceTimer);
     tlm.var.xyce_seconds = temps_xyce;
     if status ~= 0
         error('BIOCAD:XyceFailed', ...
             'Xyce failed (exit code %d). See MATLAB Command Window for details.', status);
     end
-    message = sprintf('Simulation Xyce terminée en %.2f secondes avec %d processus MPI !', ...
+    message = sprintf('Xyce completed in %.2f seconds with %d workers/processes.', ...
         temps_xyce, actual);
     disp(message);
     if tlm.conf.log == 1
@@ -318,6 +320,16 @@ end
 cd(strcat(tlm.conf.store, "\", tlm.conf.Name));
 
 tlm.var.time_for_tlm = toc(tlmTimer);
+timing=tlm.var.tlm_stages;
+timing.solver=tlm.var.xyce_seconds;
+timing.total=tlm.var.time_for_tlm;
+timing.other=timing.total-timing.solver-timing.materials-timing.connectivity-timing.assembly-timing.netlist;
+timing.execution=tlm.var.xyce_execution;
+timing.workers=tlm.var.mpi_processes;
+timingFile=fopen(fullfile(dstDir,'tlm_timing.json'),'w');
+if timingFile>=0
+    fprintf(timingFile,'%s',jsonencode(timing,PrettyPrint=true)); fclose(timingFile);
+end
 % For the current 3D Xyce workflow, stop if the expected output is absent.
 if tlm.conf.dim == 3
     csvName = sprintf('%s.cir.FD.csv', tlm.conf.Name);
