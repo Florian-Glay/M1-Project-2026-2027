@@ -108,6 +108,7 @@ function refreshLimit(app)
 end
 
 function executeStudy(app, nativeOnly)
+    biocadClearStudyResults(app);
     startDir = pwd;
     timerTotal = tic;
     report = findall(app.STUDYTab, 'Tag', 'BiocadStudyReport');

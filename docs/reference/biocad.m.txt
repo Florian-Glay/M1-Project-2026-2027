@@ -967,7 +967,7 @@ classdef biocad < matlab.apps.AppBase
 
         % Button pushed function: ImportButton_Biocells
         function LoadIMSFolderButtonPushed(app, event)
-            path = uigetdir(app.settings.workingDir);
+            path = uigetdir(biocadBrowseFolder(app, 'statistics'), 'Select a *_Statistics folder');
 
             if path == 0 % action canceled
                 figure(app.UIFigure) % focus on main interface
@@ -1053,7 +1053,7 @@ classdef biocad < matlab.apps.AppBase
         % Button pushed function: ImportButton_MicroSystem
         function LoadMPHButtonPushed(app, event)
             % Open the picker before any COMSOL or WSL work.
-            [filename, path] = uigetfile("*.mph", "Choose COMSOL Geometry File for Global System");
+            [filename, path] = uigetfile("*.mph", "Choose COMSOL Geometry File for Global System", fullfile(biocadBrowseFolder(app, 'model'), '*.mph'));
             figure(app.UIFigure);
             if isequal(filename, 0) % action canceled
                 return
@@ -1138,8 +1138,9 @@ classdef biocad < matlab.apps.AppBase
 
         % Button pushed function: BrowseButton
         function BrowseButtonPushed(app, event)
-            app.settings.workingDir = uigetdir(); % get the directory
-            if app.settings.workingDir ~= 0
+            selectedFolder = uigetdir(biocadBrowseFolder(app, 'simulation'), 'Select the simulation folder');
+            if ~isequal(selectedFolder, 0)
+                app.settings.workingDir = selectedFolder;
                 app.FilePathLabel.Text = app.settings.workingDir;
             end
             drawnow;
