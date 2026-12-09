@@ -114,28 +114,16 @@ for a=1:1:nFreq
         cpt=cpt+1;
  %       f=b*10^a;
         f=tlm.sol.fre(cpt,2);
-        if tlm.var.eps.MilOrga==0
-            R=long/(tlm.var.sig.MilOrga*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre);
-            Z=R;
-        elseif tlm.var.sig.MilOrga==0
-            C=(tlm.var.eps.MilOrga*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre)/long;
-            Z=1/(j*2*pi*f*C);
+        area=tlm.var.LargeurChambre*tlm.var.EpaisseurChambre;
+        if tlm.conf.Milo==1
+            Z=seriesSlabImpedance(f,long,area,tlm.var.sig.MilOrga,tlm.var.eps.MilOrga);
+        elseif tlm.conf.Milo==2
+            % Valid only for two equal-length slabs in series.
+            Z=seriesSlabImpedance(f,[long/2,long/2],area, ...
+                [tlm.var.sig.MilOrga,tlm.var.sig.MilOrgb], ...
+                [tlm.var.eps.MilOrga,tlm.var.eps.MilOrgb]);
         else
-            if tlm.conf.Milo==1
-                R=long/(tlm.var.sig.MilOrga*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre);
-                C=(tlm.var.eps.MilOrga*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre)/long;
-% serial            Z=R+(1/(i*2*pi*f*C));
-                Z= R/(1+(j*R*C*pi*2*f));
-            elseif tlm.conf.Milo==2
-                R1=long/2/(tlm.var.sig.MilOrga*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre);
-                R2=long/2/(tlm.var.sig.MilOrgb*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre);
-                R=R1+R2;
-                C1=(tlm.var.eps.MilOrga*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre)/long/2;
-                C2=(tlm.var.eps.MilOrgb*tlm.var.LargeurChambre*tlm.var.EpaisseurChambre)/long/2;
-                C=4*C1*C2/(C1+C2);
-% serial            Z=R+(1/(i*2*pi*f*C));
-                Z= R/(1+(j*R*C*pi*2*f));
-            end
+            error('BIOCAD:AnalyticalGeometry','Unsupported analytical medium configuration.');
         end
             
         tlm.sol.val(cpt,4)=f;
@@ -237,7 +225,7 @@ for a=1:1:nFreq
 %for a=log10(tlm.var.frequence.min):1:log10(tlm.var.frequence.max)-1
 %    for b=1:1:tlm.var.frequence.step
         cpt=cpt+1;
-        fprintf(fid, '%1.3g %1.10g %1.10g\n',tlm.sol.val(cpt,4), tlm.sol.val(cpt,5), tlm.sol.val(cpt,6));  
+        fprintf(fid, '%.16g %.16g %.16g\n',tlm.sol.val(cpt,4), tlm.sol.val(cpt,5), tlm.sol.val(cpt,6));
 %    end
 end
 
