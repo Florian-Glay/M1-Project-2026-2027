@@ -51,7 +51,17 @@ else
     error('Erreur : tlm.conf.points doit être égal à 2 ou 4.');
 end
 
-fprintf(fid, ' VM(%u)', 1:size(fem_mesh_p,2));
+% Ideal electrodes (same as the COMSOL "Domain Terminal"): every node of an
+% electrode domain is merged into the node where the source (or the return
+% resistor) is connected, so the whole electrode is one equipotential.
+nodeMap=(1:size(fem_mesh_p,2))';
+if isfield(tlm.bulk,'ties')
+    for k=1:numel(tlm.bulk.ties)
+        nodeMap(tlm.bulk.ties(k).nodes)=tlm.bulk.ties(k).ref;
+    end
+end
+% One VM column per mesh node is kept (merged nodes report their electrode).
+fprintf(fid, ' VM(%u)', nodeMap);
 fprintf(fid, '\n');
                                                                                             
 fprintf(fid, 'Vin\t%u\t0\tDC 0 AC %f\n', tlm.ind.pt.elec2, tlm.var.v0); % Left outer electrode
@@ -62,12 +72,15 @@ fprintf(fie, '%u\t%.16g\t%.16g\t%.16g\n', ...
     [(1:size(fem_mesh_p,2));fem_mesh_p]);
 a=tlm.bulk.nodes(:,1); b=tlm.bulk.nodes(:,2);
 g=tlm.bulk.conductance; c=tlm.bulk.capacitance;
+na=nodeMap(a); nb=nodeMap(b);
+inside=na==nb; % both ends in the same electrode: no current, not written
+g(inside)=0; c(inside)=0;
 for first=1:50000:numel(a)
     idx=first:min(numel(a),first+49999);
     r=idx(g(idx)~=0);
-    fprintf(fid,'R%u_%u %u %u %.16e\n',[a(r),b(r),a(r),b(r),1./g(r)]');
+    fprintf(fid,'R%u_%u %u %u %.16e\n',[a(r),b(r),na(r),nb(r),1./g(r)]');
     q=idx(c(idx)~=0);
-    fprintf(fid,'C%u_%u %u %u %.16e\n',[a(q),b(q),a(q),b(q),c(q)]');
+    fprintf(fid,'C%u_%u %u %u %.16e\n',[a(q),b(q),na(q),nb(q),c(q)]');
 end
 tlm.conf.Resistor=nnz(g); tlm.conf.Capacitor=nnz(c);
 fprintf(fid,'.END\n');
