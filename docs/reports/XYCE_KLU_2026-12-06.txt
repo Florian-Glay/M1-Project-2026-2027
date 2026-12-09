@@ -1,0 +1,56 @@
+ARCHIVE: KLU mode has been removed. This document describes historical tests,
+not the current application. Standard Xyce and the TLM setup optimizations remain.
+
+Xyce KLU Optimisation — 6 décembre 2026
+
+Accès : Study > case SPICE (deux choix visibles). Redémarrer l'application pour afficher
+le contrôle ajouté dynamiquement par utils/biocadStudyUI.m.
+
+SPICE : lancement MPI existant, nombre de processus choisi par
+l'utilisateur, aucune option de solveur supplémentaire.
+Xyce KLU Optimisation : même exécutable Xyce 7.10, lancement direct à un seul
+processus, .OPTIONS LINSOL TYPE=KLU et .OPTIONS LINSOL-AC TYPE=KLU.
+La seconde ligne est importante : le solveur AC est configuré séparément.
+Le r?glage MPI est masqu? en KLU et restaur? en mode SPICE.
+Les options internes de KLU restent celles du solveur ; aucun relâchement
+des tolérances ni suppression de fréquences ou de tensions de sortie.
+
+KLU effectue sa factorisation en séquentiel, même avec un Xyce compilé MPI.
+Pour ce petit réseau RC, supprimer les échanges MPI est avantageux. Le mode
+standard peut déjà choisir KLU automatiquement : le gain mesuré ne doit donc
+pas être attribué exclusivement au changement de solveur. Sur de très gros
+réseaux, un seul processus peut être limité par sa mémoire ; aucun profil
+unique ne garantit le meilleur temps sur toutes les géométries.
+
+Benchmark réellement exécuté (tests/validation/benchmark_klu.py) :
+Circuit corrigé du précédent audit, 708 inconnues, 8396 composants, 73 fréquences.
+Les deux netlists ne diffèrent que par les deux directives KLU.
+Temps total interne Xyce, hors démarrage WSL/MATLAB et post-traitement :
+  Standard, 8 processus MPI : 3,29980 s ; 3,00128 s ; moyenne 3,15054 s.
+  KLU, 1 processus          : 1,83146 s ; 1,77029 s ; moyenne 1,800875 s.
+  Réduction moyenne du temps : environ 42,8 % (facteur 1,75).
+Deux répétitions donnent une indication locale, pas une garantie statistique.
+Différence maximale des modules exportés : 0 dB ; phases : 0 degré,
+à la précision du CSV. Les 73 fréquences sont identiques.
+Logs complets et valeurs : *_1.log, *_2.log, benchmark.json.
+
+Validation de l'interface : tests/testSpiceProfile.m contrôle la sélection
+initiale, le passage à un processus, la désactivation du réglage MPI et la
+restauration de sa valeur. Aperçu isolé aux dimensions du designer : study_klu.png.
+La simulation complète depuis la fenêtre de l'application avec COMSOL n'a pas
+été relancée ; le solveur et les contrôles Study ont été testés séparément.
+
+Le fichier .mlapp n'a pas besoin de modification : il appelle déjà le module
+biocadStudyUI au démarrage. Configuration propagée par assignAndRun à
+tlm.conf.spiceProfile ; définition commune dans utils/biocadSpiceProfile.m ;
+options écrites par EcriNetList3Dnew ; lancement et journal dans Compute.
+Une ancienne configuration sans ce champ conserve le comportement standard.
+Le profil KLU est refusé pour le générateur 2D SPICE3 historique ; l'étude FEM
+native COMSOL n'utilise aucun des deux profils Xyce.
+
+Référence officielle Xyce 7.10, sections LINSOL et LINSOL-AC :
+https://xyce.sandia.gov/download/2068/?tmstv=1754510749
+FAQ sur KLU en environnement MPI :
+https://xyce.sandia.gov/documentation-tutorials/frequently-asked-questions/
+
+Les sorties de ce benchmark se trouvent dans simulation/validation/xyce_klu_2026-12-06/.
