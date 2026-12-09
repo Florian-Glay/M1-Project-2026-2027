@@ -952,6 +952,18 @@ end
 % début de modification Enzo 16/01
 %Plot the 2D map for Analytical Resolution
 ANA_COU=1;
+if ismember(tlm.conf.calcul, [2 3])
+    mapAxes = {app.UIAxes_PotentialMapfmin_ANA, ...
+        app.UIAxes_PotentialMapfint_ANA, app.UIAxes_PotentialMapfmax_ANA};
+    for k = 1:numel(mapAxes)
+        cla(mapAxes{k});
+        title(mapAxes{k}, 'Analytical potential map unavailable');
+        text(mapAxes{k}, 0.5, 0.5, ...
+            {'The analytical impedance is available.', ...
+             'A validated analytical spatial potential map is not implemented.'}, ...
+            'Units', 'normalized', 'HorizontalAlignment', 'center');
+    end
+end
 if ANA_COU==0
 for ii=1:1:3
     

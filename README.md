@@ -8,7 +8,30 @@ Ouvrir `biocad.mlapp` avec MATLAB et lancer l'application. Au démarrage, elle a
 
 ## Code source de l'application
 
-`biocad.m.txt` est une copie lisible du code MATLAB contenu dans `biocad.mlapp`. Après une modification dans App Designer, l'actualiser depuis l'archive ZIP : extraire le texte de `matlab/document.xml` (élément `w:t`) en UTF-8. Le fichier `.mlapp` reste la source exécutée par MATLAB.
+`docs/reference/biocad.m.txt` est une copie lisible du code MATLAB contenu dans `biocad.mlapp`. Après une modification dans App Designer, l'actualiser depuis l'archive ZIP : extraire le texte de `matlab/document.xml` (élément `w:t`) en UTF-8. Le fichier `.mlapp` reste la source exécutée par MATLAB.
+
+## Organisation du projet
+
+| Emplacement | Rôle | Nécessaire pour lancer BIOCAD ? |
+| --- | --- | --- |
+| `biocad.mlapp`, `src/`, `utils/`, `Assets/` | Application, calculs, interface et ressources | Oui |
+| `models/` | Modèles COMSOL | Le modèle choisi est nécessaire pour simuler |
+| `simulation/` | Résultats des études | Les anciens résultats ne sont pas requis ; dossier de sortie utilisé par défaut |
+| `simulation/validation/` | Circuits, maillages, CSV, journaux et aperçus des validations | Non, conservés pour traçabilité |
+| `tests/` | Tests numériques et interface | Non, utiles au développement |
+| `tests/validation/` | Scripts de reproduction des audits et benchmarks | Non |
+| `docs/guides/` | Guides d'installation FR/EN | Non à l'exécution |
+| `docs/reports/` | Rapports SPICE/FEM et KLU | Non |
+| `docs/reference/` | Copie lisible de l'application | Non |
+| `celldemo_Statistics/`, `examples/` | Données et étude d'exemple | Non, sauf utilisation de ces exemples |
+
+Les nouveaux fichiers `src/assembleTetAdmittance.m`, `src/seriesSlabImpedance.m`
+font partie du code de l'application : les conserver.
+L'ancien dossier `audit/` a été réparti dans les emplacements ci-dessus.
+
+Depuis la racine du dépôt, tests MATLAB :
+`addpath('src','utils','tests','tests/validation'); testNumerics; testStudyUI;`
+`validate_simulation` reproduit le contrôle de l'étude de référence.
 
 ## Updates
 
@@ -20,6 +43,13 @@ Dans l'onglet des matériaux, le milieu de culture est dans un panneau rose et l
 
 L'onglet `Comparison` compare les impédances SPICE/Xyce (`*.cir.FD.csv`), FEM (`*.fem`) et ANA (`*.ana`) d'un même dossier de simulation. Il charge automatiquement la dernière étude de la session lorsque l'onglet est ouvert. `Last simulation` recharge cette étude ; `Browse...` permet de choisir un autre dossier. Il faut au moins deux méthodes disponibles pour calculer les écarts. La référence et le seuil de divergence sont modifiables ; les exports sont enregistrés dans le sous-dossier `comparison/` du dossier choisi.
 
+
+### Xyce dans Study
+
+Study utilise uniquement **SPICE**, avec le solveur Xyce et le lancement MPI
+standard. Le nombre de processus reste configurable. Les optimisations de
+construction du circuit, d'assemblage P1 et d'export sont conservées, ainsi que
+le détail des temps TLM dans le bilan et dans `tlm_timing.json`.
 
 ## A prévoir
 

@@ -1,0 +1,219 @@
+AUDIT SPICE / FEM / ANA — 6 décembre 2026
+Cas : Simul06-Dec-2026_12-39-16 ; models/geometry_finale_mph.mph
+
+1. CONCLUSION
+
+Les 20 % observés sont réels dans les fichiers et ne constituent pas une
+tolérance normale du solveur SPICE. Ils proviennent essentiellement de la
+conversion du maillage en circuit. Pour le cas contrôlé, la correction fait
+passer le maximum affiché par CompareResults de 20,0916 % à environ 0,206 %.
+Les 73 points, de 100 Hz à 10 GHz, satisfont le seuil de 5 %.
+
+Cette validation concerne cette géométrie, ces matériaux et ce maillage.
+Elle ne garantit pas 5 % pour tout modèle ni une précision expérimentale de
+5 %. Les autres simulations présentant 40 % n'ont pas été reproduites ici.
+Les défauts trouvés peuvent expliquer des erreurs dépendant fortement du
+maillage, mais leur responsabilité dans chaque autre dossier reste à vérifier.
+
+Les fichiers originaux de simulation et le modèle .mph n'ont pas été modifiés.
+Le circuit corrigé et ses sorties sont dans simulation/validation/spice_fem_2026-12-06/. Les fichiers corrected.fem
+et corrected.ana sont des COPIES des références archivées, pas de nouveaux
+calculs COMSOL ou ANA. Le maillage a été reconstruit dans COMSOL séparément.
+
+2. CE QUE PRÉDIT LA THÉORIE
+
+En régime harmonique, avec matériaux isotropes linéaires et induction négligée :
+  J = (sigma + j*omega*epsilon) E ; E = -grad(V) ; div(J) = 0.
+epsilon est la permittivité absolue en F/m ; sigma est en S/m.
+
+Pour un milieu homogène entre deux plaques couvrant la section :
+  Z = L / [A*(sigma + j*2*pi*f*epsilon)] = R/(1+j*omega*R*C).
+  L = 180 µm ; A = 80 µm * 100 µm ; sigma = 1,5 S/m ; epsilon ≈ 80*epsilon0.
+  R = 15 000 ohms ; C ≈ 31,482 fF ; fréquence caractéristique ≈ 337 MHz.
+La FEM archivée donne environ 14 999,867 ohms à 100 Hz.
+
+Si sigma et epsilon sont uniformes, une erreur géométrique peut multiplier
+conductance et capacité par le même facteur. Elle décale alors |Z| tout en
+laissant presque inchangées la phase et la fréquence caractéristique.
+C'est précisément la signature de la capture. Ce comportement est explicable
+mathématiquement, mais n'est pas acceptable comme erreur inhérente à SPICE.
+
+Sur un tétraèdre linéaire de volume Vt, avec fonctions de forme Ni :
+  Kij = Vt * grad(Ni) . grad(Nj).
+  Gij = somme_t sigma_t*Kij ; Cij = somme_t epsilon_t*Kij.
+Le circuit équivalent porte entre i et j : g_ij = -Gij, c_ij = -Cij.
+Les lois de Kirchhoff donnent alors exactement la même matrice G+j*omega*C.
+Cette équivalence concerne les éléments P1 et des conditions aux limites
+identiques, pas nécessairement toute discrétisation COMSOL d'ordre supérieur.
+
+Certains coefficients de branche sont négatifs sur les tétraèdres irréguliers.
+Il ne faut ni prendre leur valeur absolue, ni les supprimer. La matrice globale
+reste issue d'une énergie positive pour des matériaux passifs ; ces branches
+sont des coefficients numériques, pas des composants passifs réalisables
+isolément. Xyce 7.10 a accepté et résolu ce circuit AC : 794 résistances et
+805 capacités négatives. La validation effectuée ne porte pas sur le transitoire.
+
+3. CAUSES IDENTIFIÉES ET QUANTIFIÉES
+
+A. Indexation incorrecte du volume — cause dominante
+Remplissage3Dnew enregistrait airvol(t) = volume(t)/6 par TÉTRAÈDRE.
+CalculRC3D utilisait airvol(i) alors que i parcourait les NŒUDS.
+Chaque tétraèdre adjacent recevait donc le volume d'un élément sans lien
+géométrique avec lui. Le résultat dépendait même de la numérotation.
+
+Recalcul DC sur le maillage reconstruit de 707 nœuds et 3185 tétraèdres :
+  Ancienne formule et ancienne indexation : 17 935,1032 ohms (+19,5674 %).
+  Même formule, volumes correctement indexés : 15 224,1417 ohms (+1,49428 %).
+La première valeur reproduit le niveau du circuit archivé après retrait de
+l'erreur de conversion dB ci-dessous. La concordance des coordonnées archivées
+a également été vérifiée à leur précision d'export (arrondi au micromètre).
+
+B. Pondération géométrique approchée
+Même avec l'indexation réparée, la règle ancienne g = somme(sigma*Vt)/(2*l²)
+ne constitue pas la matrice Galerkin générale d'un tétraèdre. Elle est exacte
+sur certaines géométries particulières, pas sur tout maillage. Corriger le seul
+index aurait satisfait 5 % ici sans fournir une base robuste pour la suite.
+La correction utilise donc les gradients des fonctions de forme.
+
+C. Conversion d'impédance SPICE
+Le courant de retour est V(retour)/Rg, avec Rg = 0,0005 ohm.
+Le terme exact est 20*log10(Rg) = -66,0205999133 dB, et non -66 dB.
+L'ancienne expression ajoutait un facteur d'environ +0,237447 % sur |Z|.
+Le niveau affiché original à 100 Hz est ainsi environ 17 977,6895 ohms.
+Cette erreur secondaire n'explique pas à elle seule les 20 %.
+L'expression à quatre points utilisait aussi un rapport de tensions au lieu
+de la tension différentielle de mesure divisée par le courant : elle est corrigée.
+Le cas quatre points n'a pas été validé de bout en bout avec COMSOL.
+
+D. Fréquences arrondies dans les exports
+FEM et ANA écrivaient les fréquences avec seulement trois chiffres significatifs.
+Par exemple un point du balayage logarithmique est étiqueté 2,15 GHz alors que
+sa fréquence effective est différente. CompareResults interpole alors SPICE
+sur ces fréquences arrondies, introduisant un petit écart artificiel.
+Les prochains exports utilisent 16 chiffres significatifs. Les archives restent
+inchangées. Les coordonnées .cor gagnent aussi cette précision : leur ancien
+format %f en mètres arrondissait au micromètre.
+
+E. ANA avec deux milieux
+L'ancien modèle additionnait les résistances et combinait les capacités pour
+former un RC unique. Cela ne représente généralement pas deux RC parallèles
+mis en série lorsque leurs constantes de temps diffèrent.
+Correction : Z = somme_k Lk/[A*(sigma_k+j*omega*epsilon_k)].
+Le mode Milo=2 suppose toujours deux couches de longueurs égales, normales au
+courant. Il n'est PAS une solution analytique générale pour une matrice autour
+de cellules ou des domaines placés arbitrairement.
+
+4. VÉRIFICATIONS ET RÉSULTATS
+
+La référence FEM/ANA est celle fournie. Xyce a été réellement exécuté sous WSL
+sur le nouveau .cir : 73 étapes réussies, aucune étape échouée.
+
+Comparaison avec le même utils/CompareResults.m que l'interface :
+  Avant : maximum |Z| 20,0916 %.
+  Après : maximum |Z| ≈ 0,206 %, moyenne ≈ 0,0205 %, 73/73 sous 5 %.
+  Écart maximal de phase après correction : ≈ 0,09574 degré.
+  ANA archivée / FEM : maximum ≈ 0,000928 %.
+
+Diagnostic supplémentaire en associant les mêmes lignes du balayage, sans
+interpoler sur les étiquettes de fréquence arrondies :
+  Maximum |Z| SPICE corrigé / FEM ≈ 0,006716 %.
+  Maximum erreur COMPLEXE |Zspice-Zfem|/|Zfem| ≈ 0,16724 %.
+Ce diagnostic suppose la correspondance des balayages ; il ne remplace pas
+silencieusement la méthode générale de comparaison de l'interface.
+
+Résolution matricielle indépendante dans MATLAB, mêmes fréquences exactes :
+  Maximum |Zxyce/Zmatrice - 1| = 5,71e-9 (sans unité).
+Cela contrôle l'assemblage, l'export et la résolution du circuit ensemble.
+
+Tests automatisés exécutés : énergie exacte d'un champ affine dans un
+tétraèdre déformé ; invariance au changement d'ordre des sommets ; conservation
+des courants ; proportionnalité conductance/capacité ; cube découpé en six
+tétraèdres sur 73 fréquences ; impédance analytique de deux couches différentes.
+Analyse syntaxique des nouvelles fonctions : aucun diagnostic autre que
+l'usage des variables globales historiques dans CalculRC3D.
+
+5. MODIFICATIONS DU CODE
+
+src/assembleTetAdmittance.m (nouveau) : assemblage creux exact P1 de G et C,
+contrôles des dimensions, domaines, matériaux et tétraèdres dégénérés.
+src/CalculRC3D.m : remplacement du calcul approché par cet assemblage ;
+conductance nulle représentée par Inf pour la résistance ; conservation des signes.
+L'ancien bloc d'interfaces mélangeait l'ancien tableau à cinq lignes avec le
+nouveau format COMSOL. Les configurations Cell non nul sont désormais refusées
+explicitement au lieu de produire un résultat 3D non validé sans membranes.
+src/Remplissage3Dnew.m : domaines normalisés en colonne, réinitialisation complète
+des tableaux de frontières, allocation des nœuds et volumes corrigée, volume
+positif indépendant de l'orientation. Le tableau airvol n'alimente plus le RC P1.
+src/EcriNetList3Dnew.m : conversion exacte via Rg, tension différentielle en
+quatre points, export des branches signées et omission des résistances infinies,
+coordonnées plus précises.
+src/seriesSlabImpedance.m (nouveau) et src/SolANA3D.m : formule des couches en
+série corrigée et fréquence exportée avec une précision suffisante.
+src/SolFEM3D.m : précision d'export des fréquences et impédances.
+tests/testNumerics.m : tests numériques cités ci-dessus.
+tests/validation/*.m : extraction du modèle, reproduction des défauts et validation.
+
+Le calcul des pourcentages dans CompareResults n'a pas été changé :
+  100*(|Zméthode|-|Zréférence|)/|Zréférence|.
+Le maximum utilise sa valeur absolue. Un décalage d'environ 1,58 dB représente
+bien environ 20 % en module. Les anciennes figures de Read3D peuvent utiliser
+SPICE comme dénominateur ; leurs pourcentages ne sont donc pas directement ceux
+de Comparison avec FEM comme référence. Une erreur de phase en pourcentage
+près de zéro est peu pertinente : préférer les degrés ou l'erreur complexe.
+
+6. CE QU'IL RESTE À CHANGER / VALIDER POUR GARANTIR 5 %
+
+Priorité 1 : refaire une étude depuis l'application avec les sources corrigées,
+puis vérifier plusieurs niveaux de maillage sur chaque géométrie cible. Exiger
+maximum <= 5 % sur toute la bande, pas seulement la moyenne. Contrôler aussi
+l'erreur complexe, les matériaux, les unités et la convergence de FEM.
+
+Priorité 2 : aligner exactement les électrodes. Le modèle COMSOL inspecté
+utilise des DomainTerminal sur les domaines 1 et 3, alors que le circuit injecte
+et récupère le courant aux nœuds 62 et 652 d'électrodes conductrices finies.
+L'écart résiduel est petit ici, mais cette différence peut devenir importante
+avec des électrodes moins conductrices ou des contacts différents. Déduire les
+contraintes SPICE des sélections COMSOL est préférable à une mise en court-circuit
+arbitraire de toutes les électrodes dans tous les modèles.
+
+Priorité 3 : réimplémenter les membranes et interfaces avec une vraie assemblée
+surfaces/nœuds dédoublés, puis tests dédiés. Les parasites d'électrode sont
+actuellement désactivés dans les anciens blocs. Ils ne sont pas validés par cet
+audit. Le modèle P1 ajouté traite des matériaux scalaires, constants par domaine ;
+tenseurs anisotropes et propriétés dispersives nécessitent une extension.
+Le chemin 2D n'a pas été modifié ni validé dans cet audit.
+
+Priorité 4 : limiter l'emploi d'ANA aux géométries où ses hypothèses s'appliquent.
+L'accord FEM/ANA très bon ici ne garantit pas la validité d'ANA dans un modèle
+avec cellules, matrice extracellulaire ou champ non uniforme.
+
+Enfin, FEM et SPICE peuvent être en excellent accord tout en partageant une
+approximation physique. Electric Currents néglige l'induction. À 10 GHz, la
+dispersion des matériaux, les contacts, les effets inductifs et les dimensions
+électriques doivent être examinés avant d'annoncer 5 % par rapport à une mesure.
+Ce travail valide l'accord numérique du modèle RC, pas toute la physique réelle.
+
+7. REPRODUCTION ET CONSULTATION
+
+Depuis la racine du dépôt, dans MATLAB :
+  addpath('src','utils','tests','tests/validation');
+  testNumerics
+  validate_simulation
+Pour reconstruire le maillage : inspect_model (COMSOL LiveLink requis).
+Puis exécuter Xyce sur simulation/validation/spice_fem_2026-12-06/corrected.cir et relancer validate_simulation.
+diagnose_legacy reproduit les deux variantes de l'ancien calcul à basse fréquence.
+Les scripts d'audit emploient explicitement les paramètres de CETTE simulation.
+
+Dans l'application : Comparison > Browse > dossier simulation/validation/spice_fem_2026-12-06 > référence FEM.
+Les exports prêts à lire sont simulation/validation/spice_fem_2026-12-06/comparison/corrected_comparison.csv et
+simulation/validation/spice_fem_2026-12-06/comparison/corrected_comparison_summary.txt.
+
+Sources théoriques et solveur consultées :
+- COMSOL, Dynamic Electric Currents Equations :
+  https://doc.comsol.com/6.4/doc/com.comsol.help.acdc/acdc_ug_theory.05.46.html
+- COMSOL, The Electric Currents Interface (limites inductives) :
+  https://doc.comsol.com/6.3/doc/com.comsol.help.acdc/acdc_ug_electric_fields.07.048.html
+- TU Wien, fonctions de forme tétraédriques :
+  https://www.iue.tuwien.ac.at/phd/orio/node48.html
+- Sandia, documentation Xyce : https://xyce.sandia.gov/documentation-tutorials/
+  Capacités signées : https://xyce.sandia.gov/files/xyce/Xyce_Reference_Guide_7.8.pdf
