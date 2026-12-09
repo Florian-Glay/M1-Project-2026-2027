@@ -181,6 +181,9 @@ function lines = buildSummary(app, elapsed)
     end
     if ismember(result.conf.calcul, [1 2]) && isfield(v, 'time_for_fem')
         lines{end+1,1} = sprintf('COMSOL FEM : %.2f s', v.time_for_fem);
+        if isfield(v, 'fem_dof')
+            lines{end+1,1} = sprintf('FEM degrees of freedom: %d', v.fem_dof);
+        end
     end
     if ismember(result.conf.calcul, [2 3]) && result.conf.Cell <= 1 && isfield(v, 'time_for_ana')
         lines{end+1,1} = sprintf('Analytical method: %.2f s', v.time_for_ana);
