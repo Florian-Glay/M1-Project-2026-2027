@@ -109,13 +109,25 @@ end
 nFreq=size(tlm.sol.fre,1);
 cpt=0;
 
+% Layered medium (culture medium + matrix in slabs across the section,
+% validation Case 4): each medium's length is read from the mesh.
+layered = tlm.conf.points==2 && isfield(tlm,'ind') && isfield(tlm.ind,'dom') && ...
+    isfield(tlm.ind.dom,'MilOrgb');
+if layered
+    [slabLengths,slabSigma,slabEps] = mediumSlabs(tlm, ...
+        tlm.var.LargeurChambre*tlm.var.EpaisseurChambre);
+    fprintf('\n\t\t . Analytical: layered medium, lengths %s m', mat2str(slabLengths,6));
+end
+
 for a=1:1:nFreq
  %   for b=1:1:tlm.var.frequence.step
         cpt=cpt+1;
  %       f=b*10^a;
         f=tlm.sol.fre(cpt,2);
         area=tlm.var.LargeurChambre*tlm.var.EpaisseurChambre;
-        if tlm.conf.Milo==1
+        if layered
+            Z=seriesSlabImpedance(f,slabLengths,area,slabSigma,slabEps);
+        elseif tlm.conf.Milo==1
             Z=seriesSlabImpedance(f,long,area,tlm.var.sig.MilOrga,tlm.var.eps.MilOrga);
         elseif tlm.conf.Milo==2
             % Valid only for two equal-length slabs in series.
