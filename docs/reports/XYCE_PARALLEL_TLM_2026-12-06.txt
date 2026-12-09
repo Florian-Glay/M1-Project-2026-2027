@@ -1,0 +1,161 @@
+ARCHIVE: KLU mode has been removed. This document describes historical tests,
+not the current application. Standard Xyce and the TLM setup optimizations remain.
+
+Xyce KLU Parallel et optimisation de la préparation TLM — 6 décembre 2026
+
+1. Ce que montrent vos journaux
+
+log_High_Geo_Xyce_default.txt indique : 73 260 nœuds, 420 902 tétraèdres,
+73 fréquences, 12 processus MPI, Xyce 355,89 s, TLM 497,25 s.
+Le TLM n'est pas un chargement supplémentaire de 497 s. Son chronomètre inclut
+le solveur : préparation et opérations annexes = 497,25 - 355,89 = 141,36 s.
+Le solveur représente environ 71,6 % de ce temps, le reste environ 28,4 %.
+La génération COMSOL du maillage, ANA et le post-traitement ont leurs propres
+temps ; ils ne sont pas tous inclus dans ce chronomètre TLM.
+
+log_High_Geo_Xyce_KLU.txt est vide. Il ne prouve pas une cause particulière
+d'échec ni une obsolescence de KLU. Le circuit contient 1 001 360 composants
+et 73 261 inconnues. KLU est un solveur direct : le remplissage de sa
+factorisation peut demander beaucoup plus de mémoire que la matrice initiale.
+Les solveurs itératifs MPI du mode standard peuvent alors être plus adaptés.
+
+2. Nouveau mode dans Study
+
+« Xyce KLU Optimisation » est remplacé par « Xyce KLU Parallel ».
+Le profil interne reste 'klu' pour la compatibilité des configurations.
+SPICE standard conserve son fonctionnement et son nombre de rangs MPI.
+
+Le lanceur src/xyce/parallel_ac.py effectue les opérations suivantes :
+- lit le balayage DEC original et reconstruit sa liste de fréquences ;
+- copie le circuit commun sur le système de fichiers Linux temporaire de WSL ;
+- résout les fréquences basse, médiane et haute avec une instance KLU ;
+- mesure sa mémoire résidente et conserve ces résultats dans le balayage final ;
+- dimensionne les instances avec le plafond CPU (90 %), 25 % de RAM disponible
+  réservée et un facteur de sécurité de 1,35 sur la mémoire du pilote ;
+- répartit les autres fréquences entre des lots entrelacés, un par instance,
+  pour répartir les coûts sans répéter inutilement l'initialisation DC ;
+- surveille les processus et leur mémoire ;
+- vérifie les colonnes, valeurs finies, fréquences, doublons et points manquants ;
+- publie atomiquement un CSV complet dans l'ordre initial, sans interpolation.
+
+Chaque instance utilise LINSOL TYPE=KLU et LINSOL-AC TYPE=KLU, ainsi qu'un
+seul thread pour les bibliothèques numériques. Aucune tolérance n'est relâchée,
+aucun coefficient signé n'est supprimé et toutes les tensions nodales restent
+exportées. Les CSV restent compatibles avec les lecteurs et Comparison.
+Pas de dépendance au Parallel Computing Toolbox : Python 3 standard dans WSL.
+
+Une instance doit toujours pouvoir résoudre la matrice COMPLÈTE. Diviser les
+fréquences ne distribue pas la factorisation d'une fréquence sur plusieurs PC.
+La concurrence multiplie la mémoire des systèmes, même si les fréquences diffèrent.
+
+3. Échec KLU et gros problèmes
+
+Le pilote est limité à 60 s dans la version livrée. Une erreur, un dépassement
+mémoire, une sortie invalide ou un dépassement du délai déclenche l'arrêt des
+processus appartenant au lanceur et un recalcul COMPLET en MPI standard.
+Le nombre de rangs de repli est le réglage MPI mémorisé par l'utilisateur,
+pas le maximum CPU autorisé. On ne mélange jamais des résultats partiels KLU
+avec un reste de balayage obtenu par un autre solveur.
+Après le pilote, les lots et le repli n'ont pas de limite de temps par défaut,
+mais restent soumis à la surveillance mémoire. Les limites sont configurables
+en ligne de commande (--pilot-timeout, --worker-timeout, --max-workers,
+--fallback-ranks). --no-fallback sert aux tests explicites de KLU seul.
+
+Une mémoire d'échec de 24 h dans simulation/.xyce_cache évite de répéter une
+sonde coûteuse sur un circuit/balayage identique avec des ressources comparables.
+Ce cache est supprimable ; modifier les paramètres ou supprimer le cache force
+un nouvel essai. Les journaux détaillés sont conservés dans .cir.parallel/ :
+pilot.log, batch_*.log, fallback.log si nécessaire, summary.json.
+Le bilan de Study affiche le mode réellement exécuté (parallel_klu ou mpi_fallback).
+
+4. Travail effectué par le TLM et optimisations
+
+Le terme historique TLM couvre ici la transformation du maillage en circuit
+P1, puis la résolution de ce circuit. Les opérations sont : association des
+matériaux, préparation des données, assemblage G/C, écriture .cir/.cor,
+exécution Xyce et collecte des sorties.
+
+Remplissage3Dnew construisait encore une liste imbriquée arête/tétraèdres,
+avec recherche et agrandissement de cellules, puis calculait des volumes devenus
+inutiles pour le circuit P1. Cette construction redondante a été supprimée.
+CalculRC3D extrait directement les branches des matrices creuses assemblées.
+assembleTetAdmittance calcule maintenant les gradients par lots vectorisés de
+50 000 tétraèdres. Six coefficients hors diagonale par élément suffisent ;
+les diagonales découlent de la conservation des courants. La formulation
+mathématique, les unités, les matériaux et les signes sont conservés.
+EcriNetList3Dnew écrit les composants par blocs au lieu de multiplier les
+appels fprintf unitaires. Les tableaux de branches sont libérés avant Xyce.
+
+Le bilan détaille maintenant matériaux / connectivité / assemblage / netlist.
+Chaque étude réussie écrit tlm_timing.json avec ces temps, le solveur, le total,
+les opérations annexes et le mode d'exécution réellement utilisé.
+
+5. Mesures et contrôles
+
+Benchmark de préparation : maillage synthétique par réplication, 93 324 nœuds,
+420 420 tétraèdres. C'est un test de coût de préparation, PAS une simulation
+de la géométrie utilisateur ni un benchmark du solveur sur ces blocs déconnectés.
+                            Ancien code       Nouveau code
+Connectivité                   21,896 s             0,014 s
+Assemblage                     72,265 s             2,351 s
+Écriture                      221,379 s            11,714 s
+Total                         315,540 s            14,079 s
+Réduction mesurée : environ 95,5 %, facteur 22,4 sur ce benchmark.
+Ces valeurs ne remplacent pas une mesure de la nouvelle étude utilisateur.
+Les mesures ont été réalisées sur cette machine pendant d'autres validations ;
+les durées absolues restent dépendantes de la charge et du stockage.
+Source : simulation/validation/parallel_ac_2026-12-06/setup_benchmark.json.
+
+Contrôles exécutés :
+- équivalence avec un assemblage P1 indépendant sur tétraèdres déformés et
+  matériaux hétérogènes, erreur matricielle relative < 1e-12 ;
+- conservation, orientation, cube analytique sur 73 fréquences et couches RC ;
+- validation du circuit de référence : accord matrice/Xyce de l'ordre de 6e-9 ;
+- trois instances KLU sur le circuit de référence : 73 fréquences, impédances,
+  phases et tensions nodales identiques à la précision des CSV ;
+- repli MPI forcé sur ce même cas : mêmes résultats ;
+- tests de rejet des CSV incomplets, non finis, doublonnés ou décalés en fréquence,
+  avec conservation du résultat publié précédent lors d'une validation refusée ;
+- intégration réelle MATLAB -> WSL -> Python -> Xyce et contrôles Study.
+
+Grand circuit fourni : un pilote KLU de diagnostic a atteint environ 4 Go de
+mémoire et n'a pas terminé dans les 180 s autorisées pour cette première mesure.
+Le réglage livré réduit ce délai à 60 s. Un repli expérimental à 19 rangs s'est
+montré trop lent et a été interrompu ; cela justifie de conserver les 12 rangs
+de votre réglage au lieu d'imposer le maximum CPU. Ces essais ne démontrent
+pas une accélération KLU sur votre cas extra fin.
+
+Le repli sur le vrai circuit extra fin a ensuite été validé avec 12 rangs :
+357,377 s pour le lanceur complet (sonde volontairement limitée à 0,01 s pour
+ne pas répéter la mesure KLU), 73 points, aucun écart à la précision des CSV
+sur l'impédance complexe, la phase ou les tensions nodales par rapport à votre
+simulation archivée. Voir large_comparison.json et large_12.cir.parallel/.
+Le test à 19 rangs a été interrompu et son summary.json indique success=false :
+aucun résultat partiel n'a été publié comme une simulation réussie.
+La mémorisation d'échec a également été testée : le lancement suivant passe
+directement au repli, sans relancer le pilote. Aucun gain du temps solveur sur
+le grand cas n'est revendiqué ; le gain de préparation doit encore être mesuré
+dans une nouvelle étude complète de votre géométrie depuis l'application.
+
+6. Fichiers et reproduction
+
+Code MATLAB : src/assembleTetAdmittance.m, src/CalculRC3D.m,
+src/Remplissage3Dnew.m, src/EcriNetList3Dnew.m, src/Compute.m.
+Lancement/interface : src/xyce/parallel_ac.py, utils/runParallelXyce.m,
+utils/biocadSpiceProfile.m, utils/biocadStudyUI.m.
+Tests : tests/test_parallel_ac.py, tests/testAssemblyEquivalence.m,
+tests/testNumerics.m, tests/testSpiceProfile.m.
+Reproduction : tests/validation/benchmark_setup.m et compare_parallel_results.py.
+Résultats détaillés : simulation/validation/parallel_ac_2026-12-06/.
+
+Depuis la racine :
+  python -m unittest discover -s tests -p test_parallel_ac.py
+  MATLAB : addpath('src','utils','tests'); testNumerics; testAssemblyEquivalence;
+  MATLAB : addpath('tests/validation'); benchmark_setup;
+Le benchmark conserve les mesures et efface les gros circuits synthétiques
+temporaires. Les simulations originales utilisateur ne sont pas modifiées.
+
+Sources officielles :
+https://xyce.sandia.gov/documentation-tutorials/frequently-asked-questions/
+https://xyce.sandia.gov/download/2068/?tmstv=1754510749
+(guide Xyce 7.10 : .AC DATA, LINSOL et LINSOL-AC)
