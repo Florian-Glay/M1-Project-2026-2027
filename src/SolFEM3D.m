@@ -91,7 +91,16 @@ model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
 
 % Run the COMSOL study to compute the solution at the specified frequencies.
+femSolveTimer = tic;
 model.study(tlm.conf.study_label).run;
+tlm.var.fem_solve_seconds = toc(femSolveTimer);
+% Number of degrees of freedom solved by COMSOL (for the mesh study).
+try
+    u = mphgetu(model, 'solnum', 1);
+    tlm.var.fem_dof = numel(u);
+catch
+    tlm.var.fem_dof = NaN;
+end
 data = mpheval(model,'V');
 
 % Extract the impedance Z
