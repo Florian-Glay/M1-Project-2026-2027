@@ -1,0 +1,4 @@
+# Generated simulation outputs are local artifacts, not source files.
+simulation/Simul*/
+simulation/validation/double_layer_diagnostic/
+*.mph.lock
