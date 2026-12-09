@@ -668,10 +668,6 @@ function e = errOf(c)
     if isfield(c, 'errSelPct'), e = c.errSelPct(:); else, e = abs(c.errMagPct(:)); end
 end
 
-function e = errOf(c)
-    if isfield(c, 'errSelPct'), e = c.errSelPct(:); else, e = abs(c.errMagPct(:)); end
-end
-
 function files = exportComparison(res, formats, outDir)
 
     if ~exist(outDir, 'dir'), mkdir(outDir); end
