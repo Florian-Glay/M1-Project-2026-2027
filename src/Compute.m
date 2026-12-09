@@ -473,6 +473,40 @@ else
     end
 end
 
+% Computing cost of each method, kept with the results (mesh study).
+stats = struct();
+stats.mesh_elements = tlm.var.study_mesh_elements;
+stats.mesh_nodes = tlm.var.study_mesh_nodes;
+stats.spice_resistors = tlm.conf.Resistor;
+stats.spice_capacitors = tlm.conf.Capacitor;
+stats.spice_seconds_xyce = tlm.var.xyce_seconds;
+stats.spice_seconds_total = tlm.var.time_for_tlm;
+if isfield(tlm.var, 'time_for_fem')
+    stats.fem_seconds_total = tlm.var.time_for_fem;
+end
+if isfield(tlm.var, 'fem_solve_seconds')
+    stats.fem_seconds_solver = tlm.var.fem_solve_seconds;
+end
+if isfield(tlm.var, 'fem_dof')
+    stats.fem_dof = tlm.var.fem_dof;
+end
+if isfield(tlm.var, 'time_for_ana')
+    stats.ana_seconds = tlm.var.time_for_ana;
+end
+statsFile = fopen(fullfile(char(dstDir), 'run_stats.json'), 'w');
+if statsFile >= 0
+    fprintf(statsFile, '%s', jsonencode(stats, PrettyPrint=true)); fclose(statsFile);
+end
+femDof = NaN; femSeconds = NaN;
+if isfield(stats, 'fem_dof'), femDof = stats.fem_dof; end
+if isfield(stats, 'fem_seconds_total'), femSeconds = stats.fem_seconds_total; end
+Message = sprintf('\n Cost: FEM %g DOF, %.2f s | SPICE %u R + %u C, Xyce %.2f s', ...
+    femDof, femSeconds, stats.spice_resistors, stats.spice_capacitors, stats.spice_seconds_xyce);
+disp(Message);
+if tlm.conf.log==1
+    fprintf(fil, '%s\n', Message);
+end
+
 Message=sprintf('\n ******* End the Simulation');
 disp(Message);
 if tlm.conf.log==1

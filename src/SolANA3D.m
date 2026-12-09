@@ -126,10 +126,7 @@ for a=1:1:nFreq
  %       f=b*10^a;
         f=tlm.sol.fre(cpt,2);
         area=tlm.var.LargeurChambre*tlm.var.EpaisseurChambre;
-        if hasDoubleLayer
-            Z=seriesSlabImpedance(f,layerLengths,layerArea, ...
-                tlm.dom.sig(layerDomains),tlm.dom.eps(layerDomains));
-        elseif tlm.conf.Milo==1
+        if tlm.conf.Milo==1
             Z=seriesSlabImpedance(f,long,area,tlm.var.sig.MilOrga,tlm.var.eps.MilOrga);
         elseif tlm.conf.Milo==2
             % Valid only for two equal-length slabs in series.
@@ -587,3 +584,4 @@ for ij=1:1:3
 end
 
 tlm.conf.Name=tlm.conf.Name0;
+
