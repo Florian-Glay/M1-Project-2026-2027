@@ -17,19 +17,24 @@
 
 function [tlm,model]=SolANA3D(tlm,model)
 
-if isfield(tlm.ind.dom, 'DoubleLayer') && ~isempty(tlm.ind.dom.DoubleLayer)
-    warning('BIOCAD:AnalyticalDoubleLayer', ...
-        'ANA skipped: the current analytical model does not include electrode double layers. SPICE and FEM remain available.');
-    return
-end
-
+hasDoubleLayer = isfield(tlm.ind.dom, 'DoubleLayer') && ~isempty(tlm.ind.dom.DoubleLayer);
 tlm.sol.val = [];
 tlm.sol.fre=[];
 
 %Turn off duplicate data point warning.
 warning off MATLAB:griddata:DuplicateDataPoints
 
-global fem_mesh_p;
+global fem_mesh_p fem_mesh_e fem_mesh_t;
+if hasDoubleLayer
+    if tlm.conf.points ~= 2 || tlm.conf.Cell ~= 0
+        error('BIOCAD:AnalyticalGeometry', 'Layered ANA requires a two-electrode, cell-free model.');
+    end
+    [layerLengths, layerArea, layerDomains] = planarMeshLayers( ...
+        double(fem_mesh_p), double(fem_mesh_e)+1, double(fem_mesh_t));
+    if ~isequal(sort(layerDomains([1 end])), sort([tlm.ind.dom.elec1(:); tlm.ind.dom.elec2(:)])')
+        error('BIOCAD:AnalyticalGeometry', 'The electrodes must be the two outer layers.');
+    end
+end
 
 tlm.conf.Name0=tlm.conf.Name;
 
@@ -121,7 +126,10 @@ for a=1:1:nFreq
  %       f=b*10^a;
         f=tlm.sol.fre(cpt,2);
         area=tlm.var.LargeurChambre*tlm.var.EpaisseurChambre;
-        if tlm.conf.Milo==1
+        if hasDoubleLayer
+            Z=seriesSlabImpedance(f,layerLengths,layerArea, ...
+                tlm.dom.sig(layerDomains),tlm.dom.eps(layerDomains));
+        elseif tlm.conf.Milo==1
             Z=seriesSlabImpedance(f,long,area,tlm.var.sig.MilOrga,tlm.var.eps.MilOrga);
         elseif tlm.conf.Milo==2
             % Valid only for two equal-length slabs in series.
@@ -237,6 +245,12 @@ end
 
 fclose(fid);
     
+% The legacy spatial formula does not describe electrode double layers.
+if hasDoubleLayer
+    tlm.conf.Name=tlm.conf.Name0;
+    return
+end
+
 % Calculate 2D maps of the electrical potential
 
 % 1st Case

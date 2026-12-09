@@ -952,7 +952,7 @@ end
 % début de modification Enzo 16/01
 %Plot the 2D map for Analytical Resolution
 ANA_COU=1;
-if ismember(tlm.conf.calcul, [2 3]) && isfile([tlm.conf.Name '.ana'])
+if ismember(tlm.conf.calcul, [2 3]) && isfile(sprintf('%s.ana', tlm.conf.Name))
     mapAxes = {app.UIAxes_PotentialMapfmin_ANA, ...
         app.UIAxes_PotentialMapfint_ANA, app.UIAxes_PotentialMapfmax_ANA};
     for k = 1:numel(mapAxes)
