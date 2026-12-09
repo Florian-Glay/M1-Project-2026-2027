@@ -5,6 +5,7 @@ function res = CompareResults(src, varargin)
     addParameter(p, 'Methods',   {'SPICE', 'FEM', 'ANA'});
     addParameter(p, 'Reference', 'FEM');
     addParameter(p, 'Threshold', 5);
+    addParameter(p, 'PhaseThreshold', 5);
     addParameter(p, 'Name',      '');
     addParameter(p, 'Axes',      []);
     addParameter(p, 'Plot',      false);
@@ -18,6 +19,9 @@ function res = CompareResults(src, varargin)
         if any(strcmp(p.UsingDefaults, 'Methods')),   opt.Methods   = src.methods;   end
         if any(strcmp(p.UsingDefaults, 'Reference')), opt.Reference = src.reference; end
         if any(strcmp(p.UsingDefaults, 'Threshold')), opt.Threshold = src.threshold; end
+        if any(strcmp(p.UsingDefaults, 'PhaseThreshold')) && isfield(src, 'phaseThreshold')
+            opt.PhaseThreshold = src.phaseThreshold;
+        end
     end
 
     opt.Methods   = upper(cellstr(opt.Methods));
@@ -29,6 +33,9 @@ function res = CompareResults(src, varargin)
     if ~isscalar(opt.Threshold) || ~isnumeric(opt.Threshold) || opt.Threshold <= 0
         error('CompareResults:badThreshold', 'Threshold must be a positive number (in %%).');
     end
+
+    validateattributes(opt.PhaseThreshold, {'numeric'}, {'real','scalar','finite','positive','<=',180}, ...
+        'CompareResults', 'PhaseThreshold');
 
     if isstruct(src)
         res = src;
@@ -203,6 +210,7 @@ end
 function res = computeComparison(res, opt)
 
     res.threshold = opt.Threshold;
+    res.phaseThreshold = opt.PhaseThreshold;
     res.warnings  = res.loadWarnings;
 
     avail = fieldnames(res.raw)';
@@ -350,6 +358,7 @@ function L = buildSummary(res)
     f = res.freq;
     L = {};
     L{end+1} = sprintf('Simulation: %s', res.name);
+    L{end+1} = sprintf('Phase error threshold: %g deg', res.phaseThreshold);
     L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on |Z|', res.reference, res.threshold);
     L{end+1} = sprintf('Frequency range: %s to %s (%d points)', fmtFreq(f(1)), fmtFreq(f(end)), numel(f));
 
@@ -395,7 +404,7 @@ function h = buildHtmlSummary(res)
 
     f   = res.freq;
     thr = res.threshold;
-    PHASE_OK = 5;
+    PHASE_OK = res.phaseThreshold;
 
     rows = '';
     verdicts = {};
@@ -503,9 +512,10 @@ end
 function [fig, ax] = makeFigure(res, visible)
     fig = figure('Visible', visible, 'Name', ['Comparison - ' res.name], ...
                  'NumberTitle', 'off', 'Position', [100 80 900 900]);
-    ax.Mag   = subplot(3, 1, 1);
-    ax.Phase = subplot(3, 1, 2);
-    ax.Err   = subplot(3, 1, 3);
+    ax.Mag   = subplot(4, 1, 1);
+    ax.Phase = subplot(4, 1, 2);
+    ax.Err   = subplot(4, 1, 3);
+    ax.PhaseErr = subplot(4, 1, 4);
 end
 
 function col = methodColor(m)
@@ -585,6 +595,51 @@ function drawComparison(res, ax)
     title(ax.Phase,  '');
     title(ax.Err,    '');
     legend(ax.Mag, labels, 'Location', 'best');
+
+    % Absolute circular phase difference in degrees: valid even at zero phase.
+    % Keep compatibility with callers supplying only the original three axes.
+    if isfield(ax, 'PhaseErr')
+        cla(ax.PhaseErr);
+        legend(ax.PhaseErr, 'off');
+        hold(ax.PhaseErr, 'on');
+        phaseThr = res.phaseThreshold;
+        phaseErrors = [];
+        for k = 1:numel(ms)
+            if strcmp(ms{k}, ref), continue, end
+            phaseErrors = [phaseErrors; abs(res.cmp.(ms{k}).errPhaseDeg(:))];
+        end
+        phaseErrors = phaseErrors(isfinite(phaseErrors));
+        phaseHi = 1.2 * max([phaseThr; phaseErrors]);
+        phaseOK = patch('Parent', ax.PhaseErr, 'XData', [f(1) f(end) f(end) f(1)], ...
+            'YData', [0 0 phaseThr phaseThr], 'FaceColor', [0.72 0.90 0.72], ...
+            'FaceAlpha', 0.5, 'EdgeColor', 'none');
+        phaseKO = patch('Parent', ax.PhaseErr, 'XData', [f(1) f(end) f(end) f(1)], ...
+            'YData', [phaseThr phaseThr phaseHi phaseHi], 'FaceColor', [0.96 0.74 0.74], ...
+            'FaceAlpha', 0.5, 'EdgeColor', 'none');
+        phaseLines = gobjects(0); phaseLabels = {};
+        for k = 1:numel(ms)
+            m = ms{k};
+            if strcmp(m, ref), continue, end
+            phaseLines(end+1) = plot(ax.PhaseErr, f, abs(res.cmp.(m).errPhaseDeg), ...
+                '-', 'Color', methodColor(m), 'LineWidth', 1.5);
+            phaseLabels{end+1} = m;
+        end
+        set(ax.PhaseErr, 'XScale', 'log', 'YScale', 'linear', 'YLimMode', 'auto');
+        ylim(ax.PhaseErr, [0 phaseHi]);
+        xlim(ax.PhaseErr, [f(1) f(end)]);
+        grid(ax.PhaseErr, 'on');
+        ylabel(ax.PhaseErr, sprintf('|Phase error| vs %s (deg)', ref));
+        xlabel(ax.PhaseErr, 'Frequency (Hz)');
+        xlabel(ax.Err, '');
+        title(ax.PhaseErr, '');
+        phaseThresholdLine = plot(ax.PhaseErr, [f(1) f(end)], [phaseThr phaseThr], 'k--', 'LineWidth', 1);
+        lg = legend(ax.PhaseErr, [phaseLines, phaseThresholdLine, phaseOK, phaseKO], ...
+            [phaseLabels, {sprintf('Threshold (%g deg)', phaseThr), 'Within threshold', 'Outside threshold'}], ...
+            'Location', 'northeast', 'FontSize', 8);
+        try, lg.NumColumns = 2; catch, end
+        hold(ax.PhaseErr, 'off');
+    end
+
 end
 
 function files = exportComparison(res, formats, outDir)

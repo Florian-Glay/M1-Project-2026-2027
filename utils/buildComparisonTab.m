@@ -49,10 +49,16 @@ function buildComparisonTab(app)
             'Limits', [0 Inf], 'LowerLimitInclusive', 'off', ...
             'Position', [10 275 235 22]);
 
+    uilabel(pnl, 'Text', 'Phase error threshold (deg)', 'FontWeight', 'bold', ...
+            'Position', [10 247 235 22]);
+    phaseThrEdit = uieditfield(pnl, 'numeric', 'Value', 5, ...
+            'Limits', [0 180], 'LowerLimitInclusive', 'off', ...
+            'Position', [10 222 235 22]);
+
     uilabel(pnl, 'Text', 'Export formats', 'FontWeight', 'bold', ...
-            'Position', [10 235 235 22]);
+            'Position', [10 192 235 22]);
     fmtList = uilistbox(pnl, 'Items', FORMATS, 'Multiselect', 'on', ...
-            'Value', {'csv', 'png'}, 'Position', [10 140 235 92]);
+            'Value', {'csv', 'png'}, 'Position', [10 140 235 50]);
     exportBtn = uibutton(pnl, 'push', 'Text', 'Export', 'Enable', 'off', ...
             'Position', [10 105 235 28]);
 
@@ -60,11 +66,12 @@ function buildComparisonTab(app)
             'WordWrap', 'on', 'VerticalAlignment', 'top', ...
             'FontColor', [0.4 0.4 0.4], 'Position', [10 10 235 85]);
 
-    axMag   = uiaxes(tab, 'Position', [275 505 645 162]);
-    axPhase = uiaxes(tab, 'Position', [275 340 645 162]);
-    axErr   = uiaxes(tab, 'Position', [275 175 645 162]);
+    axMag   = uiaxes(tab, 'Position', [275 545 645 122]);
+    axPhase = uiaxes(tab, 'Position', [275 422 645 122]);
+    axErr   = uiaxes(tab, 'Position', [275 299 645 122]);
     title(axMag,   'Bode diagram : Magnitude');
     title(axPhase, 'Bode diagram : Phase');
+    axPhaseErr = uiaxes(tab, 'Position', [275 175 645 122]);
     title(axErr,   'Deviation from the reference');
 
     try
@@ -76,17 +83,18 @@ function buildComparisonTab(app)
     end
 
     ctx = struct('app', app, 'tab', tab, 'title', TAB_TITLE, 'methods', {METHODS}, ...
-                 'chk', chk, 'refDrop', refDrop, 'thrEdit', thrEdit, ...
+                 'chk', chk, 'refDrop', refDrop, 'thrEdit', thrEdit, 'phaseThrEdit', phaseThrEdit, ...
                  'fmtList', fmtList, 'exportBtn', exportBtn, ...
                  'pathLabel', pathLabel, 'statusLabel', statusLabel, ...
                  'summaryArea', summaryArea, ...
-                 'axs', struct('Mag', axMag, 'Phase', axPhase, 'Err', axErr));
+                 'axs', struct('Mag', axMag, 'Phase', axPhase, 'Err', axErr, 'PhaseErr', axPhaseErr));
 
     lastBtn.ButtonPushedFcn   = @(~, ~) onLast(ctx);
     browseBtn.ButtonPushedFcn = @(~, ~) onBrowse(ctx);
     exportBtn.ButtonPushedFcn = @(~, ~) onExport(ctx);
     refDrop.ValueChangedFcn   = @(~, ~) runComparison(ctx);
     thrEdit.ValueChangedFcn   = @(~, ~) runComparison(ctx);
+    phaseThrEdit.ValueChangedFcn = @(~, ~) runComparison(ctx);
     for k = 1:numel(METHODS)
         chk.(METHODS{k}).ValueChangedFcn = @(~, ~) runComparison(ctx);
     end
@@ -187,7 +195,7 @@ function runComparison(ctx)
     end
 
     if numel(sel) < 2
-        cla(ctx.axs.Mag); cla(ctx.axs.Phase); cla(ctx.axs.Err);
+        cla(ctx.axs.Mag); cla(ctx.axs.Phase); cla(ctx.axs.Err); cla(ctx.axs.PhaseErr);
         ctx.exportBtn.Enable = 'off';
         setSummary(ctx, [{sprintf('Simulation: %s', res.name)}; {''}; ...
                 {'Two methods with a result file are needed to compare.'}; ...
@@ -198,7 +206,7 @@ function runComparison(ctx)
 
     try
         res = CompareResults(res, 'Methods', sel, 'Reference', ctx.refDrop.Value, ...
-                             'Threshold', ctx.thrEdit.Value, 'Axes', ctx.axs);
+                             'Threshold', ctx.thrEdit.Value, 'PhaseThreshold', ctx.phaseThrEdit.Value, 'Axes', ctx.axs);
     catch err
         uialert(ctx.app.UIFigure, err.message, ctx.title);
         return

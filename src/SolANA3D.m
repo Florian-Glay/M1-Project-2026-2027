@@ -17,6 +17,12 @@
 
 function [tlm,model]=SolANA3D(tlm,model)
 
+if isfield(tlm.ind.dom, 'DoubleLayer') && ~isempty(tlm.ind.dom.DoubleLayer)
+    warning('BIOCAD:AnalyticalDoubleLayer', ...
+        'ANA skipped: the current analytical model does not include electrode double layers. SPICE and FEM remain available.');
+    return
+end
+
 tlm.sol.val = [];
 tlm.sol.fre=[];
 

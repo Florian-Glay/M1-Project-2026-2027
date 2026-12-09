@@ -50,6 +50,7 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % Resolve the COMSOL 3D selections and assign each domain its properties.
 
     % Determine the physical regions from COMSOL selections, not domain count.
+    tlm.ind.dom.DoubleLayer = [];
     tlm.ind.dom.MilOrga = getDomainsByLabel(model, 'MilOrg');
     tlm.ind.dom.elec1 = getDomainsByLabel(model, 'Electrode1');
     tlm.ind.dom.elec2 = getDomainsByLabel(model, 'Electrode2');
@@ -60,6 +61,7 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
         tlm.ind.dom.elec2,   'electrode'
     };
     optional = {
+        'DoubleLayer', 'DoubleLayer';
         'Matrix',      'MilOrgb';
         'PDMS',        'PDMS';
         'Glass',       'Glass';
@@ -80,6 +82,11 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     assigned = [];
     for k = 1:size(regions, 1)
         domains = regions{k, 1};
+        overlap = intersect(assigned, domains);
+        if ~isempty(overlap)
+            error('BIOCAD:OverlappingMaterials', ...
+                'Domains assigned to multiple electrical regions: %s.', mat2str(overlap));
+        end
         tlm.dom.sig(domains) = tlm.var.sig.(regions{k, 2});
         tlm.dom.eps(domains) = tlm.var.eps.(regions{k, 2});
         assigned = [assigned, domains(:)']; %#ok<AGROW>
@@ -132,14 +139,14 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     end
     % Geometry-generated selections are not always exposed by
     % component.selection.tags(). The material carries the same domain set.
-    if ~found && strcmpi(targetLabel, 'Matrix')
+    if ~found && any(strcmpi(targetLabel, {'Matrix','DoubleLayer'}))
         materialTags = string(component.material.tags());
         for i = 1:numel(materialTags)
             material = component.material(char(materialTags(i)));
-            if strcmpi(strtrim(char(material.label())), 'Matrix')
+            if strcmpi(regexprep(char(material.label()), '[ _-]', ''), targetLabel)
                 info = mphgetselection(material.selection);
                 if info.dimension ~= 3
-                    error('Le materiau "Matrix" doit couvrir des domaines 3D.');
+                    error('Material "%s" must cover 3D domains.', targetLabel);
                 end
                 domains = double(info.entities);
                 found = true;
