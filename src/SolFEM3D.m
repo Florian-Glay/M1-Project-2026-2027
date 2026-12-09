@@ -177,7 +177,7 @@ fprintf(fid, '*\n');
 fprintf(fid, '* Values:\n');            
 
 % Write the data in the file
-fprintf(fid, '%1.3g %1.10g %1.10g %1.10g %1.10g\n', tlm.sol.val(:,[1, 2, 3, 7, 8])');
+fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', tlm.sol.val(:,[1, 2, 3, 7, 8])');
 
 fclose(fid);
 

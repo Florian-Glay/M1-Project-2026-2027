@@ -127,8 +127,7 @@ function onLast(ctx)
 end
 
 function onBrowse(ctx)
-    start = char(ctx.app.settings.workingDir);
-    if isempty(start) || ~exist(start, 'dir'), start = pwd; end
+    start = biocadBrowseFolder(ctx.app, 'simulation');
     folder = uigetdir(start, 'Select a simulation result folder');
     figure(ctx.app.UIFigure);
     if isequal(folder, 0), return, end
