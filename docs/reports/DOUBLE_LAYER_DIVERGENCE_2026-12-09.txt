@@ -1,0 +1,38 @@
+Diagnostic: Simul09-Dec-2026_11-52-35
+
+Confirmed findings
+- FEM at 10 Hz: |Z| = 318242.39 ohm; phase = -89.88003 deg.
+- Original Xyce at 10 Hz: |Z| = 19294583.14 ohm; raw phase = 179.143993 deg.
+- Independent MATLAB complex sparse solution of the exported R/C circuit:
+  10 Hz: |Z| = 318311 ohm, phase = -89.8799 deg.
+  100 Hz: |Z| = 31838 ohm, phase = -88.7992 deg.
+  1 kHz: |Z| = 3252.27 ohm, phase = -78.1618 deg.
+  100 kHz: |Z| = 667.968 ohm, phase = -2.74836 deg.
+- The independent solve uses the same signed R/C branches, excitation node,
+  return node and sensing resistor, without changing materials or geometry.
+- Therefore the extreme low-frequency error is not intrinsic to the R/C
+  discretization. Numerical accuracy in the Xyce execution is implicated.
+  The precise internal solver mechanism has not yet been isolated.
+
+Implemented correction
+Removed the first-frequency heuristic that shifted every Xyce CSV phase by
+180 degrees in CompareResults and Read3D. The generated voltage/current
+ratio already determines the sign convention. A bad first point must not
+change every other frequency. Raw historical files were not edited.
+On the original files, after correction, at 100 kHz:
+  magnitude error = 0.0802082 percent; phase error = 0.000240831 degree.
+Low-frequency amplitude errors remain unresolved and must not be accepted.
+
+Diagnostic experiments (copies only)
+Original MPI settings reproduced the low-frequency inaccuracy.
+A serial test with LINSOL TYPE=KLU did not resolve it; this does not select
+KLU for the AC solver, which has a separate LINSOL-AC option.
+Uniform circuit admittance scaling by 1e6 did not resolve it.
+An explicit AC KLU test was stopped during initialization without results.
+No experimental solver option or material scaling was added to production.
+Files: simulation/validation/double_layer_diagnostic.
+Reference for the distinction between LINSOL and LINSOL-AC:
+https://xyce.sandia.gov/files/xyce/Xyce_Reference_Guide_7.8.pdf
+
+ANA is independent of the SPICE/FEM discrepancy. Its absence does not alter
+those two calculations. Enabling ANA alone cannot correct the Xyce output.

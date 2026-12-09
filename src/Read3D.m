@@ -206,11 +206,7 @@ else
                 tlm.sol.spi(ii,6)=real(10^(tlm.sol.spi(ii,2)/20));
             end
 
-            if (tlm.sol.spi(1,3)>90)
-                tlm.sol.spi(:,3)=tlm.sol.spi(:,3)-180;
-            elseif (tlm.sol.spi(1,3)<-90)
-                tlm.sol.spi(:,3)=tlm.sol.spi(:,3)+180;
-            end
+            % Xyce exports the impedance phase directly; do not shift by 180 degrees.
 
             semilogx(app.UIAxesMagnitude_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,2));
             semilogx(app.UIAxesPhase_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,3));

@@ -150,11 +150,9 @@ function [r, msg] = readSpiceCsv(file)
     [r, msg] = buildRaw(v(:,2), v(:,3), v(:,4), file);
     if isempty(r), return, end
 
-    if abs(r.phaseDeg(1)) > 90
-        shift = -180 * sign(r.phaseDeg(1));
-        r = buildRaw(r.f, r.dB, r.phaseDeg + shift, file);
-        msg = joinMsg(msg, 'phase shifted by 180 deg (SPICE sign convention)');
-    end
+    % The exported voltage/current ratio already fixes the phase convention.
+    % Never infer a global sign correction from one potentially inaccurate point.
+
 end
 
 function [r, msg] = readBodeFile(file, nCol)
