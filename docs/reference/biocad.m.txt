@@ -68,6 +68,14 @@ classdef biocad < matlab.apps.AppBase
         UIAxesMesh_GEOMESResult         matlab.ui.control.UIAxes
         UIAxesGeometry_GEOMESResult     matlab.ui.control.UIAxes
         MaterialsTab                    matlab.ui.container.Tab
+        MatrixPanel                     matlab.ui.container.Panel
+        CM2_unit                        matlab.ui.control.DropDown
+        CM2_permit                      matlab.ui.control.NumericEditField
+        CM2_permit_Label                matlab.ui.control.Label
+        CM2_conduct_unit                matlab.ui.control.DropDown
+        CM2_conduct                     matlab.ui.control.NumericEditField
+        CM2_conduct_Label               matlab.ui.control.Label
+        CM2Label                        matlab.ui.control.Label
         BiologicalCellsPanel            matlab.ui.container.Panel
         BC2_DL_unit                     matlab.ui.control.DropDown
         BC2_DL_permit                   matlab.ui.control.NumericEditField
@@ -112,14 +120,6 @@ classdef biocad < matlab.apps.AppBase
         BC1_Cyto_conduct_Label          matlab.ui.control.Label
         BC1_CytoLabel                   matlab.ui.control.Label
         CultureMediumPanel              matlab.ui.container.Panel
-        MatrixPanel                     matlab.ui.container.Panel
-        CM2_unit                        matlab.ui.control.DropDown
-        CM2_permit                      matlab.ui.control.NumericEditField
-        CM2_permit_Label                matlab.ui.control.Label
-        CM2_conduct_unit                matlab.ui.control.DropDown
-        CM2_conduct                     matlab.ui.control.NumericEditField
-        CM2_conduct_Label               matlab.ui.control.Label
-        CM2Label                        matlab.ui.control.Label
         CM1_unit                        matlab.ui.control.DropDown
         CM1_permit                      matlab.ui.control.NumericEditField
         CM1_permit_Label                matlab.ui.control.Label
@@ -296,19 +296,18 @@ classdef biocad < matlab.apps.AppBase
         %   app - Self app
         %   parent - Parent ui component
         %   type - UI type of the searched components
-        function [components] = getChildren(app, parent, type)
-            components = [];
+        function components = getChildren(app, parent, type)
             children = parent.Children;
-            for i = 1:length(children)
-                p = properties(children(i)); % list the properties of the component
-                hasChildren = length(p(ismember(p, 'Children') == 1)) > 0;
-
-                if children(i).Type == type
-                    components = [components children(i)];
-                elseif hasChildren
-                    components = [components getChildren(app, children(i), type)]; % recurisivity
+            matches = cell(1, numel(children));
+            for i = 1:numel(children)
+                child = children(i);
+                if strcmp(child.Type, type)
+                    matches{i} = child;
+                elseif isprop(child, 'Children')
+                    matches{i} = getChildren(app, child, type);
                 end
             end
+            components = [matches{:}];
         end
 
         % Change the available parameters given the system parameters at creation/load of parameters.
@@ -353,13 +352,19 @@ classdef biocad < matlab.apps.AppBase
         %   array - Destination array
         % Output:
         %   array - Filled array
-        function [array] = appendChildrenToArray(app, parent, array)
+        function array = appendChildrenToArray(~, parent, array)
             children = parent.Children;
-            for i = 1:length(children)
-                % Add only items which have an editable value
-                if children(i).Tag == "dropdown" ||  children(i).Type == "uinumericeditfield"
-                    array = [array, string(children(i).Value)];
+            values = cell(1, numel(children));
+            count = 0;
+            for i = 1:numel(children)
+                % Preserve the saved parameter order and selection rules.
+                if children(i).Tag == "dropdown" || children(i).Type == "uinumericeditfield"
+                    count = count + 1;
+                    values{count} = string(children(i).Value);
                 end
+            end
+            if count > 0
+                array = [array, values{1:count}];
             end
         end
 
@@ -370,7 +375,7 @@ classdef biocad < matlab.apps.AppBase
         %   app - Self app
         %   parent - Destination parent component
         %   array - Source array
-        function setValuesFromArray(app, parent, array)
+        function setValuesFromArray(~, parent, array)
             children = parent.Children;
             idx = 1;
 
@@ -815,6 +820,7 @@ classdef biocad < matlab.apps.AppBase
     end
 
 
+
     % Callbacks that handle component events
     methods (Access = private)
 
@@ -1063,13 +1069,13 @@ classdef biocad < matlab.apps.AppBase
             drawnow
 
             try
-                loadedModel = mphload(fullfile(path, filename));
+                importedModel = mphload(fullfile(path, filename));
             catch ME
                 close(loadingBar);
                 uialert(app.UIFigure, ME.message, 'COMSOL import error', 'Icon', 'error');
                 return;
             end
-            app.loadedModel.model = loadedModel;
+            app.loadedModel.model = importedModel;
             app.loadedModel.filename = filename;
             app.loadedModel.path = strcat(path, filename);
             biocadMaterialUI('refresh', app);
@@ -1210,18 +1216,20 @@ classdef biocad < matlab.apps.AppBase
             uiAxes = getChildren(app, app.SPICETab, "axes");
             % Create parent figure in minimized state
             fig = figure("Name", "Saved Figure", "Visible", "on", "WindowStyle", "normal", "WindowState", "minimized");
-            for ax = uiAxes
+            for axisIndex = 1:numel(uiAxes)
+                sourceAxes = uiAxes(axisIndex);
 
-                % Plot axes
-                ax = copyobj(ax, fig);
-                ax.Units = 'normalized';
-                ax.OuterPosition = [.1 .1 .8 .8];
-                axis(ax, 'tight');
+                % Copy and resize without modifying the source axes.
+                copiedAxes = copyobj(sourceAxes, fig);
+                copiedAxes.Units = 'normalized';
+                copiedAxes.OuterPosition = [.1 .1 .8 .8];
+                axis(copiedAxes, 'tight');
 
-                % Save figure as .fig file
+                % Save the copy, then release it for the next export.
                 [~,name,~] = fileparts(app.loadedModel.filename);
-                saveas(fig, strcat(app.settings.workingDir, "\", app.lastResultFolderName, "\", name, ax.Tag), 'fig');
-                delete(ax)
+                saveas(fig, fullfile(app.settings.workingDir, ...
+                    app.lastResultFolderName, strcat(name, copiedAxes.Tag)), 'fig');
+                delete(copiedAxes);
             end
 
             % Delete figure
@@ -1882,9 +1890,9 @@ classdef biocad < matlab.apps.AppBase
 
             % Create CM1Label
             app.CM1Label = uilabel(app.CultureMediumPanel);
+            app.CM1Label.Visible = 'off';
             app.CM1Label.Position = [24 28 30 22];
             app.CM1Label.Text = 'CM1';
-            app.CM1Label.Visible = 'off';
 
             % Create CM1_conduct_Label
             app.CM1_conduct_Label = uilabel(app.CultureMediumPanel);
@@ -1919,53 +1927,6 @@ classdef biocad < matlab.apps.AppBase
             app.CM1_unit.Items = {'-'};
             app.CM1_unit.Position = [292 2 58 22];
             app.CM1_unit.Value = '-';
-
-            % Create a separate panel for the extracellular matrix.
-            app.MatrixPanel = uipanel(app.MaterialsTab);
-            app.MatrixPanel.BorderType = 'none';
-            app.MatrixPanel.Title = 'Extracellular Matrix';
-            app.MatrixPanel.BackgroundColor = [0.6902 0.7922 0.9059];
-            app.MatrixPanel.Position = [9 277 450 76];
-
-            % Create CM2Label
-            app.CM2Label = uilabel(app.MatrixPanel);
-            app.CM2Label.Position = [24 28 30 22];
-            app.CM2Label.Text = 'CM2';
-            app.CM2Label.Visible = 'off';
-
-            % Create CM2_conduct_Label
-            app.CM2_conduct_Label = uilabel(app.MatrixPanel);
-            app.CM2_conduct_Label.HorizontalAlignment = 'right';
-            app.CM2_conduct_Label.Position = [101 28 110 22];
-            app.CM2_conduct_Label.Text = 'Electric conductivity';
-
-            % Create CM2_conduct
-            app.CM2_conduct = uieditfield(app.MatrixPanel, 'numeric');
-            app.CM2_conduct.Position = [221 28 63 22];
-            app.CM2_conduct.Value = 1.5;
-
-            % Create CM2_conduct_unit
-            app.CM2_conduct_unit = uidropdown(app.MatrixPanel);
-            app.CM2_conduct_unit.Items = {'S/m'};
-            app.CM2_conduct_unit.Position = [292 28 58 22];
-            app.CM2_conduct_unit.Value = 'S/m';
-
-            % Create CM2_permit_Label
-            app.CM2_permit_Label = uilabel(app.MatrixPanel);
-            app.CM2_permit_Label.HorizontalAlignment = 'right';
-            app.CM2_permit_Label.Position = [102 2 109 22];
-            app.CM2_permit_Label.Text = 'Relative permittivity';
-
-            % Create CM2_permit
-            app.CM2_permit = uieditfield(app.MatrixPanel, 'numeric');
-            app.CM2_permit.Position = [221 2 63 22];
-            app.CM2_permit.Value = 80;
-
-            % Create CM2_unit
-            app.CM2_unit = uidropdown(app.MatrixPanel);
-            app.CM2_unit.Items = {'-'};
-            app.CM2_unit.Position = [292 2 58 22];
-            app.CM2_unit.Value = '-';
 
             % Create BiologicalCellsPanel
             app.BiologicalCellsPanel = uipanel(app.MaterialsTab);
@@ -2207,6 +2168,53 @@ classdef biocad < matlab.apps.AppBase
             app.BC2_DL_unit.Items = {'-'};
             app.BC2_DL_unit.Position = [760 10 58 22];
             app.BC2_DL_unit.Value = '-';
+
+            % Create MatrixPanel
+            app.MatrixPanel = uipanel(app.MaterialsTab);
+            app.MatrixPanel.BorderType = 'none';
+            app.MatrixPanel.Title = 'Extracellular Matrix';
+            app.MatrixPanel.BackgroundColor = [0.6902 0.7922 0.9059];
+            app.MatrixPanel.Position = [9 277 450 76];
+
+            % Create CM2Label
+            app.CM2Label = uilabel(app.MatrixPanel);
+            app.CM2Label.Visible = 'off';
+            app.CM2Label.Position = [24 28 30 22];
+            app.CM2Label.Text = 'CM2';
+
+            % Create CM2_conduct_Label
+            app.CM2_conduct_Label = uilabel(app.MatrixPanel);
+            app.CM2_conduct_Label.HorizontalAlignment = 'right';
+            app.CM2_conduct_Label.Position = [101 28 110 22];
+            app.CM2_conduct_Label.Text = 'Electric conductivity';
+
+            % Create CM2_conduct
+            app.CM2_conduct = uieditfield(app.MatrixPanel, 'numeric');
+            app.CM2_conduct.Position = [221 28 63 22];
+            app.CM2_conduct.Value = 1.5;
+
+            % Create CM2_conduct_unit
+            app.CM2_conduct_unit = uidropdown(app.MatrixPanel);
+            app.CM2_conduct_unit.Items = {'S/m'};
+            app.CM2_conduct_unit.Position = [292 28 58 22];
+            app.CM2_conduct_unit.Value = 'S/m';
+
+            % Create CM2_permit_Label
+            app.CM2_permit_Label = uilabel(app.MatrixPanel);
+            app.CM2_permit_Label.HorizontalAlignment = 'right';
+            app.CM2_permit_Label.Position = [102 2 109 22];
+            app.CM2_permit_Label.Text = 'Relative permittivity';
+
+            % Create CM2_permit
+            app.CM2_permit = uieditfield(app.MatrixPanel, 'numeric');
+            app.CM2_permit.Position = [221 2 63 22];
+            app.CM2_permit.Value = 80;
+
+            % Create CM2_unit
+            app.CM2_unit = uidropdown(app.MatrixPanel);
+            app.CM2_unit.Items = {'-'};
+            app.CM2_unit.Position = [292 2 58 22];
+            app.CM2_unit.Value = '-';
 
             % Create STUDYTab
             app.STUDYTab = uitab(app.MainTabGroup);
