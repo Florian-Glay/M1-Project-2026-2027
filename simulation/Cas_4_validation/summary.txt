@@ -1,0 +1,4 @@
+coarse                 vs Case 4 formula: Re(Z) at 10 Hz = 763.64 Ohm; max error SPICE 5.45e-07 %, FEM 1.93e-04 %, ANA 1.64e-13 %
+extra-fin              vs Case 4 formula: Re(Z) at 10 Hz = 763.64 Ohm; max error SPICE 4.36e-03 %, FEM 9.11e-04 %, ANA 1.54e-13 %
+normal                 vs Case 4 formula: Re(Z) at 10 Hz = 763.64 Ohm; max error SPICE 5.45e-07 %, FEM 4.55e-04 %, ANA 1.94e-13 %
+normal-CM2-egal-CM1    vs Case 1 formula: Re(Z) at 10 Hz = 666.67 Ohm; max error SPICE 5.94e-07 %, FEM 4.34e-04 %, ANA 1.88e-13 %
