@@ -44,10 +44,10 @@ if fid>=0       % The file exists
             imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
             while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
-                    tlm.sol.fre(i+1,:)=str2num(tlineread);
-                    tlineread = fgetl(fid);
-                    tlineread = fgetl(fid);
-                    tlineread = fgetl(fid);
+                    tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
+                    fgetl(fid); % Skip this record; advancing the file is required.
+                    fgetl(fid); % Skip this record; advancing the file is required.
+                    fgetl(fid); % Skip this record; advancing the file is required.
                     i=i+1;
             end
             break

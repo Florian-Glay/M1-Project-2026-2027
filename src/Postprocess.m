@@ -33,8 +33,7 @@ set(0,'DefaultFigureWindowStyle','docked')
 % model.component('comp1').mesh('mesh1').clearMesh();
 
 % Print on the Command Window of Matlab
-Message=sprintf('\n ******* Start PostProcessing');
-disp(Message);
+fprintf('\n ******* Start PostProcessing\n');
 
 if tlm.conf.log==1
     fprintf(fil,'\n ******* Start Postprocessing');
@@ -55,8 +54,7 @@ end
 %    tlm=IniParaTwoSphere(tlm);    % Two Spheroid Cells
 %end
 
-Message=sprintf('\n Figures are saved in directory: ''%s''', tlm.conf.store);
-disp(Message);
+fprintf('\n Figures are saved in directory: ''%s''\n', tlm.conf.store);
 
 if tlm.conf.log==1
     fprintf(fil,'\n Figures are saved in directory: ''%s''', tlm.conf.store);
@@ -68,11 +66,10 @@ end
 if (tlm.conf.dim==2)
     [tlm]=Read2D(tlm,fil);
 else
-    [tlm,model]=Read3D(tlm,fil,app,model);
+    tlm=Read3D(tlm,fil,app,model);
 end
 
-Message=sprintf('\n ******* End PostProcessing');
-disp(Message);
+fprintf('\n ******* End PostProcessing\n');
 if tlm.conf.log==1
     fprintf(fil,'\n ******* End Postprocessing');
     fprintf(fil,'\n ');

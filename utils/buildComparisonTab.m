@@ -58,27 +58,21 @@ function buildComparisonTab(app)
             'Position', [10 229 235 22]);
 
     uilabel(pnl, 'Text', 'Phase error threshold (deg)', 'FontWeight', 'bold', ...
-            'Position', [10 247 235 22]);
+            'Position', [10 199 235 22]);
     phaseThrEdit = uieditfield(pnl, 'numeric', 'Value', 5, ...
             'Limits', [0 180], 'LowerLimitInclusive', 'off', ...
-            'Position', [10 222 235 22]);
-
-    uilabel(pnl, 'Text', 'Phase error threshold (deg)', 'FontWeight', 'bold', ...
-            'Position', [10 247 235 22]);
-    phaseThrEdit = uieditfield(pnl, 'numeric', 'Value', 5, ...
-            'Limits', [0 180], 'LowerLimitInclusive', 'off', ...
-            'Position', [10 222 235 22]);
+            'Position', [10 176 235 22]);
 
     uilabel(pnl, 'Text', 'Export formats', 'FontWeight', 'bold', ...
-            'Position', [10 192 235 22]);
+            'Position', [10 146 235 22]);
     fmtList = uilistbox(pnl, 'Items', FORMATS, 'Multiselect', 'on', ...
-            'Value', {'csv', 'png'}, 'Position', [10 140 235 50]);
+            'Value', {'csv', 'png'}, 'Position', [10 94 235 50]);
     exportBtn = uibutton(pnl, 'push', 'Text', 'Export', 'Enable', 'off', ...
-            'Position', [10 105 235 28]);
+            'Position', [10 59 235 28]);
 
     statusLabel = uilabel(pnl, 'Text', 'Run a simulation, then open this tab, or use "Browse...".', ...
             'WordWrap', 'on', 'VerticalAlignment', 'top', ...
-            'FontColor', [0.4 0.4 0.4], 'Position', [10 10 235 85]);
+            'FontColor', [0.4 0.4 0.4], 'Position', [10 10 235 39]);
 
     axMag   = uiaxes(tab, 'Position', [275 545 645 122]);
     axPhase = uiaxes(tab, 'Position', [275 422 645 122]);
@@ -97,7 +91,7 @@ function buildComparisonTab(app)
     end
 
     ctx = struct('app', app, 'tab', tab, 'title', TAB_TITLE, 'methods', {METHODS}, ...
-                 'chk', chk, 'refDrop', refDrop, 'thrEdit', thrEdit, 'phaseThrEdit', phaseThrEdit, ...
+                 'chk', chk, 'refDrop', refDrop,'measDrop', measDrop, 'thrEdit', thrEdit, 'phaseThrEdit', phaseThrEdit, ...
                  'fmtList', fmtList, 'exportBtn', exportBtn, ...
                  'pathLabel', pathLabel, 'statusLabel', statusLabel, ...
                  'summaryArea', summaryArea, ...
@@ -109,6 +103,7 @@ function buildComparisonTab(app)
     refDrop.ValueChangedFcn   = @(~, ~) runComparison(ctx);
     thrEdit.ValueChangedFcn   = @(~, ~) runComparison(ctx);
     phaseThrEdit.ValueChangedFcn = @(~, ~) runComparison(ctx);
+    measDrop.ValueChangedFcn  = @(~, ~) runComparison(ctx);
     for k = 1:numel(METHODS)
         chk.(METHODS{k}).ValueChangedFcn = @(~, ~) runComparison(ctx);
     end
@@ -149,7 +144,6 @@ function onLast(ctx)
 end
 
 function onBrowse(ctx)
-    start = biocadBrowseFolder(ctx.app, 'simulation');
     start = biocadBrowseFolder(ctx.app, 'simulation');
     folder = uigetdir(start, 'Select a simulation result folder');
     figure(ctx.app.UIFigure);
@@ -204,13 +198,12 @@ function runComparison(ctx)
     res = st.res;
     if isempty(res), return, end
 
-    sel = {};
+    selected = false(size(ctx.methods));
     for k = 1:numel(ctx.methods)
         m = ctx.methods{k};
-        if ctx.chk.(m).Value && any(strcmp(res.available, m))
-            sel{end+1} = m;
-        end
+        selected(k) = ctx.chk.(m).Value && any(strcmp(res.available, m));
     end
+    sel = ctx.methods(selected);
 
     if numel(sel) < 2
         cla(ctx.axs.Mag); cla(ctx.axs.Phase); cla(ctx.axs.Err); cla(ctx.axs.PhaseErr);
@@ -224,7 +217,8 @@ function runComparison(ctx)
 
     try
         res = CompareResults(res, 'Methods', sel, 'Reference', ctx.refDrop.Value, ...
-                             'Threshold', ctx.thrEdit.Value, 'PhaseThreshold', ctx.phaseThrEdit.Value, 'Axes', ctx.axs);
+                             'Threshold', ctx.thrEdit.Value, 'PhaseThreshold', ...
+                             ctx.phaseThrEdit.Value, 'Measure', ctx.measDrop.Value, 'Axes', ctx.axs);
     catch err
         uialert(ctx.app.UIFigure, err.message, ctx.title);
         return
@@ -300,13 +294,14 @@ end
 
 function h = messageHtml(lines)
 
-    body = '';
+    parts = cell(1, numel(lines));
     for k = 1:numel(lines)
         t = lines{k};
         t = strrep(t, '&', '&amp;'); t = strrep(t, '<', '&lt;'); t = strrep(t, '>', '&gt;');
         if isempty(t), t = '&nbsp;'; end
-        body = [body '<div>' t '</div>'];
+        parts{k} = ['<div>' t '</div>'];
     end
+    body = [parts{:}];
     h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><style>' ...
          'body{margin:0;padding:8px 10px;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;color:#555}' ...
          '</style></head><body>' body '</body></html>'];
