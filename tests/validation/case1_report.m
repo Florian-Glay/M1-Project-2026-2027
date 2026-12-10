@@ -41,7 +41,7 @@ function case1_report(rootDir)
         end
         writetable(T, fullfile(dirK, [name '_reference.csv']));
 
-        fig = figure('Visible', 'off', 'Position', [100 100 1100 450]);
+        fig = figure('Visible', 'off', 'Color', 'w', 'Renderer', 'painters', 'Position', [100 100 1100 450]);
         ax1 = subplot(1, 2, 1); ax2 = subplot(1, 2, 2);
         semilogx(ax1, f, real(Zr), 'k-', 'LineWidth', 3, 'DisplayName', 'Exact'); hold(ax1, 'on');
         semilogx(ax2, f, -imag(Zr), 'k-', 'LineWidth', 3, 'DisplayName', 'Exact'); hold(ax2, 'on');

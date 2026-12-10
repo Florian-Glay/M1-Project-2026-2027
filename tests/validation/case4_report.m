@@ -52,7 +52,7 @@ function case4_report(rootDir)
         end
         writetable(T, fullfile(dirK, [name '_reference.csv']));
 
-        fig = figure('Visible', 'off', 'Position', [100 100 1100 450]);
+        fig = figure('Visible', 'off', 'Color', 'w', 'Renderer', 'painters', 'Position', [100 100 1100 450]);
         ax1 = subplot(1, 2, 1); ax2 = subplot(1, 2, 2);
         semilogx(ax1, f, real(Zr), 'k-', 'LineWidth', 3, 'DisplayName', 'Exact'); hold(ax1, 'on');
         semilogx(ax2, f, -imag(Zr), 'k-', 'LineWidth', 3, 'DisplayName', 'Exact'); hold(ax2, 'on');
@@ -71,7 +71,7 @@ function case4_report(rootDir)
         close(fig);
 
         % Bode (modulus, phase), Nyquist and complex error, all methods
-        fig = figure('Visible', 'off', 'Position', [100 100 1100 800]);
+        fig = figure('Visible', 'off', 'Color', 'w', 'Renderer', 'painters', 'Position', [100 100 1100 800]);
         ax = gobjects(4, 1);
         for i = 1:4, ax(i) = subplot(2, 2, i); hold(ax(i), 'on'); grid(ax(i), 'on'); end
         set(ax([1 2 4]), 'XScale', 'log'); set(ax([1 4]), 'YScale', 'log');
