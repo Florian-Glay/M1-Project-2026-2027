@@ -44,10 +44,10 @@ if fid>=0       % The file exists
             imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
             while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
-                    tlm.sol.fre(i+1,:)=str2num(tlineread);
-                    tlineread = fgetl(fid);
-                    tlineread = fgetl(fid);
-                    tlineread = fgetl(fid);
+                    tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
+                    fgetl(fid); % Skip this record; advancing the file is required.
+                    fgetl(fid); % Skip this record; advancing the file is required.
+                    fgetl(fid); % Skip this record; advancing the file is required.
                     i=i+1;
             end
             break
@@ -87,11 +87,21 @@ end
 
 % We add the frequencies from the SPI file to the COMSOL study.
 freq_str = sprintf('%g ', tlm.sol.fre(:,2)); 
+model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
 
 % Run the COMSOL study to compute the solution at the specified frequencies.
+femSolveTimer = tic;
 model.study(tlm.conf.study_label).run;
+tlm.var.fem_solve_seconds = toc(femSolveTimer);
+% Number of degrees of freedom solved by COMSOL (for the mesh study).
+try
+    u = mphgetu(model, 'solnum', 1);
+    tlm.var.fem_dof = numel(u);
+catch
+    tlm.var.fem_dof = NaN;
+end
 data = mpheval(model,'V');
 
 % Extract the impedance Z

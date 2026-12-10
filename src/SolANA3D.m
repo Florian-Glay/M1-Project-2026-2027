@@ -56,13 +56,13 @@ if fid>=0       % The file exists
             while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                       tlm.sol.fre(i+1,:)=str2num(tlineread);
+                       tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
 
-                       tlineread = fgetl(fid);
+                       fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
-                    tlineread = fgetl(fid);
+                    fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
-                    tlineread = fgetl(fid);
+                    fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
                     i=i+1;
             end
@@ -78,18 +78,15 @@ else
         if ~isempty(xyceData) && size(xyceData,2)>=2
             tlm.sol.fre(:,1)=xyceData(:,1);
             tlm.sol.fre(:,2)=xyceData(:,2);
-            Message=sprintf('\n\t\t . The Xyce CSV file has been exploited to extract frequencies');
-            disp(Message);
-            SPI=0;
+            fprintf('\n\t\t . The Xyce CSV file has been exploited to extract frequencies\n');
+
         else
-            Message=sprintf('\n\t\t . The Xyce CSV file exists but is malformed');
-            disp(Message);
-            SPI=1;
+            fprintf('\n\t\t . The Xyce CSV file exists but is malformed\n');
+
         end
     else
-        Message=sprintf('\n\t\t . The SPI File does not exist in the current result directory');
-        disp(Message);
-        SPI=1;
+        fprintf('\n\t\t . The SPI File does not exist in the current result directory\n');
+
     end
 
 end
@@ -333,13 +330,6 @@ for ij=1:1:3
             teta=0;
         end
         
-        rbis=r*sin(teta);
-        
-        if rbis>0
-            phi=acos((tlm.var.X(ii,1)-tlm.var.DecentrageYCellule(1))/rbis);
-        else
-            phi=0;
-        end
         
 %        zcoorxy=complex(tlm.var.X(ii,1)-tlm.var.DecentrageYCellule(1),tlm.var.Y(ii,1)-tlm.var.DecentrageXCellule(1)); % The cell is centered on (0,0)
 
@@ -587,3 +577,4 @@ for ij=1:1:3
 end
 
 tlm.conf.Name=tlm.conf.Name0;
+

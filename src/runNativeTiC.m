@@ -11,7 +11,7 @@ function runNativeTiC(app)
     
     fprintf('[BIOCAD] Building electrical mesh...\n');
     meshTime = tic;
-    model.component('comp1').mesh('mesh3').run();    
+    biocadMeshSettings('build', model, 'mesh3', app.MeshdensitySlider.Value);
     fprintf('[BIOCAD] Mesh completed in %.2f seconds\n', ...
         toc(meshTime));    
     fprintf('[BIOCAD] Running electrical study...\n');    
@@ -49,18 +49,11 @@ function runNativeTiC(app)
     if any(~isfinite(Z) | Z == 0)
         error('Invalid input impedance.');
     end
-    ax = app.UIAxesMagnitude_Bode_FEM;
-    cla(ax); semilogx(ax,f,20*log10(abs(Z)),'o-'); grid(ax,'on');
-    xlabel(ax,'Frequency (Hz)'); ylabel(ax,'Magnitude (dB re 1 ohm)');
-    title(ax,'TiC FEM - Input impedance');
-    ax = app.UIAxesPhase_Bode_FEM;
-    cla(ax); semilogx(ax,f,angle(Z)*180/pi,'o-'); grid(ax,'on');
-    xlabel(ax,'Frequency (Hz)'); ylabel(ax,'Phase (deg)');
-    title(ax,'TiC FEM - Input impedance phase');
-    ax = app.UIAxes_Nyquist_FEM;
-    cla(ax); plot(ax,real(Z),imag(Z),'o-'); grid(ax,'on');
-    xlabel(ax,'Re(Z) (ohm)'); ylabel(ax,'Im(Z) (ohm)');
-    title(ax,'TiC FEM - Input impedance');
+    units=struct('Hz',1,'kHz',1e3,'MHz',1e6,'GHz',1e9);
+    studyFrequency=struct('min',min(f),'max',max(f), ...
+        'int',app.intFrequencyEditField.Value*units.(app.intFrequencyUnitDropDown.Value));
+    biocadPlotImpedance(app,'FEM',f,Z,studyFrequency);
+    title(app.UIAxes_Nyquist_FEM,'TiC FEM - Input impedance');
     if isfolder(app.settings.workingDir)
         T = table(f,real(Z),imag(Z),abs(Z),angle(Z)*180/pi, ...
             'VariableNames',{'Frequency_Hz','ReZ_ohm','ImZ_ohm','AbsZ_ohm','Phase_deg'});
