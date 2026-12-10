@@ -4,7 +4,8 @@ function res = CompareResults(src, varargin)
     p.FunctionName = 'CompareResults';
     addParameter(p, 'Methods',   {'SPICE', 'FEM', 'ANA'});
     addParameter(p, 'Reference', 'FEM');
-    addParameter(p, 'Threshold', 5);
+    addParameter(p, 'Threshold', 1);
+    addParameter(p, 'Measure',   'complex');
     addParameter(p, 'Name',      '');
     addParameter(p, 'Axes',      []);
     addParameter(p, 'Plot',      false);
@@ -18,6 +19,7 @@ function res = CompareResults(src, varargin)
         if any(strcmp(p.UsingDefaults, 'Methods')),   opt.Methods   = src.methods;   end
         if any(strcmp(p.UsingDefaults, 'Reference')), opt.Reference = src.reference; end
         if any(strcmp(p.UsingDefaults, 'Threshold')), opt.Threshold = src.threshold; end
+        if any(strcmp(p.UsingDefaults, 'Measure')) && isfield(src, 'measure'), opt.Measure = src.measure; end
     end
 
     opt.Methods   = upper(cellstr(opt.Methods));
@@ -25,6 +27,10 @@ function res = CompareResults(src, varargin)
     opt.Export    = lower(cellstr(opt.Export));
     opt.Name      = char(opt.Name);
     opt.ExportDir = char(opt.ExportDir);
+    opt.Measure   = lower(char(opt.Measure));
+    if ~any(strcmp(opt.Measure, {'complex', 'magnitude'}))
+        error('CompareResults:badMeasure', 'Measure must be ''complex'' or ''magnitude''.');
+    end
 
     if ~isscalar(opt.Threshold) || ~isnumeric(opt.Threshold) || opt.Threshold <= 0
         error('CompareResults:badThreshold', 'Threshold must be a positive number (in %%).');
@@ -203,6 +209,7 @@ end
 function res = computeComparison(res, opt)
 
     res.threshold = opt.Threshold;
+    res.measure   = opt.Measure;
     res.warnings  = res.loadWarnings;
 
     avail = fieldnames(res.raw)';
@@ -257,7 +264,7 @@ function res = computeComparison(res, opt)
     for k = 1:numel(methods)
         m = methods{k};
         if strcmp(m, ref), continue, end
-        res.cmp.(m) = compareToRef(fr, res.data.(m).Z, Zr, opt.Threshold);
+        res.cmp.(m) = compareToRef(fr, res.data.(m).Z, Zr, opt.Threshold, opt.Measure);
     end
 
     res.info    = info;
@@ -283,7 +290,10 @@ function [Zal, mode, nOut] = alignToGrid(r, fr)
     nOut = sum(isnan(lmi));
 end
 
-function c = compareToRef(f, Zm, Zr, thr)
+function c = compareToRef(f, Zm, Zr, thr, measure)
+% measure 'complex'   : e(f) = 100 |Zm - Zr| / |Zr|   (validation document)
+% measure 'magnitude' : e(f) = 100 (|Zm| - |Zr|) / |Zr|
+    if nargin < 5, measure = 'complex'; end
 
     magM = abs(Zm); magR = abs(Zr);
     ok = isfinite(magM) & isfinite(magR) & magR > 0;
@@ -303,7 +313,13 @@ function c = compareToRef(f, Zm, Zr, thr)
     c.nValid        = sum(ok);
     c.nPoints       = numel(f);
 
-    a = abs(errMag);
+    % The statistics below (max/mean/RMS/threshold) use the chosen measure.
+    if strcmp(measure, 'complex')
+        a = abs(errC);
+    else
+        a = abs(errMag);
+    end
+    c.errSelPct = a;
     if any(ok)
         [c.maxErrMag, i] = max(a(ok));
         fok = f(ok);  c.fMaxErrMag = fok(i);
@@ -350,7 +366,7 @@ function L = buildSummary(res)
     f = res.freq;
     L = {};
     L{end+1} = sprintf('Simulation: %s', res.name);
-    L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on |Z|', res.reference, res.threshold);
+    L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on the %s', res.reference, res.threshold, measureName(res));
     L{end+1} = sprintf('Frequency range: %s to %s (%d points)', fmtFreq(f(1)), fmtFreq(f(end)), numel(f));
 
     for k = 1:numel(res.methods)
@@ -363,7 +379,7 @@ function L = buildSummary(res)
             L{end+1} = '  No valid point to compare.';
             continue
         end
-        L{end+1} = sprintf('  |Z| error: max %.3g %% at %s | mean %.3g %% | RMS %.3g %%', ...
+        L{end+1} = sprintf(['  ' measureName(res) ': max %.3g %% at %s | mean %.3g %% | RMS %.3g %%'], ...
                            c.maxErrMag, fmtFreq(c.fMaxErrMag), c.meanErrMag, c.rmsErrMag);
         L{end+1} = sprintf('  Phase deviation: max %.3g deg at %s', c.maxErrPhase, fmtFreq(c.fMaxErrPhase));
         if c.nOver == 0
@@ -410,7 +426,7 @@ function h = buildHtmlSummary(res)
             continue
         end
 
-        if c.meanErrMag <= thr
+        if c.maxErrMag <= thr   % every frequency within the target
             col = '#2e7d32'; word = 'OK'; v = 'good';
         elseif c.meanErrMag <= 4 * thr
             col = '#b26a00'; word = 'so-so'; v = 'fair';
@@ -467,12 +483,20 @@ function h = buildHtmlSummary(res)
     h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><style>' css '</style></head><body>' ...
          sprintf('<div class="small">Reference: <b>%s</b> | accepted gap: %g %% | %s to %s</div>', ...
                  htmlEsc(res.reference), thr, fmtFreq(f(1)), fmtFreq(f(end))) ...
-         '<table><tr><th>Method</th><th>Mean gap on |Z|</th><th>Worst gap</th>' ...
+         sprintf('<table><tr><th>Method</th><th>Mean %s</th><th>Worst gap</th>', htmlEsc(measureName(res))) ...
          '<th>Points in gap</th><th>Phase</th><th>Result</th></tr>' rows '</table>'];
     if ~isempty(tip)
         h = [h '<div class="small">' tip '</div>'];
     end
     h = [h '<div class="small">' notes '</div></body></html>'];
+end
+
+function s = measureName(res)
+    if isfield(res, 'measure') && strcmp(res.measure, 'magnitude')
+        s = '|Z| error';
+    else
+        s = 'complex error';
+    end
 end
 
 function s = fmtGap(x)
@@ -542,7 +566,7 @@ function drawComparison(res, ax)
     allErr = [];
     for k = 1:numel(ms)
         if strcmp(ms{k}, ref), continue, end
-        allErr = [allErr; abs(res.cmp.(ms{k}).errMagPct(:))];
+        allErr = [allErr; errOf(res.cmp.(ms{k}))];
     end
     allErr = allErr(isfinite(allErr) & allErr > 0);
     lo = max(min([allErr; thr]) / 3, 1e-6);
@@ -558,7 +582,7 @@ function drawComparison(res, ax)
         m = ms{k};
         if strcmp(m, ref), continue, end
         c = res.cmp.(m);
-        hLine(end+1) = plot(ax.Err, f, max(abs(c.errMagPct), lo), '-', ...
+        hLine(end+1) = plot(ax.Err, f, max(errOf(c), lo), '-', ...
                             'Color', methodColor(m), 'LineWidth', 1.5);
         errLabels{end+1} = m;
     end
@@ -579,12 +603,16 @@ function drawComparison(res, ax)
 
     ylabel(ax.Mag,   '|Z| (dB)');
     ylabel(ax.Phase, 'Phase (deg)');
-    ylabel(ax.Err,   sprintf('|Z| error vs %s (%%)', ref));
+    ylabel(ax.Err,   sprintf('%s vs %s (%%)', measureName(res), ref));
     xlabel(ax.Err,   'Frequency (Hz)');
     title(ax.Mag,    res.name, 'Interpreter', 'none');
     title(ax.Phase,  '');
     title(ax.Err,    '');
     legend(ax.Mag, labels, 'Location', 'best');
+end
+
+function e = errOf(c)
+    if isfield(c, 'errSelPct'), e = c.errSelPct(:); else, e = abs(c.errMagPct(:)); end
 end
 
 function files = exportComparison(res, formats, outDir)
