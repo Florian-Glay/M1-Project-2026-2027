@@ -77,13 +77,15 @@ function readMaterial(model, tag, conduct, permit)
         return
     end
     group = model.component('comp1').material(tag).propertyGroup('def');
-    conduct.Value = numericProperty(group.getStringArray('electricconductivity'), ...
-        conduct.Value);
-    permit.Value = numericProperty(group.getStringArray('relpermittivity'), ...
-        permit.Value);
+    conduct.Value = numericProperty(model, ...
+        group.getStringArray('electricconductivity'), conduct.Value);
+    permit.Value = numericProperty(model, ...
+        group.getStringArray('relpermittivity'), permit.Value);
 end
 
-function value = numericProperty(raw, fallback)
+function value = numericProperty(model, raw, fallback)
+    % Accept plain numbers ('1.5') and COMSOL expressions built from
+    % Global Parameters (e.g. 'eps_r_dl' or 'Cdl*e_dl/(S_el*epsilon0_const)').
     if iscell(raw)
         raw = raw{1};
     end
@@ -92,8 +94,18 @@ function value = numericProperty(raw, fallback)
         value = fallback;
         return
     end
-    value = str2double(raw(1));
+    expr = strtrim(char(raw(1)));
+    value = str2double(expr);
     if ~isfinite(value)
+        try
+            value = double(model.param.evaluate(expr));
+        catch
+            value = NaN;
+        end
+    end
+    if ~isfinite(value)
+        warning('BIOCAD:MaterialValue', ...
+            'Could not evaluate material value "%s"; keeping %g.', expr, fallback);
         value = fallback;
     end
 end
