@@ -29,8 +29,9 @@ function biocadPlotImpedance(app, method, f, Z, studyFrequency)
         axesList{k}.XLimMode='auto'; axesList{k}.YLimMode='auto';
     end
     roles={'min','int','max'};
-    markers={'o','s','^'};
-    colors=[0.10 0.55 0.20; 0.85 0.35 0.05; 0.5 0.2 0.7];
+    % Frequency annotations use one deliberately quiet visual language on all
+    % three plots: a small black dot, a thin leader and a nearby label.
+    directions=[1 1; 1 -1; -1 1];
     indices=nan(1,3); labels=cell(1,3);
     for k=1:3
         if ~isfield(studyFrequency,roles{k}), continue; end
@@ -42,24 +43,54 @@ function biocadPlotImpedance(app, method, f, Z, studyFrequency)
         if abs(f(index)/requested-1)>1e-6
             labels{k}=sprintf('%s (requested %s)',labels{k},formatHz(requested));
         end
-        args={'Marker',markers{k},'MarkerSize',8,'LineStyle','none', ...
-            'Color',colors(k,:),'MarkerFaceColor',colors(k,:), ...
-            'Tag',['BiocadFrequency_' roles{k}],'DisplayName',labels{k}};
-        plot(axesList{1},f(index),magnitude(index),args{:});
-        plot(axesList{2},f(index),phase(index),args{:});
-        plot(axesList{3},real(Z(index)),-imag(Z(index)),args{:});
     end
-    % Combine coincident selections so a sparse sweep still has readable text.
-    for index=unique(indices(isfinite(indices)))
-        text(axesList{3},real(Z(index)),-imag(Z(index)), ...
-            ['  ' strjoin(labels(indices==index),newline)], ...
-            'Interpreter','none','VerticalAlignment','bottom','FontSize',10, ...
-            'Tag','BiocadFrequencyLabel','HandleVisibility','off');
+    % Draw one label when several requested frequencies resolve to the same
+    % sampled point, while retaining one black marker for each requested role.
+    for k=1:3
+        if ~isfinite(indices(k)), continue; end
+        index=indices(k);
+        duplicate=k>1 && any(indices(1:k-1)==index);
+        addFrequencyAnnotation(axesList{1},f(index),magnitude(index),labels{k}, ...
+            directions(k,:),['BiocadFrequency_' roles{k}],~duplicate);
+        addFrequencyAnnotation(axesList{2},f(index),phase(index),labels{k}, ...
+            directions(k,:),['BiocadFrequency_' roles{k}],~duplicate);
+        addFrequencyAnnotation(axesList{3},real(Z(index)),-imag(Z(index)),labels{k}, ...
+            directions(k,:),['BiocadFrequency_' roles{k}],~duplicate);
     end
     for k=1:3
         hold(axesList{k},'off');
         legend(axesList{k},'show','Location','best','Interpreter','none');
     end
+end
+
+function addFrequencyAnnotation(ax,x,y,label,direction,tag,drawLabel)
+% Draw a compact black dot + leader line + text annotation without adding a
+% separate entry to the axes legend.
+    xLimits=xlim(ax); yLimits=ylim(ax);
+    xSpan=diff(xLimits); ySpan=diff(yLimits);
+    if ~isfinite(xSpan) || xSpan<=0, xSpan=max(abs(x),1); end
+    if ~isfinite(ySpan) || ySpan<=0, ySpan=max(abs(y),1); end
+
+    if strcmp(ax.XScale,'log')
+        anchorX=x*10^(0.035*direction(1));
+    else
+        anchorX=x+0.035*xSpan*direction(1);
+    end
+    anchorY=y+0.055*ySpan*direction(2);
+
+    plot(ax,x,y,'k.','MarkerSize',13,'HandleVisibility','off','Tag',tag);
+    if ~drawLabel, return; end
+    line(ax,[x anchorX],[y anchorY],'Color','k','LineWidth',0.65, ...
+        'HandleVisibility','off','Tag','BiocadFrequencyLeader');
+    text(ax,anchorX,anchorY,[' ' label ' '], ...
+        'Color','k','FontSize',9,'Interpreter','none', ...
+        'HorizontalAlignment',ternary(direction(1)>0,'left','right'), ...
+        'VerticalAlignment',ternary(direction(2)>0,'bottom','top'), ...
+        'HandleVisibility','off','Tag','BiocadFrequencyLabel');
+end
+
+function result=ternary(condition,whenTrue,whenFalse)
+    if condition, result=whenTrue; else, result=whenFalse; end
 end
 
 function value=formatHz(f)
