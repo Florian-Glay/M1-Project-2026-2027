@@ -133,52 +133,8 @@ if fid>=0       % The file exists
         tlm.sol.spi(:,3)=tlm.sol.spi(:,3)+180;
     end
     
-% Plot the Bode diagramm for the SPICE Calculation
-
-    semilogx(app.UIAxesMagnitude_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,2)); % bode (magnitude) plot in interface axes
-
-    semilogx(app.UIAxesPhase_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,3)); % bode (phase) plot in interface axes
-
-% Plot the Nyquist diagramm for the SPICE Calculation
-
-    plot(app.UIAxes_Nyquist_SPICE, tlm.sol.spi(:,4),-tlm.sol.spi(:,5),'-or'); % nyquist plot in interface axes
-
-    str=["\leftarrow 1 Hz";"\leftarrow 10 Hz";"\leftarrow 100 Hz";"\leftarrow 1 KHz";"\leftarrow 10 KHz";"\leftarrow 100 KHz";"\leftarrow 1 MHz";"\leftarrow 10 MHz";"\leftarrow 100 MHz";"\leftarrow 1 GHz";"\leftarrow 10 GHz";"\leftarrow 100 GHz"];
-
-    cpt=0;
-
-    for a=1:1:(tlm.var.frequence.step*imul+1)
-
-        f=tlm.sol.spi(a,1);
-            
-        if abs(100*(f-1e0)/1e0)<=1 
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(1));
-        elseif abs(100*(f-1e1)/1e1)<=1 
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(2));
-        elseif abs(100*(f-1e2)/1e2)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(3));
-        elseif abs(100*(f-1e3)/1e3)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(4));
-        elseif abs(100*(f-1e4)/1e4)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(5));
-        elseif abs(100*(f-1e5)/1e5)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(6));
-        elseif abs(100*(f-1e6)/1e6)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(7));
-        elseif abs(100*(f-1e7)/1e7)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(8));
-        elseif abs(100*(f-1e8)/1e8)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(9));
-        elseif abs(100*(f-1e9)/1e9)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(10));
-        elseif abs(100*(f-1e10)/1e10)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(11));
-        elseif abs(100*(f-1e11)/1e11)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(12));
-        end
-
-        cpt=cpt+1;
-    end
+    biocadPlotImpedance(app,'SPICE',tlm.sol.spi(:,1), ...
+        complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);
 
     fprintf('\n\t\t . The SPI File has been exploited\n');
 
@@ -201,9 +157,8 @@ else
 
             % Xyce exports the impedance phase directly; do not shift by 180 degrees.
 
-            semilogx(app.UIAxesMagnitude_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,2));
-            semilogx(app.UIAxesPhase_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,3));
-            plot(app.UIAxes_Nyquist_SPICE, tlm.sol.spi(:,4),-tlm.sol.spi(:,5),'-or');
+            biocadPlotImpedance(app,'SPICE',tlm.sol.spi(:,1), ...
+                complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);
 
             fprintf('\n\t\t . The Xyce CSV file (%s) has been exploited\n',xyceCsvName);
 
@@ -269,52 +224,9 @@ if fid>=0       % The file exists
 
 % Plot the Bode diagramm for the FEM Calculation
 
-    semilogx(app.UIAxesMagnitude_Bode_FEM, tlm.sol.fem(:,1),tlm.sol.fem(:,2)); % bode (magnitude) plot in interface axes
+    biocadPlotImpedance(app,'FEM',tlm.sol.fem(:,1), ...
+        complex(tlm.sol.val(:,7),tlm.sol.val(:,8)),tlm.var.frequence);
 
-    semilogx(app.UIAxesPhase_Bode_FEM, tlm.sol.fem(:,1),tlm.sol.fem(:,3)); % bode (phase) plot in interface axes
-    
-% Plot the Nyquist diagramm for the FEM Calculation
-
-    plot(app.UIAxes_Nyquist_FEM, tlm.sol.fem(:,4),-tlm.sol.fem(:,5),'-or'); % nyquist plot in interface axes
-
-    cpt=0;
-
-    str=["\leftarrow 1 Hz";"\leftarrow 10 Hz";"\leftarrow 100 Hz";"\leftarrow 1 KHz";"\leftarrow 10 KHz";"\leftarrow 100 KHz";"\leftarrow 1 MHz";"\leftarrow 10 MHz";"\leftarrow 100 MHz";"\leftarrow 1 GHz";"\leftarrow 10 GHz";"\leftarrow 100 GHz"];
-
-    for a=1:1:(log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min))*tlm.var.frequence.step+1
-
-        f=tlm.sol.fem(a,1);
-
-        if abs(100*(f-1e0)/1e0)<=1 
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(1));
-        elseif abs(100*(f-1e1)/1e1)<=1 
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(2));
-        elseif abs(100*(f-1e2)/1e2)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(3));
-        elseif abs(100*(f-1e3)/1e3)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(4));
-        elseif abs(100*(f-1e4)/1e4)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(5));
-        elseif abs(100*(f-1e5)/1e5)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(6));
-        elseif abs(100*(f-1e6)/1e6)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(7));
-        elseif abs(100*(f-1e7)/1e7)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(8));
-        elseif abs(100*(f-1e8)/1e8)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(9));
-        elseif abs(100*(f-1e9)/1e9)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(10));
-        elseif abs(100*(f-1e10)/1e10)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(11));
-        elseif abs(100*(f-1e11)/1e11)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(12));
-        end
-
-        cpt=cpt+1;
-  
-    end
-    
     fprintf('\n\t\t . The FEM File has been exploited\n');
     FEM=0;
     
@@ -368,58 +280,9 @@ if fid>=0       % The file exists
         tlm.sol.val(ii,8)=imag(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
     end
 
-    % Plot the Bode Plot for the Analytical Calculation
+    biocadPlotImpedance(app,'ANA',tlm.sol.ana(:,1), ...
+        complex(tlm.sol.val(:,7),tlm.sol.val(:,8)),tlm.var.frequence);
 
-    semilogx(app.UIAxesMagnitude_Bode_ANA, tlm.sol.ana(:,1),tlm.sol.ana(:,2)); % bode (magnitude) plot in interface axes
-
-    semilogx(app.UIAxesPhase_Bode_ANA, tlm.sol.ana(:,1),tlm.sol.ana(:,3)); % bode (phase) plot in interface axes
-
-    % Plot the Nyquist diagramm for the Analytical Calculation
-
-    plot(app.UIAxes_Nyquist_ANA, tlm.sol.val(:,7),-tlm.sol.val(:,8),'-or'); % nyquist plot in interface axes
-    
-    cpt=0;
-
-    str=["\leftarrow 1 Hz";"\leftarrow 10 Hz";"\leftarrow 100 Hz";"\leftarrow 1 KHz";"\leftarrow 10 KHz";"\leftarrow 100 KHz";"\leftarrow 1 MHz";"\leftarrow 10 MHz";"\leftarrow 100 MHz";"\leftarrow 1 GHz";"\leftarrow 10 GHz";"\leftarrow 100 GHz"];
-
-    for a=1:1:(log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min))*tlm.var.frequence.step+1
-
-        f=tlm.sol.ana(a,1);
-
-        if abs(100*(f-1e0)/1e0)<=1 
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(1));
-        elseif abs(100*(f-1e1)/1e1)<=1 
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(2));
-        elseif abs(100*(f-1e2)/1e2)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(3));
-        elseif abs(100*(f-1e3)/1e3)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(4));
-        elseif abs(100*(f-1e4)/1e4)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(5));
-        elseif abs(100*(f-1e5)/1e5)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(6));
-        elseif abs(100*(f-1e6)/1e6)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(7));
-        elseif abs(100*(f-1e7)/1e7)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(8));
-        elseif abs(100*(f-1e8)/1e8)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(9));
-        elseif abs(100*(f-1e9)/1e9)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(10));
-        elseif abs(100*(f-1e10)/1e10)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(11));
-        elseif abs(100*(f-1e11)/1e11)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(12));
-        end
-
-        cpt=cpt+1;
-        
-    end
-
-    title('Nyquist Plot from Analytical Calculations');
-    ylabel('Im(|Z|)   (Ohms)');
-    xlabel('Re(|Z|)   (Ohms)');
-    
     fprintf('\n\t\t . The ANA data has been exploited\n');
     ANA=0;
     
@@ -713,6 +576,7 @@ for ii=1:1:3
 
         if ~isempty(xyceData) && size(xyceData,2)>=lastVrCol
             [~,idxFreq]=min(abs(xyceData(:,2)-f));
+            f=xyceData(idxFreq,2);
             tlm.var.Volt1=xyceData(idxFreq,firstVrCol:lastVrCol);
             tlm.var.VoltSpice=tlm.var.Volt1(:);
 
@@ -777,11 +641,12 @@ for ii=1:1:3
         el=50;
         view(ax, [az,el]);
  
-        axis(ax, 'tight'); 
+        axis(ax, 'tight');
+        cb=colorbar(ax); cb.Label.String='Potential (V)';
         title(ax, strcat('2D Map of the Electric Potential (Volt) obtained by SPICE at F=', num2str(f,'%0.2g'), ' Hertz and for z=', num2str(zlin1), ' meter'));
-        zlabel('Potential Difference   (V)');
-        ylabel('Y coordinate   (meter)');
-        xlabel('X coordinate   (meter)');
+        zlabel(ax,'Potential Difference   (V)');
+        ylabel(ax,'Y coordinate   (meter)');
+        xlabel(ax,'X coordinate   (meter)');
         
         % Save the Figure
 
@@ -896,7 +761,8 @@ for ii=1:1:3
         el=50;
         view(ax, [az,el]);
  
-        axis(ax, 'tight'); 
+        axis(ax, 'tight');
+        cb=colorbar(ax); cb.Label.String='Potential (V)';
         title(ax, strcat('2D Map of the Electric Potential (Volt) obtained by FEM at F=', num2str(f,'%0.2g'), ' Hertz and for z=', num2str(zlin2), ' meter'));
         zlabel(ax,'Potential Difference   (V)');
         ylabel(ax,'Y coordinate   (meter)');
@@ -981,7 +847,8 @@ for ii=1:1:3
         el=50;
         view(ax, [az,el]);
  
-        axis(ax, 'tight'); 
+        axis(ax, 'tight');
+        cb=colorbar(ax); cb.Label.String='Potential (V)';
         
         title(ax, strcat('2D Map of the Electric Potential (Volt) obtained by Analytical at F=', num2str(f,'%0.2g'), ' Hertz and for z=', num2str(zlin1), ' microns'));
         
@@ -1013,7 +880,7 @@ for ii=1:1:3
  
         axis tight; 
         title(['2D Map of the Electric Potential (Volt) obtained by Analytical at F=',num2str(f,'%0.2g'),' Hertz and for z=',num2str(zlin2),' m']);
-        zlabel('Potential Difference   (V)');
+        zlabel(ax,'Potential Difference   (V)');
         %ylabel('Y coordinate   (microns)');
         %xlabel('X coordinate   (microns)');
 %fin de modification Enzo
@@ -1089,7 +956,7 @@ for ii=1:1:3
  
         axis tight; 
         title(['2D Map of the Electric Potential Difference(Volt) between Spice and FEM at F=',num2str(f,'%0.2g'),' Hertz and for z=',num2str(zlin2),' m']);
-        zlabel('Potential Difference   (V)');
+        zlabel(ax,'Potential Difference   (V)');
         ylabel('Y coordinate   (microns)');
         xlabel('X coordinate   (microns)');
         

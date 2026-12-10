@@ -5,6 +5,7 @@ function biocadClearStudyResults(app)
         axesList = findall(tabs{t}, 'Type', 'axes');
         for k = 1:numel(axesList)
             ax = axesList(k);
+            delete(findall(ax, 'Tag', 'BiocadFrequencyLabel'));
             cla(ax);
             legend(ax, 'off');
             colorbar(ax, 'off');

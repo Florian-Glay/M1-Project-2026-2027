@@ -87,6 +87,7 @@ end
 
 % We add the frequencies from the SPI file to the COMSOL study.
 freq_str = sprintf('%g ', tlm.sol.fre(:,2)); 
+model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
 

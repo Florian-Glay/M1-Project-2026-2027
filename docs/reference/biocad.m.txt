@@ -430,6 +430,7 @@ classdef biocad < matlab.apps.AppBase
 
             % Save Mesh Density
             savedParameters.meshDensity = app.MeshdensitySlider.Value;
+            savedParameters.meshTag = getappdata(app.GEOMESTab,'BiocadMeshTag');
 
             % Save Biocell geometry
             savedParameters.cells = app.cells;
@@ -532,6 +533,11 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.filename = savedParameters.model.filename;
             app.loadedModel.model = mphload(savedParameters.model.path); % saving COMSOL objects is not supported, reloading from file is necessary
             biocadMaterialUI('refresh', app);
+            biocadGeometryUI('refresh', app);
+            if isfield(savedParameters,'meshTag') && ~isempty(savedParameters.meshTag)
+                biocadGeometryUI('select',app,savedParameters.meshTag);
+            end
+            biocadGeometryUI('density',app,savedParameters.meshDensity);
             checkModelCells(app); % update add imaris cells button enablement
 
             % Load Physics parameters
@@ -863,6 +869,7 @@ classdef biocad < matlab.apps.AppBase
             % Initialize properties
             initCells(app);
             biocadMaterialUI('init', app);
+            biocadGeometryUI('init', app);
             % Initialize Study interface
             biocadStudyUI('init', app);
             % Initialize environment diagnostics
@@ -1079,6 +1086,7 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.filename = filename;
             app.loadedModel.path = strcat(path, filename);
             biocadMaterialUI('refresh', app);
+            biocadGeometryUI('refresh', app);
 
             % Get settings parameters from mph model
             app.settings.dimensions = app.loadedModel.model.geom('geom1').getSDim;
@@ -1120,6 +1128,7 @@ classdef biocad < matlab.apps.AppBase
             app.loadedModel.path = "";
             app.loadedModel.filename = "";
             biocadMaterialUI('refresh', app);
+            biocadGeometryUI('refresh', app);
 
             cla(app.UIAxes_MicroSystem);
             dispFileInfo(app, "system");
@@ -1168,6 +1177,7 @@ classdef biocad < matlab.apps.AppBase
             drawnow
             app.loadedModel.model = buildImarisCells(app, app.SaveCopyCheckBox.Value);
             biocadMaterialUI('refresh', app);
+            biocadGeometryUI('refresh', app);
 
             % Refresh model preview and file info
             dispFileInfo(app, "system");

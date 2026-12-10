@@ -65,6 +65,14 @@ end
 
 if (tlm.conf.dim==2)
     [tlm]=Read2D(tlm,fil);
+    methods={'SPICE','FEM','ANA'}; fields={'spi','fem','ana'};
+    for k=1:numel(methods)
+        if isfield(tlm.sol,fields{k}) && ~isempty(tlm.sol.(fields{k}))
+            data=tlm.sol.(fields{k});
+            Z=10.^(data(:,2)/20).*exp(1i*pi/180*data(:,3));
+            biocadPlotImpedance(app,methods{k},data(:,1),Z,tlm.var.frequence);
+        end
+    end
 else
     tlm=Read3D(tlm,fil,app,model);
 end
