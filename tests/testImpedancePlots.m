@@ -20,10 +20,12 @@ for k=1:numel(methods)
     line=findobj(ax,'Type','line','DisplayName',method);
     assert(isequal(line.XData,real(Z)') && isequal(line.YData,-imag(Z)'));
     mid=findobj(ax,'Tag','BiocadFrequency_int');
-    assert(mid.XData==real(Z(2)) && contains(mid.DisplayName,'requested 350 Hz'));
+    assert(mid.XData==real(Z(2)));
+    labels=findall(ax,'Tag','BiocadFrequencyLabel');
+    assert(any(contains(string(get(labels,'String')),'requested 350 Hz')));
     assert(numel(findall(ax,'Tag','BiocadFrequencyLabel'))==3);
     assert(strcmp(ax.YLabel.String,'-Im(Z) (ohm)'));
-    assert(numel(ax.Legend.String)==4);
+    assert(numel(ax.Legend.String)==1 && strcmp(ax.Legend.String{1},method));
     for role={'min','int','max'}
         assert(numel(findobj(ax,'Tag',['BiocadFrequency_' role{1}]))==1);
     end
