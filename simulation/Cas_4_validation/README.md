@@ -33,21 +33,32 @@ BIOCAD's analytical solver (ANA) now handles this case. When the model has a "Ma
 
 Every method is below the 1 % limit on every mesh. Re(Z) at 10 Hz is 763.64 Ω for SPICE, FEM and ANA. The full cost figures are in each folder's `run_stats.json`.
 
-**CM2 = CM1 check:** the normal mesh was run again with CM2 given CM1's properties (1.5 S/m, εr = 80), in `Cas_4_normal_CM2_egal_CM1`. All three methods give 666.67 Ω and match the Case 1 formula: SPICE 6e-7 %, FEM 4e-4 %, ANA 2e-13 %.
+**CM2 = CM1 check:** every mesh was run again with CM2 given CM1's properties (1.5 S/m, εr = 80), in the `Cas_4_<mesh>_CM2_egal_CM1` folders. All three methods then give 666.67 Ω and match the Case 1 formula:
+
+| Mesh | FEM DOF | FEM time | Xyce time | SPICE error | FEM error | ANA error |
+|---|---|---|---|---|---|---|
+| Coarse | 3,988 | 12 s | 2 s | 6e-7 % | 2e-4 % | 2e-13 % |
+| Normal | 13,603 | 15 s | 26 s | 6e-7 % | 4e-4 % | 2e-13 % |
+| Extra-fine | 307,249 | 729 s | 70 s | 0.0047 % | 8e-4 % | 2e-13 % |
+
+Computing times depend on what else the computer is doing. For example, the extra-fine FEM run took 379 s in one run and 729 s in the other.
 
 ## Files
 - `Cas_4_<mesh>/`: raw BIOCAD outputs (`.cir`, `.cir.FD.csv`, `.fem`, `.ana`, maps), `run_stats.json`, and `Cas_4_<mesh>_reference.csv`. The CSV holds the exact Re/Im, the SPICE/FEM/ANA Re/Im and each method's complex error e(f) = 100·|Znum − Zref| / |Zref|.
+- `comparison_<mesh>.png`: the BIOCAD Comparison tab with SPICE, FEM and ANA overlaid on Bode |Z| and phase, plus the complex error against frequency and the OK / not OK table. Settings: ANA as the reference, complex error and a 1 % threshold.
 - `bode_nyquist_<mesh>.png`: Bode modulus and phase, Nyquist, and error against frequency, with all methods overlaid on the exact curve.
 - `reim_<mesh>.png`: Re(Z) and −Im(Z) against frequency.
 - `summary.txt`: the max errors, one line per run.
+- `<mesh>` is `coarse`, `normal` or `extra_fin`. The `_CM2_egal_CM1` version is the CM2 = CM1 check.
 
 ## How to reproduce
-- **In the app:** import `models/milieu_heterogene_3_tranches_<mesh>.mph`, then check the Materials tab: Culture medium 1.5 S/m and 80, Matrix 1.1 S/m and 75. Set the mesh slider, use the Case 1 study settings (10 Hz to 1e10 Hz, 9 points per decade, Finite Elements + Analytical) and click Run.
+- **In the app:** import `models/milieu_heterogene_3_tranches_<mesh>.mph`, then check the Materials tab: Culture medium 1.5 S/m and 80, Matrix 1.1 S/m and 75. Set the mesh slider, use the Case 1 study settings (10 Hz to 1e10 Hz, 9 points per decade, Finite Elements + Analytical) and click Run. Then open the Comparison tab and click "Last simulation" (or "Browse..." for a saved folder such as `Cas_4_validation/Cas_4_normal`).
 - **Without clicking (MATLAB + COMSOL LiveLink + Xyce):**
   ```matlab
   addpath('tests/validation')
   build_case4_models(pwd)            % only if the .mph files must be rebuilt
   run_case4                          % coarse, normal, extra-fine
-  run_case4({'normal'}, [1.5 80])    % CM2 = CM1 check
-  addpath('src','utils'); case4_report
+  run_case4([], [1.5 80])            % CM2 = CM1 check, all meshes
+  addpath('src','utils'); case4_report   % CSVs, Re/Im, Bode and Nyquist plots
+  case4_screenshots                      % Comparison tab screenshots
   ```
