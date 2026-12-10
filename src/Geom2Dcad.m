@@ -29,7 +29,7 @@ model = ModelUtil.create('Model');
 
 model.modelPath('C:\Users\Vincent Senez\Documents\Enseignement\YNCREA\TP_COMSOL'); % definit la directory ou sont sauvés les fichier .mph ou .m
 
-model.comments(['sans titre\n\n']); % revoir à quoi cela sert
+model.comments('sans titre\n\n'); % revoir à quoi cela sert
 
 
 % Set the parameters
@@ -247,6 +247,7 @@ if tlm.conf.Cell==1
  %       E1=rotate(E1,tlm.var.Orientation.Cellule(1),[0,tlm.var.DecentrageZCellule(1)]);
     elseif tlm.conf.Shape==2                % arbitrary shaped cell
         [A]= xlsread(tlm.conf.XLS.Name,tlm.conf.XLS.Sheet);
+        point = zeros(2, 61);
         for i=1:1:61
             point(1,i)=(A(i,1)-A(1,1)-((A(61,1)-A(1,1))/2))*tlm.var.EpaisseurChambre/2;
             point(2,i)=A(i,2)*tlm.var.EpaisseurChambre/2+tlm.var.DecentrageZCellule(1);
@@ -268,6 +269,7 @@ if tlm.conf.Cell==1
 %                    display(r);
             end
         end
+        point = zeros(2, 36);
         for i=1:1:36
             r=tlm.var.sha0+tlm.var.sha1*cos(10*i*pi/180)+cos(10*i*pi/180)*cos(10*i*pi/180);
             point(1,i)=r/rmax*cos(10*i*pi/180)*tlm.var.RayonXCellule(1);
@@ -326,6 +328,7 @@ elseif (tlm.conf.Cell==2)
 % a rajouter        E1=rotate(E1,tlm.var.Orientation.Cellule(1),[0,tlm.var.DecentrageZCellule(1)]);
     elseif tlm.conf.Shape==2                % arbitrary shaped cell
         [A]= xlsread(tlm.conf.XLS.Name,tlm.conf.XLS.Sheet);
+        point = zeros(2, 61);
         for i=1:1:61
             point(1,i)=(A(i,1)-A(1,1)-((A(61,1)-A(1,1))/2))*tlm.var.EpaisseurChambre/2;
             point(2,i)=A(i,2)*tlm.var.EpaisseurChambre/2+tlm.var.DecentrageZCellule(1);
@@ -347,6 +350,7 @@ elseif (tlm.conf.Cell==2)
 %                    display(r);
             end
         end
+        point = zeros(2, 36);
         for i=1:1:36
             r=tlm.var.sha0+tlm.var.sha1*cos(10*i*pi/180)+cos(10*i*pi/180)*cos(10*i*pi/180);
             point(1,i)=r/rmax*cos(10*i*pi/180)*tlm.var.RayonXCellule(1);
@@ -402,6 +406,7 @@ elseif (tlm.conf.Cell==2)
 % a rajouter        E4=rotate(E4,tlm.var.Orientation.Cellule(2),[0,tlm.var.DecentrageZCellule(2)]);
     elseif tlm.conf.Shape==2                % arbitrary shaped cell
         [A]= xlsread(tlm.conf.XLS.Name,tlm.conf.XLS.Sheet);
+        point = zeros(2, 61);
         for i=1:1:61
             point(1,i)=(A(i,1)-A(1,1)-((A(61,1)-A(1,1))/2))*tlm.var.EpaisseurChambre/2;
             point(2,i)=A(i,2)*tlm.var.EpaisseurChambre/2+tlm.var.DecentrageZCellule(2);
@@ -423,6 +428,7 @@ elseif (tlm.conf.Cell==2)
 %                    display(r);
             end
         end
+        point = zeros(2, 36);
         for i=1:1:36
             r=tlm.var.sha0+tlm.var.sha1*cos(10*i*pi/180)+cos(10*i*pi/180)*cos(10*i*pi/180);
             point(1,i)=r/rmax*cos(10*i*pi/180)*tlm.var.RayonXCellule(2);
@@ -1755,7 +1761,7 @@ model.material.create('mat1', 'Common', 'comp1');
 model.material('mat1').propertyGroup('def').set('electricconductivity', tlm.var.sig.MilOrga);
 model.material('mat1').propertyGroup('def').set('relpermittivity', tlm.var.eps.MilOrga/tlm.var.eps0);
 model.material('mat1').label('MilOrga');
-model.material('mat1').selection.set([2]);
+model.material('mat1').selection.set(2);
 
 model.material.create('mat2', 'Common', 'comp1');
 model.material('mat2').propertyGroup('def').set('electricconductivity', tlm.var.sig.electrode);
@@ -1773,7 +1779,7 @@ if tlm.conf.Milo==2
     model.material('mat3').propertyGroup('def').set('electricconductivity', {'num2str(tlm.var.sig.MilOrgb)'});
     model.material('mat3').propertyGroup('def').set('relpermittivity', {'num2str(tlm.var.eps.MilOrgb/tlm.var.eps0)'});
     model.material('mat3').label('MilOrgb');
-    model.material('mat3').selection.set([6]);
+    model.material('mat3').selection.set(6);
 end
 
 if tlm.conf.Cell==1
@@ -1799,19 +1805,19 @@ elseif tlm.conf.Cell==2
     model.material('mat7').propertyGroup('def').set('electricconductivity', {'num2str(tlm.var.sig.Nucleus(2))'});
     model.material('mat7').propertyGroup('def').set('relpermittivity', {'num2str(tlm.var.eps.Nucleus(2)/tlm.var.eps0)'});
     model.material('mat7').label('Nucleus2');
-    model.material('mat7').selection.set([10]);
+    model.material('mat7').selection.set(10);
 
     model.material.create('mat8', 'Common', 'comp1');
     model.material('mat8').propertyGroup('def').set('electricconductivity', {'num2str(tlm.var.sig.Mitocho(2))'});
     model.material('mat8').propertyGroup('def').set('relpermittivity', {'num2str(tlm.var.eps.Mitocho(2)/tlm.var.eps0)'});
     model.material('mat8').label('Mitocho2');
-    model.material('mat8').selection.set([11]);
+    model.material('mat8').selection.set(11);
 
     model.material.create('mat9', 'Common', 'comp1');
     model.material('mat9').propertyGroup('def').set('electricconductivity', {'num2str(tlm.var.sig.Cytoplasme(2))'});
     model.material('mat9').propertyGroup('def').set('relpermittivity', {'num2str(tlm.var.eps.Cytoplasme(2)/tlm.var.eps0)'});
     model.material('mat9').label('Cytoplasme2');
-    model.material('mat9').selection.set([12]);
+    model.material('mat9').selection.set(12);
 end
 
 model.view('view1').axis.set('ymin', 'OrigineY-1');
