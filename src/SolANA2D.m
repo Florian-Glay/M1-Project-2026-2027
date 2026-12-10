@@ -72,11 +72,11 @@ for a=log10(tlm.var.frequence.min):1:log10(tlm.var.frequence.max)
             Z=R;
         elseif tlm.var.sig.MilOrga==0
             C=(tlm.var.eps.MilOrga*1*tlm.var.EpaisseurChambre)/h;
-            Z=1/(i*2*pi*f*C);
+            Z=1/(1i*2*pi*f*C);
         else
             if tlm.conf.Milo==1
                 if tlm.conf.points==1
-                    k=1/i/sinh(pi*(w-i*h)/2/h);
+                    k=1/1i/sinh(pi*(w-1i*h)/2/h);
                     k=real(k);
                     if abs(tlm.var.LargeurChambre-tlm.var.LargeurElectrode)<1e-10   % case where the edge effects can be ignored 
                         R=h/(tlm.var.sig.MilOrga*1*w);                              
@@ -101,7 +101,7 @@ for a=log10(tlm.var.frequence.min):1:log10(tlm.var.frequence.max)
                 end
 
 % serial                Z=R+(1/(i*2*pi*f*C));
-                Z= R/(1+(i*R*C*pi*2*f));
+                Z= R/(1+(1i*R*C*pi*2*f));
             elseif tlm.conf.Milo==2
                 R1=h/2/(tlm.var.sig.MilOrga*1*tlm.var.EpaisseurChambre);
                 R2=h/2/(tlm.var.sig.MilOrgb*1*tlm.var.EpaisseurChambre);
@@ -110,7 +110,7 @@ for a=log10(tlm.var.frequence.min):1:log10(tlm.var.frequence.max)
                 C2=(tlm.var.eps.MilOrgb*1*tlm.var.EpaisseurChambre)/h/2;
                 C=4*C1*C2/(C1+C2);
 % serial            Z=R+(1/(i*2*pi*f*C));
-                Z= R/(1+(i*R*C*pi*2*f));
+                Z= R/(1+(1i*R*C*pi*2*f));
             end
         end
         tlm.sol.val(cpt,4)=f;

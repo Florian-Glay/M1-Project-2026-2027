@@ -53,7 +53,6 @@ function [tlm,model]=EcriNetList2D(tlm,model)
 
 global fem_mesh_p;
 global fem_mesh_t;
-global fem_mesh_e;
     
 tlm.conf.Resistor=0;
 tlm.conf.Capacitor=0;

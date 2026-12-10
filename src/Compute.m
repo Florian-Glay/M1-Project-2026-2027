@@ -32,7 +32,7 @@ set(0,'DefaultFigureWindowStyle', 'normal') % 'docked'
 
 % Print on the Command Window of Matlab
 Message=sprintf('\n ******* Start the Simulation');
-disp(Message);
+fprintf('%s\n', Message);
 
 % Initialization
 clear global fem_mesh_p;
@@ -45,7 +45,7 @@ global fem_mesh_t;
 global fem_mesh_e;
 global fem_mesh_f; % les faces du maillage (pour les conditions aux limites)
 
-[meshstats, meshdata] = mphmeshstats(tlm.model, tlm.conf.mesh_label);
+[~, meshdata] = mphmeshstats(tlm.model, tlm.conf.mesh_label);
 
 % Open log file
 
@@ -67,8 +67,8 @@ if tlm.conf.log==1
 
     % Date and Time
 
-    a=clock;
-    fprintf(fil,'\n Date: %u - %u - %u, Time: %u:%u:%u',fix(a(3)),fix(a(2)),fix(a(1)),fix(a(4)),fix(a(5)),fix(a(6)));
+    a=datetime('now');
+    fprintf(fil,'\n Date: %u - %u - %u, Time: %u:%u:%u',day(a),month(a),year(a),hour(a),minute(a),fix(second(a)));
     fprintf(fil,'\n ');
 
     fprintf(fil,'\n Files are saved in directory: ');
@@ -87,12 +87,12 @@ if tlm.conf.log==1
 end
 
 Message=sprintf('\n Files are saved in directory: ''%s''', strcat(tlm.conf.store, "\", tlm.conf.Name));
-disp(Message);
+fprintf('%s\n', Message);
 
 % Drawing of the geometry
 
 Message=sprintf('\n Draw the Geometry with COMSOL MULTIPHYSICS routines');
-disp(Message);
+fprintf('%s\n', Message);
 
 if tlm.conf.log==1
     fprintf(fil,'\n Draw the Geometry with COMSOL MULTIPHYSICS routines');
@@ -119,14 +119,14 @@ tlm.var.study_mesh_elements = numelem;
 
 %Message=sprintf('\n\t * Mesh Statitics: %u �l�ments, %u nodes',size(fem.mesh.t,2),size(fem.mesh.p,2));
 Message=sprintf('\n\t * Mesh Statitics: %u �l�ments, %u nodes',numelem,numvertex);
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log==1
 %    fprintf(fil,'\n\t * Mesh Statitics: %u �l�ments, %u nodes',size(fem.mesh.t,2),size(fem.mesh.p,2));
     fprintf(fil,'\n\t * Mesh Statitics: %u �l�ments, %u nodes',numelem,numvertex);
     fprintf(fil,'\n ');
 end
 Message=sprintf('\n Generate the Netlist for SPICE simulation (file %s.cir)',tlm.conf.Name);
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log==1
     fprintf(fil,'\n Generate Netlist for SPICE simulation (file %s.cir)',tlm.conf.Name);
     fprintf(fil,'\n ');
@@ -202,7 +202,7 @@ stageMessage=sprintf('TLM setup: materials %.3fs; connectivity %.3fs; assembly %
     st.materials,st.connectivity,st.assembly,st.netlist);
 disp(stageMessage);
 if tlm.conf.log==1, fprintf(fil,'\n%s\n',stageMessage); end
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log==1
     fprintf(fil,'\n\t * Circuit Statistics: %u resistances and %u capacitances',tlm.conf.Resistor,tlm.conf.Capacitor);
     fprintf(fil,'\n ');
@@ -211,7 +211,7 @@ end
 % Solve the Problem by Transport Lattice Method using SPICE
 
 Message=sprintf('\n Solve the problem by Transport Lattice Method');
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log==1
     fprintf(fil,'\n Solve the problem by Transport Lattice Method using SPICE');
     fprintf(fil,'\n ');
@@ -340,7 +340,7 @@ if tlm.conf.dim == 3
 end
 
 Message = sprintf('\n\t * Xyce output (%s.cir.FD.csv): impedance and nodal potentials', tlm.conf.Name);
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log == 1
     fprintf(fil, '\n%s\n', Message);
 end
@@ -350,7 +350,7 @@ end
 if (tlm.conf.calcul==1 || tlm.conf.calcul==2)
     
     Message=sprintf('\n Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines');
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines'); 
         fprintf(fil,'\n ');
@@ -367,14 +367,14 @@ if (tlm.conf.calcul==1 || tlm.conf.calcul==2)
     tlm.var.time_for_fem=toc(femTimer);
     
     Message=sprintf('\n\t * Generate ascii file (%s.fem): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n\t * Generate ascii file (%s.fem): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
         fprintf(fil,'\n ');
     end
         
     Message=sprintf('\n\t * Generate ascii file (%s_XX.fem_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n\t * Generate ascii file (%s_XX.fem_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
         fprintf(fil,'\n ');
@@ -387,7 +387,7 @@ end
 if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
     
     Message=sprintf('\n Solve the problem by Analytical Method');
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Solve the problem by Analytical Method'); 
         fprintf(fil,'\n ');
@@ -396,7 +396,7 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
     anaTimer = tic;
     
     if (tlm.conf.dim==2)
-       [tlm,fem]=SolANA2D(tlm,fem);
+       [tlm,model]=SolANA2D(tlm,model);
     else
        [tlm,model]=SolANA3D(tlm,model);
     end
@@ -404,14 +404,14 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
     tlm.var.time_for_ana=toc(anaTimer);
     
     Message=sprintf('\n\t * Generate ascii file (%s.ana): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n\t * Generate ascii file (%s.ana): ''Electrical Impedance versus Frequency''', tlm.conf.Name);
         fprintf(fil,'\n ');
     end
     
     Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
         fprintf(fil,'\n ');
@@ -420,14 +420,14 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
 elseif ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell>=2)
     
     Message=sprintf('\n Solve the problem by Analytical Method');
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Solve the problem by Analytical Method'); 
         fprintf(fil,'\n ');
     end
 
     Message=sprintf('\n\t * There is no analytical solution to this problem');
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n\t * There is no analytical solution to this problem'); 
         fprintf(fil,'\n ');
@@ -438,7 +438,7 @@ end
 if tlm.conf.calcul==2
     Message=sprintf('\n Time for Geometry is: %u; Time for TLM is: %u; Time for FEM is: %u; Time for ANA is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm,tlm.var.time_for_fem,tlm.var.time_for_ana);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Time for Geometry is: %u; Time for TLM is: %u; Time for FEM is: %u; Time for ANA is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm,tlm.var.time_for_fem,tlm.var.time_for_ana);
@@ -447,7 +447,7 @@ if tlm.conf.calcul==2
 elseif tlm.conf.calcul==1
     Message=sprintf('\n Time for Geometry is: %u; Time for TLM is: %u; Time for FEM is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm,tlm.var.time_for_fem);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Time for Geometry is: %u; Time for TLM is: %u; Time for FEM is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm,tlm.var.time_for_fem);
@@ -456,7 +456,7 @@ elseif tlm.conf.calcul==1
 elseif tlm.conf.calcul==3
     Message=sprintf('\n Time for Geometry is: %u; Time for TLM is: %u; Time for ANA is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm,tlm.var.time_for_ana);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Time for Geometry is: %u; Time for TLM is: %u; Time for ANA is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm,tlm.var.time_for_ana);
@@ -465,7 +465,7 @@ elseif tlm.conf.calcul==3
 else
     Message=sprintf('\n Time for Geometry is: %u; Time for TLM is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm);
-    disp(Message);
+    fprintf('%s\n', Message);
     if tlm.conf.log==1
         fprintf(fil,'\n Time for Geometry is: %u; Time for TLM is: %u', tlm.var.time_for_geometry,...
                     tlm.var.time_for_tlm);
@@ -502,13 +502,13 @@ if isfield(stats, 'fem_dof'), femDof = stats.fem_dof; end
 if isfield(stats, 'fem_seconds_total'), femSeconds = stats.fem_seconds_total; end
 Message = sprintf('\n Cost: FEM %g DOF, %.2f s | SPICE %u R + %u C, Xyce %.2f s', ...
     femDof, femSeconds, stats.spice_resistors, stats.spice_capacitors, stats.spice_seconds_xyce);
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log==1
     fprintf(fil, '%s\n', Message);
 end
 
 Message=sprintf('\n ******* End the Simulation');
-disp(Message);
+fprintf('%s\n', Message);
 if tlm.conf.log==1
     fprintf(fil,'\n ******* End the Simulation');
     fprintf(fil,'\n ');

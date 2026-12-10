@@ -26,11 +26,9 @@ tlm.sol.ana = [];
 tlm.sol.fem = [];
 
 global fem_mesh_p;
-global fem_mesh_t;
 global fem_mesh_e;
 
-Message=sprintf('\n\t * Mesh Statitics: %u Elements, %u nodes',size(fem_mesh_e,2),size(fem_mesh_p,2));
-disp(Message);
+fprintf('\n\t * Mesh Statitics: %u Elements, %u nodes\n',size(fem_mesh_e,2),size(fem_mesh_p,2));
 
 if tlm.conf.log==1
     fprintf(fil,'\n\t * Mesh Statitics: %u Elements, %u nodes',size(fem_mesh_e,2),size(fem_mesh_p,2));
@@ -64,8 +62,7 @@ elseif tlm.conf.Cell==2 && tlm.conf.Nucleus==1 && tlm.conf.Mitocho==1
     tlm.dom.list = [1,2,3,4,5,6,7,8,9,10,11];
 end
 
-Message=sprintf('\n Generate Bode and Nyquist Plots for Electrical Impedance');
-disp(Message);
+fprintf('\n Generate Bode and Nyquist Plots for Electrical Impedance\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n Generate Bode and Nyquist Plots for Electrical Impedance');
@@ -78,8 +75,7 @@ end
 
 % Read the SPICE results in the xx.spi file
 
-Message=sprintf('\n\t * SPICE Simulations');
-disp(Message);
+fprintf('\n\t * SPICE Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * SPICE Simulations');
@@ -105,14 +101,14 @@ if fid>=0       % The file exists
             while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                    tlm.sol.fre(i+1,:)=str2num(tlineread);
+                    tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                    tlm.sol.mesu.dcb(i+1,:)=str2num(tlineread);
+                    tlm.sol.mesu.dcb(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                    tlm.sol.mesu.pha(i+1,:)=str2num(tlineread);
-                    tlineread = fgetl(fid);
+                    tlm.sol.mesu.pha(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
+                    fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
                     i=i+1;
             end
@@ -126,8 +122,8 @@ if fid>=0       % The file exists
         tlm.sol.spi(ii,1)=tlm.sol.fre(ii,2);
         tlm.sol.spi(ii,2)=tlm.sol.mesu.dcb(ii,1);
         tlm.sol.spi(ii,3)=tlm.sol.mesu.pha(ii,1)*180/3.1416;
-        tlm.sol.spi(ii,4)=real(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(j*tlm.sol.mesu.pha(ii,1)));
-        tlm.sol.spi(ii,5)=imag(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(j*tlm.sol.mesu.pha(ii,1)));
+        tlm.sol.spi(ii,4)=real(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(1i*tlm.sol.mesu.pha(ii,1)));
+        tlm.sol.spi(ii,5)=imag(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(1i*tlm.sol.mesu.pha(ii,1)));
         tlm.sol.spi(ii,6)=real(10^(tlm.sol.mesu.dcb(ii,1)/20));
     end
 
@@ -137,58 +133,11 @@ if fid>=0       % The file exists
         tlm.sol.spi(:,3)=tlm.sol.spi(:,3)+180;
     end
     
-% Plot the Bode diagramm for the SPICE Calculation
+    biocadPlotImpedance(app,'SPICE',tlm.sol.spi(:,1), ...
+        complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);
 
-    semilogx(app.UIAxesMagnitude_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,2)); % bode (magnitude) plot in interface axes
+    fprintf('\n\t\t . The SPI File has been exploited\n');
 
-    semilogx(app.UIAxesPhase_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,3)); % bode (phase) plot in interface axes
-
-% Plot the Nyquist diagramm for the SPICE Calculation
-
-    plot(app.UIAxes_Nyquist_SPICE, tlm.sol.spi(:,4),-tlm.sol.spi(:,5),'-or'); % nyquist plot in interface axes
-
-    A={'\leftarrow 1 Hz';'\leftarrow 10 Hz';'\leftarrow 100 Hz';'\leftarrow 1 KHz';'\leftarrow 10 KHz';'\leftarrow 100 KHz';'\leftarrow 1 MHz';'\leftarrow 10 MHz';'\leftarrow 100 MHz';'\leftarrow 1 GHz';'\leftarrow 10 GHz';'\leftarrow 100 GHz'};
-    
-    str=string(A);
-
-    cpt=0;
-
-    for a=1:1:(tlm.var.frequence.step*imul+1)
-
-        f=tlm.sol.spi(a,1);
-            
-        if abs(100*(f-1e0)/1e0)<=1 
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(1));
-        elseif abs(100*(f-1e1)/1e1)<=1 
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(2));
-        elseif abs(100*(f-1e2)/1e2)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(3));
-        elseif abs(100*(f-1e3)/1e3)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(4));
-        elseif abs(100*(f-1e4)/1e4)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(5));
-        elseif abs(100*(f-1e5)/1e5)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(6));
-        elseif abs(100*(f-1e6)/1e6)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(7));
-        elseif abs(100*(f-1e7)/1e7)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(8));
-        elseif abs(100*(f-1e8)/1e8)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(9));
-        elseif abs(100*(f-1e9)/1e9)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(10));
-        elseif abs(100*(f-1e10)/1e10)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(11));
-        elseif abs(100*(f-1e11)/1e11)<=1
-           text(app.UIAxes_Nyquist_SPICE,tlm.sol.spi(a,4),-tlm.sol.spi(a,5),str(12));
-        end
-
-        cpt=cpt+1;
-    end
-
-    Message=sprintf('\n\t\t . The SPI File has been exploited');
-    disp(Message);
-    SPI=0;
 
 else
     if exist(xyceCsvName, 'file')==2
@@ -201,41 +150,32 @@ else
             tlm.sol.spi(:,2)=xyceData(1:nPts,3);
             tlm.sol.spi(:,3)=xyceData(1:nPts,4);
             for ii=1:1:nPts
-                tlm.sol.spi(ii,4)=real(10^(tlm.sol.spi(ii,2)/20)*exp(j*tlm.sol.spi(ii,3)*pi/180));
-                tlm.sol.spi(ii,5)=imag(10^(tlm.sol.spi(ii,2)/20)*exp(j*tlm.sol.spi(ii,3)*pi/180));
+                tlm.sol.spi(ii,4)=real(10^(tlm.sol.spi(ii,2)/20)*exp(1i*tlm.sol.spi(ii,3)*pi/180));
+                tlm.sol.spi(ii,5)=imag(10^(tlm.sol.spi(ii,2)/20)*exp(1i*tlm.sol.spi(ii,3)*pi/180));
                 tlm.sol.spi(ii,6)=real(10^(tlm.sol.spi(ii,2)/20));
             end
 
-            if (tlm.sol.spi(1,3)>90)
-                tlm.sol.spi(:,3)=tlm.sol.spi(:,3)-180;
-            elseif (tlm.sol.spi(1,3)<-90)
-                tlm.sol.spi(:,3)=tlm.sol.spi(:,3)+180;
-            end
+            % Xyce exports the impedance phase directly; do not shift by 180 degrees.
 
-            semilogx(app.UIAxesMagnitude_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,2));
-            semilogx(app.UIAxesPhase_Bode_SPICE, tlm.sol.spi(:,1),tlm.sol.spi(:,3));
-            plot(app.UIAxes_Nyquist_SPICE, tlm.sol.spi(:,4),-tlm.sol.spi(:,5),'-or');
+            biocadPlotImpedance(app,'SPICE',tlm.sol.spi(:,1), ...
+                complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);
 
-            Message=sprintf('\n\t\t . The Xyce CSV file (%s) has been exploited',xyceCsvName);
-            disp(Message);
-            SPI=0;
+            fprintf('\n\t\t . The Xyce CSV file (%s) has been exploited\n',xyceCsvName);
+
         else
-            Message=sprintf('\n\t\t . The Xyce CSV file (%s) is empty or malformed',xyceCsvName);
-            disp(Message);
-            SPI=1;
+            fprintf('\n\t\t . The Xyce CSV file (%s) is empty or malformed\n',xyceCsvName);
+
         end
     else
-        Message=sprintf('\n\t\t . The SPI File does not exist in the current result directory');
-        disp(Message);
-        SPI=1;
+        fprintf('\n\t\t . The SPI File does not exist in the current result directory\n');
+
     end
     
 end
 
 % Read the FEM results in the xx.fem file
 
-Message=sprintf('\n\t * FEM Simulations');
-disp(Message);
+fprintf('\n\t * FEM Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * FEM Simulations');
@@ -264,7 +204,7 @@ if fid>=0       % The file exists
                 tlineread = fgetl(fid);
                % disp(tlineread);
                % disp(i);
-                tlm.sol.fem(i+1,:)=str2num(tlineread);
+                tlm.sol.fem(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                 i=i+1;
             end
             break
@@ -278,76 +218,28 @@ if fid>=0       % The file exists
     imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
 
     for ii=1:1:(imul*tlm.var.frequence.step+1)
-        tlm.sol.val(ii,7)=real(10^(tlm.sol.fem(ii,2)/20)*exp(j*tlm.sol.fem(ii,3)*pi/180));
-        tlm.sol.val(ii,8)=imag(10^(tlm.sol.fem(ii,2)/20)*exp(j*tlm.sol.fem(ii,3)*pi/180));
+        tlm.sol.val(ii,7)=real(10^(tlm.sol.fem(ii,2)/20)*exp(1i*tlm.sol.fem(ii,3)*pi/180));
+        tlm.sol.val(ii,8)=imag(10^(tlm.sol.fem(ii,2)/20)*exp(1i*tlm.sol.fem(ii,3)*pi/180));
     end
 
 % Plot the Bode diagramm for the FEM Calculation
 
-    semilogx(app.UIAxesMagnitude_Bode_FEM, tlm.sol.fem(:,1),tlm.sol.fem(:,2)); % bode (magnitude) plot in interface axes
+    biocadPlotImpedance(app,'FEM',tlm.sol.fem(:,1), ...
+        complex(tlm.sol.val(:,7),tlm.sol.val(:,8)),tlm.var.frequence);
 
-    semilogx(app.UIAxesPhase_Bode_FEM, tlm.sol.fem(:,1),tlm.sol.fem(:,3)); % bode (phase) plot in interface axes
-    
-% Plot the Nyquist diagramm for the FEM Calculation
-
-    plot(app.UIAxes_Nyquist_FEM, tlm.sol.fem(:,4),-tlm.sol.fem(:,5),'-or'); % nyquist plot in interface axes
-
-    cpt=0;
-
-    A={'\leftarrow 1 Hz';'\leftarrow 10 Hz';'\leftarrow 100 Hz';'\leftarrow 1 KHz';'\leftarrow 10 KHz';'\leftarrow 100 KHz';'\leftarrow 1 MHz';'\leftarrow 10 MHz';'\leftarrow 100 MHz';'\leftarrow 1 GHz';'\leftarrow 10 GHz';'\leftarrow 100 GHz'};
-    
-    str=string(A);
-
-    for a=1:1:(log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min))*tlm.var.frequence.step+1
-
-        f=tlm.sol.fem(a,1);
-
-        if abs(100*(f-1e0)/1e0)<=1 
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(1));
-        elseif abs(100*(f-1e1)/1e1)<=1 
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(2));
-        elseif abs(100*(f-1e2)/1e2)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(3));
-        elseif abs(100*(f-1e3)/1e3)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(4));
-        elseif abs(100*(f-1e4)/1e4)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(5));
-        elseif abs(100*(f-1e5)/1e5)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(6));
-        elseif abs(100*(f-1e6)/1e6)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(7));
-        elseif abs(100*(f-1e7)/1e7)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(8));
-        elseif abs(100*(f-1e8)/1e8)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(9));
-        elseif abs(100*(f-1e9)/1e9)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(10));
-        elseif abs(100*(f-1e10)/1e10)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(11));
-        elseif abs(100*(f-1e11)/1e11)<=1
-           text(app.UIAxes_Nyquist_FEM,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(12));
-        end
-
-        cpt=cpt+1;
-  
-    end
-    
-    Message=sprintf('\n\t\t . The FEM File has been exploited');
-    disp(Message);
+    fprintf('\n\t\t . The FEM File has been exploited\n');
     FEM=0;
     
 else
     
-    Message=sprintf('\n\t\t . The FEM File does not exist in the current result directory');
-    disp(Message);
+    fprintf('\n\t\t . The FEM File does not exist in the current result directory\n');
     FEM=1;
     
 end
 
 % Read the ANA results in the xx.ana file
     
-Message=sprintf('\n\t * Analytical Simulations');
-disp(Message);
+fprintf('\n\t * Analytical Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * Analytical Simulations');
@@ -371,7 +263,7 @@ if fid>=0       % The file exists
             while i<(imul*tlm.var.frequence.step+1)
                 tlineread = fgetl(fid);
 %               disp(tlineread);
-                tlm.sol.ana(i+1,:)=str2num(tlineread);
+                tlm.sol.ana(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                 i=i+1;
             end
             break
@@ -384,72 +276,19 @@ if fid>=0       % The file exists
     
     imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
     for ii=1:1:(imul*tlm.var.frequence.step+1)
-        tlm.sol.val(ii,7)=real(10^(tlm.sol.ana(ii,2)/20)*exp(j*tlm.sol.ana(ii,3)*pi/180));
-        tlm.sol.val(ii,8)=imag(10^(tlm.sol.ana(ii,2)/20)*exp(j*tlm.sol.ana(ii,3)*pi/180));
+        tlm.sol.val(ii,7)=real(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
+        tlm.sol.val(ii,8)=imag(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
     end
 
-    % Plot the Bode Plot for the Analytical Calculation
+    biocadPlotImpedance(app,'ANA',tlm.sol.ana(:,1), ...
+        complex(tlm.sol.val(:,7),tlm.sol.val(:,8)),tlm.var.frequence);
 
-    semilogx(app.UIAxesMagnitude_Bode_ANA, tlm.sol.ana(:,1),tlm.sol.ana(:,2)); % bode (magnitude) plot in interface axes
-
-    semilogx(app.UIAxesPhase_Bode_ANA, tlm.sol.ana(:,1),tlm.sol.ana(:,3)); % bode (phase) plot in interface axes
-
-    % Plot the Nyquist diagramm for the Analytical Calculation
-
-    plot(app.UIAxes_Nyquist_ANA, tlm.sol.val(:,7),-tlm.sol.val(:,8),'-or'); % nyquist plot in interface axes
-    
-    cpt=0;
-
-    A={'\leftarrow 1 Hz';'\leftarrow 10 Hz';'\leftarrow 100 Hz';'\leftarrow 1 KHz';'\leftarrow 10 KHz';'\leftarrow 100 KHz';'\leftarrow 1 MHz';'\leftarrow 10 MHz';'\leftarrow 100 MHz';'\leftarrow 1 GHz';'\leftarrow 10 GHz';'\leftarrow 100 GHz'};
-    
-    str=string(A);
-
-    for a=1:1:(log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min))*tlm.var.frequence.step+1
-
-        f=tlm.sol.ana(a,1);
-
-        if abs(100*(f-1e0)/1e0)<=1 
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(1));
-        elseif abs(100*(f-1e1)/1e1)<=1 
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(2));
-        elseif abs(100*(f-1e2)/1e2)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(3));
-        elseif abs(100*(f-1e3)/1e3)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(4));
-        elseif abs(100*(f-1e4)/1e4)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(5));
-        elseif abs(100*(f-1e5)/1e5)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(6));
-        elseif abs(100*(f-1e6)/1e6)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(7));
-        elseif abs(100*(f-1e7)/1e7)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(8));
-        elseif abs(100*(f-1e8)/1e8)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(9));
-        elseif abs(100*(f-1e9)/1e9)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(10));
-        elseif abs(100*(f-1e10)/1e10)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(11));
-        elseif abs(100*(f-1e11)/1e11)<=1
-           text(app.UIAxes_Nyquist_ANA,tlm.sol.val(a,7),-tlm.sol.val(a,8),str(12));
-        end
-
-        cpt=cpt+1;
-        
-    end
-
-    title('Nyquist Plot from Analytical Calculations');
-    ylabel('Im(|Z|)   (Ohms)');
-    xlabel('Re(|Z|)   (Ohms)');
-    
-    Message=sprintf('\n\t\t . The ANA data has been exploited');
-    disp(Message);
+    fprintf('\n\t\t . The ANA data has been exploited\n');
     ANA=0;
     
 else
     
-    Message=sprintf('\n\t\t . The ANA File does not exist in the current result directory');
-    disp(Message);
+    fprintf('\n\t\t . The ANA File does not exist in the current result directory\n');
     ANA=1;
     
 end
@@ -607,8 +446,7 @@ end
 % Analysis of the 2D Maps in the 3D solution
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-Message=sprintf('\n Generate 2D Map for Electrical Potential');
-disp(Message);
+fprintf('\n Generate 2D Map for Electrical Potential\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n Generate 2D Map for Electrical Potential');
@@ -621,8 +459,7 @@ tlm.conf.Name0=tlm.conf.Name;
     
 % Read the SPICE Data (coordinates) in the xx.cor file and (voltage) in the xx.spi_cou file
 
-Message=sprintf('\n\t * SPICE Simulations');
-disp(Message);
+fprintf('\n\t * SPICE Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * SPICE Simulations');
@@ -632,15 +469,14 @@ end
 % Read the coordinates of the Nodes in the xx.cor file
 
 name1=sprintf('%s.cor',tlm.conf.Name);       % Name of the file (generated in EcritNetlist2D) containing the coordinates of all nodes of the fem mesh
-[fid, msg] =fopen(name1, 'r');                     % Open the File
+fid =fopen(name1, 'r');                     % Open the File
 
 if fid>=0       % The file exists
 
     fclose(fid);
     [tlm.var.Node1, tlm.var.X1, tlm.var.Y1, tlm.var.Z1] = textread(name1,'%u %f %f %f');
 else
-    Message=sprintf('\n\t\t . The COR File does not exist in the current result directory');
-    disp(Message);
+    fprintf('\n\t\t . The COR File does not exist in the current result directory\n');
     if tlm.conf.log==1
         fprintf(fil,'\n\t\t . The COR File does not exist in the current result directory');
         fprintf(fil,'\n '); 
@@ -668,6 +504,7 @@ for ii=1:1:3
         i=0;
         jk=1;
         cpt=0;
+        ind = zeros(1, 3 * size(fem_mesh_p, 2));
         
         tlineread = 0;
 
@@ -697,7 +534,7 @@ for ii=1:1:3
                             tlineread = fgetl(fid);
 %                            disp(tlineread);
                             if ind(i+1)==0
-                                tlm.sol.mesu.ri = [tlm.sol.mesu.ri;str2num(tlineread)];
+                                tlm.sol.mesu.ri = [tlm.sol.mesu.ri;sscanf(strrep(tlineread, ',', ' '), '%f').'];
                                 jk=jk+1;
                             end
                             i=i+1;
@@ -719,8 +556,7 @@ for ii=1:1:3
             tlm.var.VoltSpice=[tlm.var.VoltSpice;tlm.sol.mesu.ri(k,1)];
         end
         %fin modif Balthazar 16/01
-        Message=sprintf('\n\t\t . The SPI_COU file (%s) has been exploited',name2);
-        disp(Message);
+        fprintf('\n\t\t . The SPI_COU file (%s) has been exploited\n',name2);
             
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The SPI_COU file (%s) has been exploited',name2);
@@ -740,15 +576,14 @@ for ii=1:1:3
 
         if ~isempty(xyceData) && size(xyceData,2)>=lastVrCol
             [~,idxFreq]=min(abs(xyceData(:,2)-f));
+            f=xyceData(idxFreq,2);
             tlm.var.Volt1=xyceData(idxFreq,firstVrCol:lastVrCol);
             tlm.var.VoltSpice=tlm.var.Volt1(:);
 
-            Message=sprintf('\n\t\t . The Xyce CSV map data (%s) has been exploited at F=%g Hz',xyceCsvName,xyceData(idxFreq,2));
-            disp(Message);
+            fprintf('\n\t\t . The Xyce CSV map data (%s) has been exploited at F=%g Hz\n',xyceCsvName,xyceData(idxFreq,2));
             SPI_COU=0;
         else
-            Message=sprintf('\n\t\t . The SPI_COU File (%s) does not exist in the current result directory',name2);
-            disp(Message);
+            fprintf('\n\t\t . The SPI_COU File (%s) does not exist in the current result directory\n',name2);
             if tlm.conf.log==1
                 fprintf(fil,'\n\t\t . The SPI_COU File (%s) does not exist in the current result directory',name2);
                 fprintf(fil,'\n '); 
@@ -763,8 +598,7 @@ for ii=1:1:3
     if SPI_COU==0
         
         if size(tlm.var.X1,1)~=size(tlm.var.Volt1,2)
-            Message=sprintf('\n\t\t . Error: The %s.cor and %s.spi_cou files do not correspond',tlm.conf.Name,tlm.conf.Name);
-            disp(Message);
+            fprintf('\n\t\t . Error: The %s.cor and %s.spi_cou files do not correspond\n',tlm.conf.Name,tlm.conf.Name);
             return
         end
 
@@ -779,8 +613,7 @@ for ii=1:1:3
     
         % Interpolate the potential on the regular (X1,Y1,Z1) grid
         if size(tlm.var.X1,1)~=size(tlm.var.Volt1,2)
-            Message=sprintf('\n\t\t . Error: The %s.cor and %s.spi_cou files doe not correspond',tlm.conf.Name,tlm.conf.Name);
-            disp(Message);
+            fprintf('\n\t\t . Error: The %s.cor and %s.spi_cou files doe not correspond\n',tlm.conf.Name,tlm.conf.Name);
             return
         else
             Res1=griddata(tlm.var.X1,tlm.var.Y1,tlm.var.Z1,real(tlm.var.Volt1(:)),X1,Y1,Z1,'linear');
@@ -808,11 +641,12 @@ for ii=1:1:3
         el=50;
         view(ax, [az,el]);
  
-        axis(ax, 'tight'); 
+        axis(ax, 'tight');
+        cb=colorbar(ax); cb.Label.String='Potential (V)';
         title(ax, strcat('2D Map of the Electric Potential (Volt) obtained by SPICE at F=', num2str(f,'%0.2g'), ' Hertz and for z=', num2str(zlin1), ' meter'));
-        zlabel('Potential Difference   (V)');
-        ylabel('Y coordinate   (meter)');
-        xlabel('X coordinate   (meter)');
+        zlabel(ax,'Potential Difference   (V)');
+        ylabel(ax,'Y coordinate   (meter)');
+        xlabel(ax,'X coordinate   (meter)');
         
         % Save the Figure
 
@@ -829,8 +663,7 @@ end
 
 % Read the FEM Data (coordinates and voltage) in the xx.fem_cou file
 
-Message=sprintf('\n\t * FEM Simulations');
-disp(Message);
+fprintf('\n\t * FEM Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * FEM Simulations');
@@ -856,8 +689,7 @@ for ii=1:1:3
     
         fclose(fid);
         
-        Message=sprintf('\n\t\t . The FEM file (%s) has been exploited',name3);
-        disp(Message);
+        fprintf('\n\t\t . The FEM file (%s) has been exploited\n',name3);
         
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The FEM file (%s) has been exploited',name3);
@@ -868,8 +700,7 @@ for ii=1:1:3
     
     else
     
-        Message=sprintf('\n\t\t . The FEM File (%s) does not exist in the current result directory',name3);
-        disp(Message);
+        fprintf('\n\t\t . The FEM File (%s) does not exist in the current result directory\n',name3);
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The FEM File (%s) does not exist in the current result directory',name3);
             fprintf(fil,'\n '); 
@@ -930,7 +761,8 @@ for ii=1:1:3
         el=50;
         view(ax, [az,el]);
  
-        axis(ax, 'tight'); 
+        axis(ax, 'tight');
+        cb=colorbar(ax); cb.Label.String='Potential (V)';
         title(ax, strcat('2D Map of the Electric Potential (Volt) obtained by FEM at F=', num2str(f,'%0.2g'), ' Hertz and for z=', num2str(zlin2), ' meter'));
         zlabel(ax,'Potential Difference   (V)');
         ylabel(ax,'Y coordinate   (meter)');
@@ -1015,7 +847,8 @@ for ii=1:1:3
         el=50;
         view(ax, [az,el]);
  
-        axis(ax, 'tight'); 
+        axis(ax, 'tight');
+        cb=colorbar(ax); cb.Label.String='Potential (V)';
         
         title(ax, strcat('2D Map of the Electric Potential (Volt) obtained by Analytical at F=', num2str(f,'%0.2g'), ' Hertz and for z=', num2str(zlin1), ' microns'));
         
@@ -1047,7 +880,7 @@ for ii=1:1:3
  
         axis tight; 
         title(['2D Map of the Electric Potential (Volt) obtained by Analytical at F=',num2str(f,'%0.2g'),' Hertz and for z=',num2str(zlin2),' m']);
-        zlabel('Potential Difference   (V)');
+        zlabel(ax,'Potential Difference   (V)');
         %ylabel('Y coordinate   (microns)');
         %xlabel('X coordinate   (microns)');
 %fin de modification Enzo
@@ -1076,12 +909,10 @@ for ii=1:1:3
 
         tlm.var.Moy1 = tlm.var.Moy1/size(tlm.var.Volt1,2);
 
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Spice & Fem] is: %u (Volt)', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Spice & Fem] is: %u (Volt)\n', ...
                         f,tlm.var.Moy1);
-        disp(Message);
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Spice & Fem] is: %u (%%)\n', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Spice & Fem] is: %u (%%)\n\n', ...
                         f,100*tlm.var.Moy1/tlm.var.v0/2);
-        disp(Message);
 
         xlin3=linspace(tlm.var.OrigineX-tlm.var.LargeurElectrode/2,tlm.var.OrigineX+tlm.var.LargeurElectrode/2,100);
         ylin3=linspace(tlm.var.OrigineY-tlm.var.EcartementElectrode/2-tlm.var.LargeurElectrode,tlm.var.OrigineY+tlm.var.EcartementElectrode/2+tlm.var.LargeurElectrode,100);
@@ -1089,7 +920,7 @@ for ii=1:1:3
         
         % Define a regular grid
 
-        [X3,Y3,Z3]= meshgrid(xlin3,ylin3,zlin3); % to be used with griddata
+        [X3,Y3,~]= meshgrid(xlin3,ylin3,zlin3); % to be used with griddata
     
         % Interpolate tlm.var.Err1 (Error between Spice & FEM) on the regular (X3,Y3,Z3) grid
         
@@ -1125,7 +956,7 @@ for ii=1:1:3
  
         axis tight; 
         title(['2D Map of the Electric Potential Difference(Volt) between Spice and FEM at F=',num2str(f,'%0.2g'),' Hertz and for z=',num2str(zlin2),' m']);
-        zlabel('Potential Difference   (V)');
+        zlabel(ax,'Potential Difference   (V)');
         ylabel('Y coordinate   (microns)');
         xlabel('X coordinate   (microns)');
         

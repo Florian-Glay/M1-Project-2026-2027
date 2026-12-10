@@ -26,7 +26,7 @@ import com.comsol.model.util.*
 
 model = ModelUtil.create('Model');
 
-model.comments(['sans titre\n\n']); % revoir � quoi cela sert
+model.comments('sans titre\n\n'); % revoir � quoi cela sert
 
 % definit la directory ou sont sauv�s les fichiers
 model.modelPath(tlm.conf.store);    
@@ -637,7 +637,7 @@ if tlm.conf.Init==1 % Check Calibration on a simple structure
     model.component('comp1').material('mat1').propertyGroup('def').set('electricconductivity', tlm.var.sig.MilOrga);
     model.component('comp1').material('mat1').propertyGroup('def').set('relpermittivity', tlm.var.eps.MilOrga/tlm.var.eps0);
     model.component('comp1').material('mat1').label('MilOrga');
-    model.component('comp1').material('mat1').selection.set([2]);
+    model.component('comp1').material('mat1').selection.set(2);
 
     model.component('comp1').material.create('mat2', 'Common', 'comp1');
     model.component('comp1').material('mat2').propertyGroup('def').set('electricconductivity', tlm.var.sig.electrode);
@@ -862,6 +862,7 @@ if tlm.conf.Cell==1 % One Cell
         mkdir(tlm.conf.Name);
         cd(tlm.conf.Name);
         [A]= xlsread(tlm.conf.XLS.Name,tlm.conf.XLS.Sheet);
+        point = zeros(2, 61);
         for i=1:1:61
             point(1,i)=(A(i,1)-A(1,1)-((A(61,1)-A(1,1))/2))*tlm.var.EpaisseurChambre/2;
             point(2,i)=A(i,2)*tlm.var.EpaisseurChambre/2+tlm.var.DecentrageZCellule(1);
@@ -890,6 +891,7 @@ if tlm.conf.Cell==1 % One Cell
 %                    display(r);
             end
         end
+        point = zeros(2, 36);
         for i=1:1:36
             r=tlm.var.sha0+tlm.var.sha1*cos(10*i*pi/180)+cos(10*i*pi/180)*cos(10*i*pi/180);
             point(1,i)=r/rmax*cos(10*i*pi/180)*tlm.var.RayonXCellule(1);
@@ -947,6 +949,7 @@ elseif (tlm.conf.Cell==2) % Two Cells
         mkdir(tlm.conf.Name);
         cd(tlm.conf.Name);
         [A]= xlsread(tlm.conf.XLS.Name,tlm.conf.XLS.Sheet);
+        point = zeros(2, 61);
         for i=1:1:61
             point(1,i)=(A(i,1)-A(1,1)-((A(61,1)-A(1,1))/2))*tlm.var.EpaisseurChambre/2;
             point(2,i)=A(i,2)*tlm.var.EpaisseurChambre/2+tlm.var.DecentrageZCellule(1);
@@ -975,6 +978,7 @@ elseif (tlm.conf.Cell==2) % Two Cells
 %                    display(r);
             end
         end
+        point = zeros(2, 36);
         for i=1:1:36
             r=tlm.var.sha0+tlm.var.sha1*cos(10*i*pi/180)+cos(10*i*pi/180)*cos(10*i*pi/180);
             point(1,i)=r/rmax*cos(10*i*pi/180)*tlm.var.RayonXCellule(1);
@@ -1030,6 +1034,7 @@ elseif (tlm.conf.Cell==2) % Two Cells
         mkdir(tlm.conf.Name);
         cd(tlm.conf.Name);
         [A]= xlsread(tlm.conf.XLS.Name,tlm.conf.XLS.Sheet);
+        point = zeros(2, 61);
         for i=1:1:61
             point(1,i)=(A(i,1)-A(1,1)-((A(61,1)-A(1,1))/2))*tlm.var.EpaisseurChambre/2;
             point(2,i)=A(i,2)*tlm.var.EpaisseurChambre/2+tlm.var.DecentrageZCellule(2);
@@ -1058,6 +1063,7 @@ elseif (tlm.conf.Cell==2) % Two Cells
 %                    display(r);
             end
         end
+        point = zeros(2, 36);
         for i=1:1:36
             r=tlm.var.sha0+tlm.var.sha1*cos(10*i*pi/180)+cos(10*i*pi/180)*cos(10*i*pi/180);
             point(1,i)=r/rmax*cos(10*i*pi/180)*tlm.var.RayonXCellule(2);
@@ -1273,6 +1279,10 @@ elseif tlm.conf.points==2
         tlm.var.OrigineY,tlm.var.OrigineZ+tlm.var.EpaisseurChambre/2]);
 %        PT1=point3(tlm.var.OrigineX,tlm.var.OrigineY-tlm.var.EcartementElectrode/2-tlm.var.LargeurElectrode/2, ...
 %        tlm.var.OrigineZ+tlm.var.EpaisseurElectrode/2);
+        PT1A = cell(1, 7); PT1B = cell(1, 7);
+        PT1C = cell(1, 7); PT1D = cell(1, 7);
+        PT1E = cell(1, 7); PT1F = cell(1, 7);
+        PT1G = cell(1, 7);
         for i=-3:1:3
             PT1A{i+4}=point3(tlm.var.OrigineX+i*tlm.var.LongueurElectrode/8, ...
             tlm.var.OrigineY-tlm.var.EcartementElectrode/2-tlm.var.LargeurElectrode/2,tlm.var.OrigineZ+tlm.var.EpaisseurElectrode/8);
@@ -1297,6 +1307,10 @@ elseif tlm.conf.points==4
     if abs(tlm.var.EpaisseurChambre-tlm.var.EpaisseurElectrode)<1e-10
         PT1=point3(tlm.var.OrigineX,tlm.var.OrigineY-tlm.var.EcartementElectrode/2-tlm.var.LargeurElectrode/2, ...
         tlm.var.OrigineZ+tlm.var.EpaisseurElectrode/2);
+        PT1A = cell(1, 7); PT1B = cell(1, 7);
+        PT1C = cell(1, 7); PT1D = cell(1, 7);
+        PT1E = cell(1, 7); PT1F = cell(1, 7);
+        PT1G = cell(1, 7);
         for i=-3:1:3
             PT1A{i+4}=point3(tlm.var.OrigineX+i*tlm.var.LongueurElectrode/8, ...
             tlm.var.OrigineY-tlm.var.EcartementElectrode/2-tlm.var.LargeurElectrode/2,tlm.var.OrigineZ+tlm.var.EpaisseurElectrode/8);
@@ -1354,6 +1368,10 @@ elseif tlm.conf.points==2
     if abs(tlm.var.EpaisseurChambre-tlm.var.EpaisseurElectrode)<1e-10
         PT4=point3(tlm.var.OrigineX,tlm.var.OrigineY+tlm.var.EcartementElectrode/2+tlm.var.LargeurElectrode/2, ...
         tlm.var.OrigineZ+tlm.var.EpaisseurElectrode/2);
+        PT4A = cell(1, 7); PT4B = cell(1, 7);
+        PT4C = cell(1, 7); PT4D = cell(1, 7);
+        PT4E = cell(1, 7); PT4F = cell(1, 7);
+        PT4G = cell(1, 7);
         for i=-3:1:3
             PT4A{i+4}=point3(tlm.var.OrigineX+i*tlm.var.LongueurElectrode/8, ...
             tlm.var.OrigineY+tlm.var.EcartementElectrode/2+tlm.var.LargeurElectrode/2,tlm.var.OrigineZ+tlm.var.EpaisseurChambre/8);
@@ -1378,6 +1396,10 @@ elseif tlm.conf.points==4
     if abs(tlm.var.EpaisseurChambre-tlm.var.EpaisseurElectrode)<1e-10
         PT4=point3(tlm.var.OrigineX,tlm.var.OrigineY+tlm.var.EcartementElectrode/2+tlm.var.LargeurElectrode/2, ...
         tlm.var.OrigineZ+tlm.var.EpaisseurElectrode/2);
+        PT4A = cell(1, 7); PT4B = cell(1, 7);
+        PT4C = cell(1, 7); PT4D = cell(1, 7);
+        PT4E = cell(1, 7); PT4F = cell(1, 7);
+        PT4G = cell(1, 7);
         for i=-3:1:3
             PT4A{i+4}=point3(tlm.var.OrigineX+i*tlm.var.LongueurElectrode/8, ...
             tlm.var.OrigineY+tlm.var.EcartementElectrode/2+tlm.var.LargeurElectrode/2,tlm.var.OrigineZ+tlm.var.EpaisseurChambre/8);
@@ -2249,7 +2271,7 @@ if (tlm.conf.figure==1)
     end
 end
 
-[gd,no,rng,ud,nbs]=geominfo(fem.geom,'out',{'gd' 'no' 'rng' 'ud' 'nbs'},'od',0:3);
+[~,~,~,~,~]=geominfo(fem.geom,'out',{'gd' 'no' 'rng' 'ud' 'nbs'},'od',0:3);
 
 % Initialize mesh
 if tlm.conf.mesh==1
