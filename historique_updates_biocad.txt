@@ -140,4 +140,47 @@ apportées à l'application BIOCAD.
     (gestion des chaînes `string` vs `char` faisant échouer l'opérateur `&&`).
   * Validation des conventions de nommage COMSOL pour les modèles analytiques
     (bloc `Bioreactor` et ordre des électrodes `Electrode_1` / `Electrode_2`).
-================================================================================
+
+--------------------------------------------------------------------------------
+7. QUALITÉ DU CODE, REFONTE DE L'ONGLET GÉOMÉTRIE & HARMONISATION GRAPHIQUE
+--------------------------------------------------------------------------------
+- Résolution massive des diagnostics MATLAB (267/320 problèmes résolus, soit 83 %) :
+  * Correction de l'initialisation de la variable `fem` lors de l'appel au
+    modèle analytique 2D.
+  * Liaison des dimensions des doubles couches calculées dans le modèle
+    analytique 3D (ANA) à la formule d'impédance multicouche.
+  * Nettoyage dans `biocad.mlapp`, `src/` et `utils/` : préallocation des
+    listes de composants, renommage de variables locales en conflit avec les
+    propriétés `app`, sécurisation de l'exportation des axes et remplacement
+    des arguments inutilisés par `~`.
+- Refonte complète de l'onglet « Geometry & Mesh » (`utils/biocadGeometryUI.m`,
+  `utils/biocadMeshSettings.m` et `src/SolFEM3D.m`) :
+  * Ajout de l'aperçu 3D en temps réel du modèle `.mph` chargé.
+  * Intégration du bouton « Build » permettant de générer et visualiser le
+    maillage côte à côte avec la géométrie avant de lancer une simulation.
+  * Remplacement du curseur de densité par un menu déroulant reprenant les
+    9 niveaux standards de COMSOL (d'« Extremely fine » à « Extremely coarse »)
+    avec lecture décimale et application effective sur le modèle (validé sur
+    maillage réel : passage de 18 631 à 189 814 éléments).
+  * Masquage du champ « Mesh number » par défaut et remplacement par un
+    sélecteur automatique affiché uniquement si le modèle `.mph` contient
+    plusieurs séquences de maillage.
+- Harmonisation des graphiques d'impédance et cartes de potentiel
+  (`utils/biocadPlotImpedance.m`) :
+  * Unification du tracé des diagrammes de Nyquist et de Bode pour SPICE, FEM
+    et ANA, ajoutant les marqueurs de fréquences (`fmin`, `fint`, `fmax`),
+    les unités et les légendes sur les courbes SPICE.
+  * Correction de la lecture des colonnes de résultats FEM pour le diagramme
+    de Nyquist et ajout des unités et échelles de couleur sur les cartes de
+    potentiel.
+- Améliorations ergonomiques des onglets « Comparison » et « Résultats » :
+  * Réorganisation des seuils dans `utils/buildComparisonTab.m` (libellés
+    placés au-dessus des champs pour `Divergence threshold` et `Phase error
+    threshold`), suppression d'un champ en double et décalage des contrôles
+    d'exportation.
+  * Masquage du panneau redondant « Save All Figures / FILE » dans les
+    onglets SPICE, FEM et ANA pour agrandir la zone d'affichage des résultats.
+- Validation automatisée :
+  * Ajout de scripts de tests (`tests/testGeometryUI.m`,
+    `tests/testGeometryApplication.m` et `tests/testImpedancePlots.m`)
+    validant le maillage COMSOL et les annotations graphiques.
