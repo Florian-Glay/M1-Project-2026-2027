@@ -17,13 +17,24 @@
 
 function [tlm,model]=SolANA3D(tlm,model)
 
+hasDoubleLayer = isfield(tlm.ind.dom, 'DoubleLayer') && ~isempty(tlm.ind.dom.DoubleLayer);
 tlm.sol.val = [];
 tlm.sol.fre=[];
 
 %Turn off duplicate data point warning.
 warning off MATLAB:griddata:DuplicateDataPoints
 
-global fem_mesh_p;
+global fem_mesh_p fem_mesh_e fem_mesh_t;
+if hasDoubleLayer
+    if tlm.conf.points ~= 2 || tlm.conf.Cell ~= 0
+        error('BIOCAD:AnalyticalGeometry', 'Layered ANA requires a two-electrode, cell-free model.');
+    end
+    [layerLengths, layerArea, layerDomains] = planarMeshLayers( ...
+        double(fem_mesh_p), double(fem_mesh_e)+1, double(fem_mesh_t));
+    if ~isequal(sort(layerDomains([1 end])), sort([tlm.ind.dom.elec1(:); tlm.ind.dom.elec2(:)])')
+        error('BIOCAD:AnalyticalGeometry', 'The electrodes must be the two outer layers.');
+    end
+end
 
 tlm.conf.Name0=tlm.conf.Name;
 
@@ -45,13 +56,13 @@ if fid>=0       % The file exists
             while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                       tlm.sol.fre(i+1,:)=str2num(tlineread);
+                       tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
 
-                       tlineread = fgetl(fid);
+                       fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
-                    tlineread = fgetl(fid);
+                    fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
-                    tlineread = fgetl(fid);
+                    fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
                     i=i+1;
             end
@@ -67,18 +78,15 @@ else
         if ~isempty(xyceData) && size(xyceData,2)>=2
             tlm.sol.fre(:,1)=xyceData(:,1);
             tlm.sol.fre(:,2)=xyceData(:,2);
-            Message=sprintf('\n\t\t . The Xyce CSV file has been exploited to extract frequencies');
-            disp(Message);
-            SPI=0;
+            fprintf('\n\t\t . The Xyce CSV file has been exploited to extract frequencies\n');
+
         else
-            Message=sprintf('\n\t\t . The Xyce CSV file exists but is malformed');
-            disp(Message);
-            SPI=1;
+            fprintf('\n\t\t . The Xyce CSV file exists but is malformed\n');
+
         end
     else
-        Message=sprintf('\n\t\t . The SPI File does not exist in the current result directory');
-        disp(Message);
-        SPI=1;
+        fprintf('\n\t\t . The SPI File does not exist in the current result directory\n');
+
     end
 
 end
@@ -115,7 +123,10 @@ for a=1:1:nFreq
  %       f=b*10^a;
         f=tlm.sol.fre(cpt,2);
         area=tlm.var.LargeurChambre*tlm.var.EpaisseurChambre;
-        if tlm.conf.Milo==1
+        if hasDoubleLayer
+            Z=seriesSlabImpedance(f,layerLengths,layerArea, ...
+                tlm.dom.sig(layerDomains),tlm.dom.eps(layerDomains));
+        elseif tlm.conf.Milo==1
             Z=seriesSlabImpedance(f,long,area,tlm.var.sig.MilOrga,tlm.var.eps.MilOrga);
         elseif tlm.conf.Milo==2
             % Valid only for two equal-length slabs in series.
@@ -231,6 +242,12 @@ end
 
 fclose(fid);
     
+% The legacy spatial formula does not describe electrode double layers.
+if hasDoubleLayer
+    tlm.conf.Name=tlm.conf.Name0;
+    return
+end
+
 % Calculate 2D maps of the electrical potential
 
 % 1st Case
@@ -313,13 +330,6 @@ for ij=1:1:3
             teta=0;
         end
         
-        rbis=r*sin(teta);
-        
-        if rbis>0
-            phi=acos((tlm.var.X(ii,1)-tlm.var.DecentrageYCellule(1))/rbis);
-        else
-            phi=0;
-        end
         
 %        zcoorxy=complex(tlm.var.X(ii,1)-tlm.var.DecentrageYCellule(1),tlm.var.Y(ii,1)-tlm.var.DecentrageXCellule(1)); % The cell is centered on (0,0)
 
@@ -567,3 +577,4 @@ for ij=1:1:3
 end
 
 tlm.conf.Name=tlm.conf.Name0;
+

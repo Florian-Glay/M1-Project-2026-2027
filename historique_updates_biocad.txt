@@ -1,0 +1,143 @@
+================================================================================
+HISTORIQUE COMPLET DES MISES À JOUR ET ÉVOLUTIONS - APPLICATION BIOCAD
+Projet : M1-Project-2026-2027 (Simulation Bio-Impédance : SPICE / FEM / ANA)
+================================================================================
+
+Ce document retrace de manière chronologique et détaillée l'ensemble des
+modifications architecturales, algorithmiques, numériques et ergonomiques
+apportées à l'application BIOCAD.
+
+--------------------------------------------------------------------------------
+1. RÉORGANISATION DU PROJET ET NETTOYAGE ARCHITECTUREL
+--------------------------------------------------------------------------------
+- Suppression complète du dossier historique `src/old` tout en préservant les
+  dépendances fonctionnelles actives.
+- Migration de `Calibration.m` (appelé par `assignAndRun.m`) vers le dossier
+  actif `src/`, ainsi que conservation des fonctions 2D et des variantes
+  `IniPara` prévues pour les branches futures du projet.
+- Suppression des fichiers redondants, des sauvegardes temporaires (`.asv`) et
+  des anciens exécutables SPICE obsolètes.
+- Réduction et optimisation du chargement des chemins MATLAB dans `biocad.mlapp`
+  aux seuls répertoires indispensables.
+- Création d'un `README.md` documentant la structure professionnelle du dépôt :
+  * Fichiers indispensables à l'exécution : `biocad.mlapp`, `src/`, `utils/`,
+    `Assets/`, et les modèles COMSOL `.mph`.
+  * Dossiers annexes : `docs/` (rapports et documentation), `tests/validation/`
+    (scripts de benchmark et vérification), `simulation/validation/` (résultats
+    archivés) et `examples/studies/` (études d'exemple).
+- Nettoyage de l'historique Git (retrait d'un ancien fichier `.mph` de 187 Mo) et
+  mise à jour du `.gitignore` pour exclure les artefacts volumineux.
+
+--------------------------------------------------------------------------------
+2. CORRECTION THÉORIQUE ET NUMÉRIQUE DU SOLVEUR SPICE (PRÉCISION < 5 %)
+--------------------------------------------------------------------------------
+- Diagnostic d'un écart anormal (20 % à 40 %) entre SPICE et FEM/ANA sur les
+  géométries de référence (`Simul06-Dec-2026_12-39-16`) :
+  * Correction d'une erreur d'indexation des volumes (le volume d'une arête
+    était indexé par un numéro de nœud).
+  * Remplacement de la conversion géométrique approximative par l'assemblage
+    exact des éléments finis tétraédriques linéaires (P1), traduit en circuit
+    SPICE sans aucun facteur de recalage artificiel.
+  * Suppression d'une approximation dans l'extraction SPICE (« -66 dB ») et
+    correction de la formule analytique (ANA) à deux milieux.
+- Résultats de validation sur la géométrie simple (73 fréquences) :
+  * Écart maximal SPICE/FEM réduit de 20,09 % à 0,206 % (73/73 points sous
+    le seuil cible de 5 %).
+  * À basse fréquence, l'impédance SPICE passe de ~17 935 Ohms à ~15 000 Ohms,
+    en accord avec la théorie et la FEM.
+
+--------------------------------------------------------------------------------
+3. OPTIMISATION DES PERFORMANCES TLM
+--------------------------------------------------------------------------------
+- Optimisation de la phase de préparation TLM (setup et génération de netlist) :
+  * Suppression de la construction redondante d'une liste imbriquée d'arêtes et
+    des recalculs de volumes inutiles pour l'assemblage P1.
+  * Vectorisation de l'assemblage matriciel et regroupement de l'écriture du
+    fichier circuit (`.cir`).
+  * Gain mesuré : sur un maillage synthétique de 420 420 tétraèdres, le temps
+    de préparation passe de 315,5 s à 14,1 s. Sur le maillage extra-fin réel,
+    la préparation ne représente plus que ~4,25 s.
+
+--------------------------------------------------------------------------------
+4. GESTION DES MATÉRIAUX AVANCÉS : MATRICE EXTRACELLULAIRE & DOUBLE COUCHE
+--------------------------------------------------------------------------------
+- Matrice extracellulaire (modèles de type TiC et géométrie finale à matrice) :
+  * Découpage du panneau des matériaux dans `biocad.mlapp` et
+    `utils/biocadMaterialUI.m` en deux sous-panneaux visuellement distincts :
+    1) « Culture Medium » (panneau rose, paramètres CM1 : conductivité et
+       permittivité).
+    2) « Extracellular Matrix » (panneau bleu, paramètres CM2 : conductivité
+       et permittivité), affiché dynamiquement lorsque le modèle `.mph`
+       contient un matériau `Matrix`.
+  * Synchronisation du modèle interne App Designer et des propriétés `settings`
+    et `loadedModel`.
+  * Correction de la lecture des propriétés Java COMSOL via `getStringArray(...)`
+    et `model.component('comp1').material(tag)` au lieu de `get(...)`.
+  * Adaptation de `src/RechercheIndice3Dnew.m`, `src/CalculRC3D.m` et
+    `src/EcriNetList3Dnew.m` pour détecter les domaines réellement présents
+    (ex. milieu de culture sur domaines 2 et 4, matrice sur domaine 3,
+    électrodes sur domaines 1 et 5) sans exiger de sélection `PDMS` absente.
+- Matériau Double Couche (`Double_layer`) :
+  * Association automatique des domaines de double couche (ex. domaines 2 et 4)
+    et lecture des paramètres COMSOL `sigma_dl` et `epsr_dl`.
+  * Transmission des propriétés électriques de la double couche vers SPICE et
+    synchronisation avec COMSOL pour FEM.
+  * Implémentation d'un modèle analytique (`ANA`) dédié aux géométries planes
+    en couches en série (électrodes + doubles couches + milieu) générant le
+    fichier `.ana` pour alimenter les courbes Bode et Nyquist.
+  * Diagnostic en cours sur l'écart basse fréquence (10 Hz) entre Xyce (~19,29 MOhms)
+    et FEM (318,24 kOhms) sur le modèle double couche (la résolution matricielle
+    indépendante du `.cir` sous MATLAB donne 318,31 kOhms, confirmant la
+    validité de la netlist exportée).
+
+--------------------------------------------------------------------------------
+5. NOUVEL ONGLET DE COMPARAISON (SPICE / FEM / ANA) ET ANALYSE DE PHASE
+--------------------------------------------------------------------------------
+- Intégration de l'onglet « Comparison » au démarrage de BIOCAD via
+  `utils/buildComparisonTab.m`, `utils/CompareResults.m` et
+  `utils/biocadStudyUI.m`.
+- Fonctionnalités de comparaison :
+  * Chargement automatique de la dernière simulation de la session ou sélection
+    manuelle d'un dossier via « Browse ».
+  * Superposition des courbes SPICE (`*.cir.FD.csv`), FEM (`*.fem`) et ANA
+    (`*.ana`) avec appariement strict des fréquences.
+  * Choix de la méthode de référence et calcul des écarts relatifs sur le
+    module de l'impédance `|Z| error vs Reference (%)`.
+  * Ajout d'un second panneau graphique dédié à l'erreur absolue de phase en
+    degrés (`Phase error`), incluant un seuil réglable (5° par défaut), une
+    ligne pointillée de seuil et des zones de tolérance colorées (verte sous le
+    seuil, rouge au-dessus).
+  * Exportation complète des tableaux et graphiques aux formats CSV, XLSX, MAT,
+    TXT, PNG et PDF.
+
+--------------------------------------------------------------------------------
+6. ERGONOMIE, NAVIGATION ET CORRECTION DES BUGS D'INTERFACE
+--------------------------------------------------------------------------------
+- Accélération de l'import des modèles `.mph` :
+  * Déplacement des vérifications d'environnement (COMSOL, Xyce, WSL/MPI) après
+    la sélection du fichier, supprimant les ~5 secondes d'attente avant
+    l'ouverture de l'explorateur de fichiers.
+- Navigation intelligente dans les dossiers :
+  * Ouverture directe du dossier `model/` ou `models/` situé à la racine du
+    dossier de simulation sélectionné lors de l'import `.mph`.
+  * Ouverture directe des répertoires `statistics/` et de simulation associés,
+    avec conservation du chemin précédent en cas d'annulation.
+- Gestion de l'état de l'interface entre deux études :
+  * Remise à zéro complète des panneaux de résultats (SPICE, FEM, ANA,
+    graphiques, cartes et barres de couleur) au lancement de chaque nouvelle
+    étude pour éviter l'affichage résiduel d'une simulation précédente.
+  * Désactivation explicite des cartes spatiales de potentiel ANA non prises
+    en charge avec affichage d'un message informatif clair en anglais.
+- Simplification de la fenêtre « Study » :
+  * Suppression du bouton redondant « Refresh » et de tout son code associé (le
+    calcul des limites MPI étant déjà effectué automatiquement au démarrage et
+    avant chaque simulation).
+  * Affichage des choix de solveur SPICE sous forme de boutons cliquables
+    directs sans menu déroulant. (Pour l'instant que un seul solveur SPICE disponible,
+    à voir pour faire un changement avec le KLU)
+- Correction de bugs de lecture et d'exécution :
+  * Correction de la construction des chemins de fichiers ANA dans `src/Read3D.m`
+    (gestion des chaînes `string` vs `char` faisant échouer l'opérateur `&&`).
+  * Validation des conventions de nommage COMSOL pour les modèles analytiques
+    (bloc `Bioreactor` et ordre des électrodes `Electrode_1` / `Electrode_2`).
+================================================================================
