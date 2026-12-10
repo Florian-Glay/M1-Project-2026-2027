@@ -542,6 +542,8 @@ end
 
 function col = methodColor(m)
     switch m
+        case 'SIM1', col = [0.00 0.447 0.741];
+        case 'SIM2', col = [0.85 0.325 0.098];
         case 'SPICE', col = [0.00 0.447 0.741];
         case 'FEM',   col = [0.85 0.325 0.098];
         case 'ANA',   col = [0.466 0.674 0.188];
@@ -571,6 +573,7 @@ function drawComparison(res, ax)
     end
 
     thr = res.threshold;
+    showReference = isfield(res,'showReferenceError') && res.showReferenceError;
     allErr = [];
     for k = 1:numel(ms)
         if strcmp(ms{k}, ref), continue, end
@@ -579,6 +582,10 @@ function drawComparison(res, ax)
     allErr = allErr(isfinite(allErr) & allErr > 0);
     lo = max(min([allErr; thr]) / 3, 1e-6);
     hi = max([allErr; thr]) * 8;
+    if showReference
+        lo = 0;
+        hi = 1.2 * max([allErr; thr]);
+    end
 
     hOK = patch('Parent', ax.Err, 'XData', [f(1) f(end) f(end) f(1)], 'YData', [lo lo thr thr], ...
                 'FaceColor', [0.72 0.90 0.72], 'FaceAlpha', 0.5, 'EdgeColor', 'none');
@@ -588,11 +595,16 @@ function drawComparison(res, ax)
     hLine = []; errLabels = {};
     for k = 1:numel(ms)
         m = ms{k};
-        if strcmp(m, ref), continue, end
-        c = res.cmp.(m);
-        hLine(end+1) = plot(ax.Err, f, max(errOf(c), lo), '-', ...
+        style = '-'; label = m;
+        if strcmp(m, ref)
+            if ~showReference, continue, end
+            errorValues = zeros(size(f)); style = '--'; label = [m ' (ref, 0 %)'];
+        else
+            errorValues = max(errOf(res.cmp.(m)), lo);
+        end
+        hLine(end+1) = plot(ax.Err, f, errorValues, style, ...
                             'Color', methodColor(m), 'LineWidth', 1.5);
-        errLabels{end+1} = m;
+        errLabels{end+1} = label;
     end
     hThr = plot(ax.Err, [f(1) f(end)], [thr thr], 'k--', 'LineWidth', 1);
 
@@ -604,6 +616,9 @@ function drawComparison(res, ax)
     set(ax.Mag,   'XScale', 'log'); set(ax.Phase, 'XScale', 'log');
     set(ax.Err,   'XScale', 'log', 'YScale', 'log');
     ylim(ax.Err, [lo hi]);
+    if showReference
+        set(ax.Err,'YScale','linear'); ylim(ax.Err,[-0.05*hi hi]);
+    end
     for a = {ax.Mag, ax.Phase, ax.Err}
         xlim(a{1}, [f(1) f(end)]);
         grid(a{1}, 'on');
@@ -643,13 +658,20 @@ function drawComparison(res, ax)
         phaseLines = gobjects(0); phaseLabels = {};
         for k = 1:numel(ms)
             m = ms{k};
-            if strcmp(m, ref), continue, end
-            phaseLines(end+1) = plot(ax.PhaseErr, f, abs(res.cmp.(m).errPhaseDeg), ...
-                '-', 'Color', methodColor(m), 'LineWidth', 1.5);
-            phaseLabels{end+1} = m;
+            style = '-'; label = m;
+            if strcmp(m, ref)
+                if ~showReference, continue, end
+                phaseValues = zeros(size(f)); style = '--'; label = [m ' (ref, 0 deg)'];
+            else
+                phaseValues = abs(res.cmp.(m).errPhaseDeg);
+            end
+            phaseLines(end+1) = plot(ax.PhaseErr, f, phaseValues, ...
+                style, 'Color', methodColor(m), 'LineWidth', 1.5);
+            phaseLabels{end+1} = label;
         end
         set(ax.PhaseErr, 'XScale', 'log', 'YScale', 'linear', 'YLimMode', 'auto');
         ylim(ax.PhaseErr, [0 phaseHi]);
+        if showReference, ylim(ax.PhaseErr,[-0.05*phaseHi phaseHi]); end
         xlim(ax.PhaseErr, [f(1) f(end)]);
         grid(ax.PhaseErr, 'on');
         ylabel(ax.PhaseErr, 'Phase error (deg)', 'FontSize', 9);
