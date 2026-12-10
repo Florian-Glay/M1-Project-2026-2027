@@ -1,7 +1,9 @@
 Fonctionnement de du Repository GitHub :
 Nous avons 6 branches sur lesquels nous déposons chacun notre travail.
 Les branches Adel-branch, Flo, Nadim-branch, Sarah-Branch sont pour le travail personnel.
+Pour chaque mise à jour, une nouvelle branche est créée afin de vérifier sont fonctionnement puis nous basculons l'update dans main.test.
 La branche main.test permet de merge le code de chacun et de vérifier la compatibilité entre eux. Certaine modification sont obligatoires dans cette branche afin de vérifier que tout fonctionne.
 Enfin la branche main est le dépôt principale de l'application, c'est ici que l'on dépose la version fonctionnelle de la branche main.test une fois les vérifications faites.
+
 
 Remarque : Sur VS code, utiliser la commande : git fetch --all  pour mettre à jour toutes les branches sur votre PC

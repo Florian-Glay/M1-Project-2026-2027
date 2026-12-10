@@ -1,5 +1,8 @@
 ================================================================================
 HISTORIQUE COMPLET DES MISES À JOUR ET ÉVOLUTIONS - APPLICATION BIOCAD
+DATE DE DÉBUT : 23/11/26
+DATE DE FIN (PREMIÈRE PÉRIODE) : 08/01/27
+DERNIÈRE UPDATE : 10/12/26 - 13:51
 Projet : M1-Project-2026-2027 (Simulation Bio-Impédance : SPICE / FEM / ANA)
 ================================================================================
 
