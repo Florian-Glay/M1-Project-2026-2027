@@ -65,14 +65,31 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
         'Matrix',      'MilOrgb';
         'PDMS',        'PDMS';
         'Glass',       'Glass';
-        'Plastic Cap', 'Plastic_Cap'
+        'Plastic Cap', 'Plastic_Cap';
+        'Double_layer', 'DoubleLayer'
     };
     for k = 1:size(optional, 1)
         domains = getDomainsByLabel(model, optional{k, 1}, false);
         if ~isempty(domains)
             if ~isfield(tlm.var.sig, optional{k, 2}) || ...
                     ~isfield(tlm.var.eps, optional{k, 2})
-                error('Parametres electriques manquants pour "%s".', optional{k, 1});
+                % No BIOCAD GUI field for this region (e.g. Double_layer):
+                % use the COMSOL material so FEM and SPICE share parameters.
+                [sigMat, epsMat] = getMaterialProps(model, optional{k, 1}, tlm.var.eps0);
+                if isempty(sigMat)
+                    error('Parametres electriques manquants pour "%s".', optional{k, 1});
+                end
+                tlm.var.sigComsol.(optional{k, 2}) = sigMat;
+                if sigMat <= 0
+                    % A purely capacitive layer leaves no DC path, which makes
+                    % the SPICE operating point singular. Negligible leakage.
+                    sigMat = 1e-9;
+                    fprintf('\n\t ! sigma("%s") = 0 -> 1e-9 S/m pour SPICE (DC path)', optional{k, 1});
+                end
+                tlm.var.sig.(optional{k, 2}) = sigMat;
+                tlm.var.eps.(optional{k, 2}) = epsMat;
+                fprintf('\n\t . %s : sigma = %g S/m, epsr = %g (materiau COMSOL)', ...
+                    optional{k, 1}, sigMat, epsMat / tlm.var.eps0);
             end
             tlm.ind.dom.(optional{k, 2}) = domains;
             regions(end + 1, :) = {domains, optional{k, 2}}; %#ok<AGROW>
@@ -139,14 +156,14 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     end
     % Geometry-generated selections are not always exposed by
     % component.selection.tags(). The material carries the same domain set.
-    if ~found && any(strcmpi(targetLabel, {'Matrix','DoubleLayer'}))
+    if ~found && any(strcmpi(targetLabel, {'Matrix', 'Double_layer'}))
         materialTags = string(component.material.tags());
         for i = 1:numel(materialTags)
             material = component.material(char(materialTags(i)));
-            if strcmpi(regexprep(char(material.label()), '[ _-]', ''), targetLabel)
+            if strcmpi(strtrim(char(material.label())), targetLabel)
                 info = mphgetselection(material.selection);
                 if info.dimension ~= 3
-                    error('Material "%s" must cover 3D domains.', targetLabel);
+                    error('Le materiau "%s" doit couvrir des domaines 3D.', targetLabel);
                 end
                 domains = double(info.entities);
                 found = true;
@@ -165,4 +182,31 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     end
     fprintf('\nSelection %s : ', targetLabel);
     fprintf('%d ', domains);
+end
+
+function [sig, eps] = getMaterialProps(model, label, eps0)
+% Read conductivity and relative permittivity of a COMSOL material by label.
+    sig = []; eps = [];
+    component = model.component('comp1');
+    materialTags = string(component.material.tags());
+    for i = 1:numel(materialTags)
+        material = component.material(char(materialTags(i)));
+        if strcmpi(strtrim(char(material.label())), label)
+            pg = material.propertyGroup('def');
+            sExpr = string(pg.getStringArray('electricconductivity'));
+            eExpr = string(pg.getStringArray('relpermittivity'));
+            sig = evalComsolExpr(model, sExpr(1));
+            eps = evalComsolExpr(model, eExpr(1)) * eps0;
+            return;
+        end
+    end
+end
+
+function v = evalComsolExpr(model, expr)
+    expr = char(expr);
+    try
+        v = double(mphevaluate(model, expr));
+    catch
+        v = double(model.param.evaluate(expr));
+    end
 end

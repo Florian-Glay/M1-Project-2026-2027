@@ -114,6 +114,23 @@ end
 
 % Calculate the Electrical Impedance with the Analytical (RC) Model 
 
+% Double layer (case 2): detected from the COMSOL "Double_layer" region.
+hasDL = tlm.conf.points==2 && isfield(tlm,'ind') && isfield(tlm.ind,'dom') && ...
+    isfield(tlm.ind.dom,'DoubleLayer') && isfield(tlm.var.sig,'DoubleLayer');
+if hasDL
+    eDL = (tlm.var.EcartementElectrode - tlm.var.LongueurChambre)/2;
+    if ~(eDL > 0)
+        error('BIOCAD:AnalyticalDL','Double layer thickness not positive (%g m).', eDL);
+    end
+    sigDL = tlm.var.sig.DoubleLayer;
+    if isfield(tlm.var,'sigComsol') && isfield(tlm.var.sigComsol,'DoubleLayer')
+        sigDL = tlm.var.sigComsol.DoubleLayer;   % exact COMSOL value (may be 0)
+    end
+    epsDL = tlm.var.eps.DoubleLayer;
+    fprintf('\n\t . ANA: double layer e = %g m, sigma = %g S/m, epsr = %g', ...
+        eDL, sigDL, epsDL/tlm.var.eps0);
+end
+
 nFreq=size(tlm.sol.fre,1);
 cpt=0;
 
@@ -123,9 +140,12 @@ for a=1:1:nFreq
  %       f=b*10^a;
         f=tlm.sol.fre(cpt,2);
         area=tlm.var.LargeurChambre*tlm.var.EpaisseurChambre;
-        if hasDoubleLayer
-            Z=seriesSlabImpedance(f,layerLengths,layerArea, ...
-                tlm.dom.sig(layerDomains),tlm.dom.eps(layerDomains));
+        if tlm.conf.Milo==1 && hasDL
+            % Case 2: medium (length LongueurChambre) in series with one
+            % double layer of thickness eDL on each injection electrode.
+            Z=seriesSlabImpedance(f,[eDL,tlm.var.LongueurChambre,eDL],area, ...
+                [sigDL,tlm.var.sig.MilOrga,sigDL], ...
+                [epsDL,tlm.var.eps.MilOrga,epsDL]);
         elseif tlm.conf.Milo==1
             Z=seriesSlabImpedance(f,long,area,tlm.var.sig.MilOrga,tlm.var.eps.MilOrga);
         elseif tlm.conf.Milo==2
