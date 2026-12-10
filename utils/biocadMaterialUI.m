@@ -5,7 +5,9 @@ function biocadMaterialUI(action, app)
         case 'init'
             updatePanelVisibility(app, false);
         case 'refresh'
-            [mediumTag, matrixTag] = materialTags(app.loadedModel.model);
+            [mediumTag, matrixTag, doubleLayerTag] = materialTags(app.loadedModel.model);
+            readMaterial(app.loadedModel.model, doubleLayerTag, ...
+                app.DoubleLayer_conduct, app.DoubleLayer_permit);
             hasMatrix = ~isempty(matrixTag);
             updatePanelVisibility(app, hasMatrix);
             readMaterial(app.loadedModel.model, mediumTag, ...
@@ -15,7 +17,9 @@ function biocadMaterialUI(action, app)
                     app.CM2_conduct, app.CM2_permit);
             end
         case 'apply'
-            [mediumTag, matrixTag] = materialTags(app.loadedModel.model);
+            [mediumTag, matrixTag, doubleLayerTag] = materialTags(app.loadedModel.model);
+            writeMaterial(app.loadedModel.model, doubleLayerTag, ...
+                app.DoubleLayer_conduct.Value, app.DoubleLayer_permit.Value);
             writeMaterial(app.loadedModel.model, mediumTag, ...
                 app.CM1_conduct.Value, app.CM1_permit.Value);
             writeMaterial(app.loadedModel.model, matrixTag, ...
@@ -51,9 +55,10 @@ function updatePanelVisibility(app, hasMatrix)
     end
 end
 
-function [mediumTag, matrixTag] = materialTags(model)
+function [mediumTag, matrixTag, doubleLayerTag] = materialTags(model)
     mediumTag = '';
     matrixTag = '';
+    doubleLayerTag = '';
     if isempty(model)
         return
     end
@@ -62,7 +67,12 @@ function [mediumTag, matrixTag] = materialTags(model)
     for k = 1:numel(tags)
         tag = char(tags(k));
         label = lower(strtrim(char(model.component('comp1').material(tag).label())));
-        if strcmp(label, 'culture medium') || strcmp(label, 'milorga')
+        if strcmp(regexprep(label, '[ _-]', ''), 'doublelayer')
+            if ~isempty(doubleLayerTag)
+                error('BIOCAD:DoubleLayerMaterial', 'Multiple Double Layer materials require separate controls.');
+            end
+            doubleLayerTag = tag;
+        elseif any(strcmp(regexprep(label, '[ _-]', ''), {'culturemedium','milorga'}))
             mediumTag = tag;
         elseif strcmp(label, 'matrix') || ...
                 strcmp(label, 'extracellular matrix') || ...
@@ -77,25 +87,8 @@ function readMaterial(model, tag, conduct, permit)
         return
     end
     group = model.component('comp1').material(tag).propertyGroup('def');
-    conduct.Value = numericProperty(group.getStringArray('electricconductivity'), ...
-        conduct.Value);
-    permit.Value = numericProperty(group.getStringArray('relpermittivity'), ...
-        permit.Value);
-end
-
-function value = numericProperty(raw, fallback)
-    if iscell(raw)
-        raw = raw{1};
-    end
-    raw = string(raw);
-    if isempty(raw)
-        value = fallback;
-        return
-    end
-    value = str2double(raw(1));
-    if ~isfinite(value)
-        value = fallback;
-    end
+    conduct.Value = biocadMaterialScalar(model, group.getStringArray('electricconductivity'));
+    permit.Value = biocadMaterialScalar(model, group.getStringArray('relpermittivity'));
 end
 
 function writeMaterial(model, tag, conduct, permit)
