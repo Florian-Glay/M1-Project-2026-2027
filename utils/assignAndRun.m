@@ -78,9 +78,18 @@ function assignAndRun(app)
     
     tlm.conf.Shape = 0; % biocells shape = ellipsoidal
     
-    currentDate = string(datetime);
-    tlm.conf.Name = strcat('Simul ',strrep(currentDate, ':', '-'));
-    tlm.conf.Name = strrep(tlm.conf.Name, ' ', '_');
+    nameField = findall(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputName');
+    if isempty(nameField)
+        error('BIOCAD:OutputName', 'The output simulation name field is unavailable.');
+    end
+    outputName = strtrim(char(string(nameField(1).Value)));
+    outputName = regexprep(outputName, '[<>:"/\\|?*]', '_');
+    outputName = regexprep(outputName, '\s+', '_');
+    outputName = regexprep(outputName, '^\.+$', '');
+    if isempty(outputName)
+        error('BIOCAD:OutputName', 'Enter a valid output simulation name before running the study.');
+    end
+    tlm.conf.Name = outputName;
     
     mkdir(tlm.conf.store, tlm.conf.Name)
     cd(strcat(tlm.conf.store, "\", tlm.conf.Name))
