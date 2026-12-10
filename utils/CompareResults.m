@@ -611,7 +611,9 @@ function drawComparison(res, ax)
 
     ylabel(ax.Mag,   '|Z| (dB)');
     ylabel(ax.Phase, 'Phase (deg)');
-    ylabel(ax.Err,   sprintf('%s vs %s (%%)', measureName(res), ref));
+    % Keep vertical labels compact: the comparison tab stacks four axes and
+    % long rotated labels can otherwise overlap the neighbouring plot.
+    ylabel(ax.Err,   sprintf('Error vs %s (%%)', ref), 'FontSize', 9);
     xlabel(ax.Err,   'Frequency (Hz)');
     title(ax.Mag,    res.name, 'Interpreter', 'none');
     title(ax.Phase,  '');
@@ -650,7 +652,7 @@ function drawComparison(res, ax)
         ylim(ax.PhaseErr, [0 phaseHi]);
         xlim(ax.PhaseErr, [f(1) f(end)]);
         grid(ax.PhaseErr, 'on');
-        ylabel(ax.PhaseErr, sprintf('|Phase error| vs %s (deg)', ref));
+        ylabel(ax.PhaseErr, 'Phase error (deg)', 'FontSize', 9);
         xlabel(ax.PhaseErr, 'Frequency (Hz)');
         xlabel(ax.Err, '');
         title(ax.PhaseErr, '');

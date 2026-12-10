@@ -72,21 +72,30 @@ function addFrequencyAnnotation(ax,x,y,label,direction,tag,drawLabel)
     if ~isfinite(ySpan) || ySpan<=0, ySpan=max(abs(y),1); end
 
     if strcmp(ax.XScale,'log')
-        anchorX=x*10^(0.035*direction(1));
+        % Use a generous horizontal offset on logarithmic Bode axes so the
+        % label does not sit directly on top of the response curve.
+        anchorX=x*10^(0.08*direction(1));
     else
-        anchorX=x+0.035*xSpan*direction(1);
+        anchorX=x+0.08*xSpan*direction(1);
     end
-    anchorY=y+0.055*ySpan*direction(2);
+    anchorY=y+0.10*ySpan*direction(2);
 
     plot(ax,x,y,'k.','MarkerSize',13,'HandleVisibility','off','Tag',tag);
-    if ~drawLabel, return; end
+    if ~drawLabel
+        xlim(ax,xLimits); ylim(ax,yLimits);
+        return;
+    end
     line(ax,[x anchorX],[y anchorY],'Color','k','LineWidth',0.65, ...
         'HandleVisibility','off','Tag','BiocadFrequencyLeader');
     text(ax,anchorX,anchorY,[' ' label ' '], ...
         'Color','k','FontSize',9,'Interpreter','none', ...
+        'BackgroundColor','w','Margin',2,'EdgeColor',[0.75 0.75 0.75], ...
         'HorizontalAlignment',ternary(direction(1)>0,'left','right'), ...
         'VerticalAlignment',ternary(direction(2)>0,'bottom','top'), ...
         'HandleVisibility','off','Tag','BiocadFrequencyLabel');
+    % Keep annotations outside the data range calculation: only the plotted
+    % response should determine the axes limits.
+    xlim(ax,xLimits); ylim(ax,yLimits);
 end
 
 function result=ternary(condition,whenTrue,whenFalse)
