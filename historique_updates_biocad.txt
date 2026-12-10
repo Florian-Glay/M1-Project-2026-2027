@@ -2,7 +2,7 @@
 HISTORIQUE COMPLET DES MISES À JOUR ET ÉVOLUTIONS - APPLICATION BIOCAD
 DATE DE DÉBUT : 23/11/26
 DATE DE FIN (PREMIÈRE PÉRIODE) : 08/01/27
-DERNIÈRE UPDATE : 10/12/26 - 22:52
+DERNIÈRE UPDATE : 10/12/26 - 22:56
 Projet : M1-Project-2026-2027 (Simulation Bio-Impédance : SPICE / FEM / ANA)
 ================================================================================
 
@@ -208,3 +208,43 @@ apportées à l'application BIOCAD.
     le Cas 3 (mesure à 4 points avec sondes de potentiel) et le Cas 4 (milieu
     hétérogène à tranche centrale de matrice CM2) avant le retour sur la
     géométrie TiC cylindrique.
+
+--------------------------------------------------------------------------------
+9. REFONTE DE L'ONGLET « SIMULATION », CARTES DE POTENTIEL & COMPARAISON INTER-SIMULATIONS
+--------------------------------------------------------------------------------
+- Unification de la navigation sous l'onglet principal « Simulation »
+  (`utils/biocadSimulationUI.m`, `utils/biocadStudyUI.m` et `utils/assignAndRun.m`) :
+  * Regroupement des 4 vues d'analyse (SPICE, FEM, ANA et Comparison) en
+    sous-onglets au sein d'un espace unique.
+  * Centralisation de la sélection du dossier d'étude dans l'en-tête de
+    « Simulation » (« Last simulation » et « Browse... »), avec réinitialisation
+    complète des panneaux avant chaque nouveau chargement.
+  * Ajout d'un champ « Output simulation name » avant le lancement d'une
+    étude (« Run ») pour définir le préfixe du dossier et des fichiers générés,
+    avec chargement automatique des résultats dans l'onglet « Simulation ».
+  * Structuration de chaque sous-onglet (SPICE, FEM, ANA) avec sa barre de
+    navigation dédiée : `Bode`, `Nyquist`, `V(fmin)`, `V(fint)` et `V(fmax)`.
+- Chargement des cartes spatiales de potentiel à l'import de dossier :
+  * Prise en charge de la lecture des fichiers de coupes (`*_fem_cou`,
+    `*_ana_cou`, `*_spi_cou` ou colonnes de potentiels du CSV Xyce) lors de
+    l'import manuel d'un dossier de simulation.
+  * Appariement automatique aux fréquences `fmin`, `fint` et `fmax`, lecture
+    robuste ligne par ligne et génération sécurisée des grilles 3D.
+- Nouveau module « Compare simulations » (comparaison inter-simulations,
+  `utils/buildSimulationComparisonTab.m` et `utils/compareSimulations.m`) :
+  * Sélection indépendante de deux dossiers de simulation distincts et choix
+    d'une méthode commune (SPICE, FEM ou ANA) ainsi que de la simulation de
+    référence.
+  * Tracé simultané des deux simulations sur les graphiques d'erreur
+    (module `|Z|` et phase, avec la référence affichée à 0 % / 0° sur une
+    échelle linéaire), seuils réglables et exportation multi-format.
+- Lisibilité et corrections supplémentaires :
+  * Simplification minimaliste des marqueurs de fréquence sur Bode et Nyquist
+    (point noir uniforme, trait-guide fin et étiquette décalée sur fond blanc
+    opaque pour éviter tout chevauchement avec les courbes).
+  * Correction de la gestion des modèles sans double couche (`eDL = 0 m`)
+    dans `src/SolANA3D.m` pour basculer automatiquement sur le modèle standard
+    sans déclencher d'erreur de géométrie.
+  * Raccourcissement des titres verticaux dans `utils/CompareResults.m` et
+    repositionnement des graphiques dans « Comparison » pour supprimer tout
+    chevauchement ou rognage.
