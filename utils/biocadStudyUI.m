@@ -2,6 +2,7 @@ function varargout = biocadStudyUI(action, app, varargin)
 % Runtime controls are created in Study to preserve the original designer layout.
     switch action
         case 'init'
+            hideResultToolbars(app);
             initControls(app);
             buildComparisonTab(app);
         case 'selection'
@@ -17,6 +18,24 @@ function varargout = biocadStudyUI(action, app, varargin)
             executeStudy(app, varargin{1});
         otherwise
             error('BIOCAD:UnknownStudyAction', 'Unknown Study UI action.');
+    end
+end
+
+function hideResultToolbars(app)
+    % Reclaim the obsolete Save All Figures / FILE toolbar space.
+    methods = {'SPICE', 'FEM', 'ANA'};
+    for k = 1:numel(methods)
+        panelName = ['ToolsPanel_Plot_' methods{k}];
+        groupName = ['TabGroup_' methods{k}];
+        if (isstruct(app) && isfield(app, panelName)) || ...
+                (isobject(app) && isprop(app, panelName))
+            panel = app.(panelName);
+            group = app.(groupName);
+            panel.Visible = 'off';
+            position = group.Position;
+            position(4) = panel.Position(2) + panel.Position(4) - position(2);
+            group.Position = position;
+        end
     end
 end
 
@@ -115,12 +134,13 @@ function executeStudy(app, nativeOnly)
     report.Visible = 'off';
     app.RunButton.Enable = 'off';
     app.PreviewallButton.Enable = 'off';
+    biocadGeometryUI('busy', app, true);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     spinner.Enable = 'off';
-    guard = onCleanup(@() restoreControls(app, startDir)); %#ok<NASGU>
+    guard = onCleanup(@() restoreControls(app, startDir));
     loading = uiprogressdlg(app.UIFigure, 'Title', 'Computing', ...
         'Message', 'Running study...', 'Indeterminate', 'on');
-    dialogGuard = onCleanup(@() closeProgress(loading)); %#ok<NASGU>
+    dialogGuard = onCleanup(@() closeProgress(loading));
     drawnow;
     try
         if nativeOnly
@@ -130,24 +150,12 @@ function executeStudy(app, nativeOnly)
                 ['Output folder: ' char(app.settings.workingDir)]};
         else
             assignAndRun(app);
-            % Keep the original result previews.
-            cla(app.UIAxesGeometry_GEOMESResult);
-            try
-                mphgeom(app.loadedModel.model, 'geom1', 'facemode', 'off', ...
-                    'parent', app.UIAxesGeometry_GEOMESResult);
-            catch MEplot
-                warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
-            end
-            cla(app.UIAxesMesh_GEOMESResult);
-            try
-                mphmesh(app.loadedModel.model, app.tlm.conf.mesh_label, ...
-                    'Facealpha', 0.4, 'parent', app.UIAxesMesh_GEOMESResult);
-                axis(app.UIAxesMesh_GEOMESResult, 'equal', 'tight');
-                view(app.UIAxesMesh_GEOMESResult, 3);
-            catch MEplot
-                warning('BIOCAD:MeshPreview', '%s', MEplot.message);
-            end
             lines = buildSummary(app, toc(timerTotal));
+        end
+        try
+            biocadGeometryUI('preview', app);
+        catch MEplot
+            warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
         end
         closeProgress(loading);
         showReport(app, true, lines);
@@ -224,6 +232,7 @@ function restoreControls(app, startDir)
     if ~isvalid(app) || ~isvalid(app.UIFigure)
         return
     end
+    biocadGeometryUI('busy', app, false);
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
