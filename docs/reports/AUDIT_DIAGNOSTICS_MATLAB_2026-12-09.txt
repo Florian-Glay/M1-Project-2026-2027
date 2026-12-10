@@ -1,0 +1,135 @@
+Audit des diagnostics MATLAB - 9 décembre 2026
+
+Périmètre et mesure
+------------------
+Analyse avec checkcode(..., '-id'), MATLAB R2025b.
+Les 18 fichiers de la liste fournie passent de 320 à 53 diagnostics :
+267 résolus, soit 83,4 %. Aucun avertissement n'a été masqué pour obtenir
+ce résultat. L'ensemble src/ et utils/ passe de 369 à 102 diagnostics.
+Les 49 diagnostics supplémentaires, hors liste fournie, restent inchangés.
+
+Corrections fonctionnelles
+-------------------------
+Compute : l'appel ANA 2D recevait fem, qui n'était jamais initialisé.
+Il reçoit désormais model, comme les autres solveurs. SolANA2D ne consulte
+pas ce second argument et le restitue ; son interface reste compatible.
+
+SolANA3D : layerLengths et layerArea étaient effectivement calculés mais
+jamais utilisés. Le calcul appliquait la formule du milieu seul, même en
+présence de doubles couches. La branche multicouche utilise désormais
+les dimensions et les matériaux de tous les domaines, électrodes incluses.
+Un test à cinq couches compare le résultat à une formule indépendante.
+
+Variables dites inutilisées
+--------------------------
+- Les appels fgetl signalés ont été conservés : ils consomment des lignes
+  nécessaires à l'alignement du lecteur. Seule leur affectation inutile
+  a été retirée. Le test vérifie trois fréquences et les lignes intercalées.
+- Les objets onCleanup restent vivants jusqu'au nettoyage prévu. Seules
+  deux annotations NASGU devenues inutiles ont été retirées.
+- Les sorties non consommées de mphmeshstats, meshgrid et geominfo sont
+  explicitement ignorées ; le nombre de sorties demandé est conservé.
+- Les drapeaux SPI non consultés et le calcul local inutilisé de phi ont
+  été retirés. Les drapeaux encore lus dans Read2D sont conservés.
+- Seules les déclarations globales non utilisées dans les fonctions
+  concernées ont été retirées. Les tableaux de maillage partagés restent.
+- Dans SolFEM2D, les anciennes tables bnd/equ n'étaient plus transmises
+  au solveur et étaient gardées par Cell == 111. Ces blocs historiques
+  ont été retirés ; les conditions de model.physics restent en place.
+
+Autres corrections
+------------------
+- Affichage par fprintf, avec conservation des messages réutilisés dans
+  les journaux, de leurs arguments et des sauts de ligne.
+- Remplacement des unités imaginaires i/j ambiguës par 1i.
+- Lecture des lignes numériques par sscanf, avec conservation des vecteurs
+  lignes, des indices et des colonnes ; les virgules sont acceptées.
+  str2double n'aurait pas convenu aux lignes contenant plusieurs nombres.
+- Préallocation des contours géométriques, des points d'électrodes et des
+  indices de lecture ; construction de la sélection et du HTML Comparison
+  sans agrandir progressivement les tableaux.
+- Modernisation de la date, des libellés string et des crochets superflus.
+
+Validation
+----------
+PASS : testNumerics (énergie affine, orientation, conservation, circuit AC).
+PASS : testAssemblyEquivalence (assemblage contre une référence indépendante).
+PASS : testAnalyticalIO (lecteur SPI, repli CSV, cinq couches, export ANA).
+PASS : testStudyUI (contrôles Study et sélection MPI).
+PASS : git diff --check.
+L'analyse finale ne produit aucun nouveau type de diagnostic dans les
+fichiers modifiés.
+
+Le test d'intégration testDoubleLayerANA nécessite un modèle COMSOL chargé.
+Son invocation sans modèle a échoué avant tout calcul. Le nouveau test
+testAnalyticalIO valide le solveur sur un maillage synthétique sans COMSOL ;
+il ne remplace pas une simulation complète sur un modèle COMSOL réel.
+
+Diagnostics conservés dans les 18 fichiers
+----------------------------------------
+22 GVMIS : tableaux globaux réellement partagés entre les étapes du calcul.
+  Leur suppression exige une refonte coordonnée des interfaces.
+8 DTXTRD et 6 XLSRD : lecteurs historiques textread/xlsread. Une migration
+  demande de vérifier les en-têtes, types, cellules vides et formats réels.
+8 GRIDD : conseil de performance sur griddata ; pas une erreur de calcul.
+6 NASGU et 3 STRNU : anciennes branches Geom2Dcad/Geom3Dcad. Certaines
+  constructions géométriques ne sont plus transmises au modèle moderne.
+  Leur suppression automatique pourrait dissimuler une migration COMSOL
+  incomplète. Elles sont conservées et restent visibles dans l'analyse.
+
+Localisation détaillée des diagnostics restants (lignes après correction)
+-----------------------------------------------------------------------
+
+src/Compute.m:43 - GVMIS
+src/Compute.m:44 - GVMIS
+src/Compute.m:45 - GVMIS
+src/Compute.m:46 - GVMIS
+src/EcriNetList2D.m:54 - GVMIS
+src/EcriNetList2D.m:55 - GVMIS
+src/EcriNetList3Dnew.m:5 - GVMIS
+src/Geom2Dcad.m:120 - NASGU
+src/Geom2Dcad.m:122 - NASGU
+src/Geom2Dcad.m:132 - NASGU
+src/Geom2Dcad.m:140 - NASGU
+src/Geom2Dcad.m:249 - XLSRD
+src/Geom2Dcad.m:262 - NASGU
+src/Geom2Dcad.m:287 - NASGU
+src/Geom2Dcad.m:330 - XLSRD
+src/Geom2Dcad.m:408 - XLSRD
+src/Geom2Dcad.m:891 - STRNU
+src/Geom2Dcad.m:1742 - STRNU
+src/Geom3Dcad.m:101 - STRNU
+src/Geom3Dcad.m:864 - XLSRD
+src/Geom3Dcad.m:951 - XLSRD
+src/Geom3Dcad.m:1036 - XLSRD
+src/Read2D.m:20 - GVMIS
+src/Read2D.m:21 - GVMIS
+src/Read2D.m:605 - DTXTRD
+src/Read2D.m:733 - GRIDD
+src/Read2D.m:826 - DTXTRD
+src/Read2D.m:875 - GRIDD
+src/Read2D.m:1071 - DTXTRD
+src/Read2D.m:1116 - GRIDD
+src/Read3D.m:28 - GVMIS
+src/Read3D.m:29 - GVMIS
+src/Read3D.m:614 - DTXTRD
+src/Read3D.m:755 - GRIDD
+src/Read3D.m:823 - DTXTRD
+src/Read3D.m:868 - GRIDD
+src/RechercheIndice2D.m:28 - GVMIS
+src/RechercheIndice2D.m:29 - GVMIS
+src/RechercheIndice2D.m:30 - GVMIS
+src/RechercheIndice3Dnew.m:24 - GVMIS
+src/RechercheIndice3Dnew.m:25 - GVMIS
+src/Remplissage2D.m:50 - GVMIS
+src/Remplissage2D.m:51 - GVMIS
+src/Remplissage2D.m:52 - GVMIS
+src/Remplissage3Dnew.m:4 - GVMIS
+src/SolANA2D.m:276 - DTXTRD
+src/SolANA2D.m:332 - GRIDD
+src/SolANA2D.m:451 - DTXTRD
+src/SolANA2D.m:507 - GRIDD
+src/SolANA3D.m:27 - GVMIS
+src/SolANA3D.m:276 - DTXTRD
+src/SolFEM2D.m:27 - GVMIS
+src/SolFEM2D.m:291 - GRIDD

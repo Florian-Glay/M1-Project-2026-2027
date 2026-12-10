@@ -20,6 +20,7 @@ function assignAndRun(app)
     biocadMaterialUI('apply', app);
     global tlm;
     tlm.conf.mpiProcesses = biocadStudyUI('selection', app);
+    if isfield(tlm.conf,'spiceProfile'), tlm.conf=rmfield(tlm.conf,'spiceProfile'); end
     
     % Debug
     tlm.conf.save = 1;
@@ -44,12 +45,11 @@ function assignAndRun(app)
     tlm.conf.mesh = app.MeshdensitySlider.Value;
 
     % 1. On récupère les valeurs et on les convertit en texte (string)
-    mesh_val = num2str(app.MeshnumberEditField.Value);
     study_val = num2str(app.StudynumberEditField.Value);
     term_val = num2str(app.TerminalnumberEditField.Value); 
 
     % 2. On les assemble avec des crochets (méthode la plus rapide en MATLAB)
-    tlm.conf.mesh_label = ['mesh', mesh_val];
+    tlm.conf.mesh_label = biocadGeometryUI('selection', app);
     tlm.conf.study_label = ['std', study_val];
     tlm.conf.admitance = ['ec.Y', term_val, term_val];
         
@@ -159,8 +159,7 @@ function assignAndRun(app)
     end
     
     % Adapt model mesh density based on user input
-    app.loadedModel.model.mesh(tlm.conf.mesh_label).feature('size').set('hauto',tlm.conf.mesh);
-    app.loadedModel.model.mesh(tlm.conf.mesh_label).run;
+    biocadGeometryUI('run', app);
     
     %tlm.model = app.loadedModel.model;
     
