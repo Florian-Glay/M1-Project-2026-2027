@@ -134,6 +134,7 @@ function executeStudy(app, nativeOnly)
     report.Visible = 'off';
     app.RunButton.Enable = 'off';
     app.PreviewallButton.Enable = 'off';
+    biocadGeometryUI('busy', app, true);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     spinner.Enable = 'off';
     guard = onCleanup(@() restoreControls(app, startDir));
@@ -149,24 +150,12 @@ function executeStudy(app, nativeOnly)
                 ['Output folder: ' char(app.settings.workingDir)]};
         else
             assignAndRun(app);
-            % Keep the original result previews.
-            cla(app.UIAxesGeometry_GEOMESResult);
-            try
-                mphgeom(app.loadedModel.model, 'geom1', 'facemode', 'off', ...
-                    'parent', app.UIAxesGeometry_GEOMESResult);
-            catch MEplot
-                warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
-            end
-            cla(app.UIAxesMesh_GEOMESResult);
-            try
-                mphmesh(app.loadedModel.model, app.tlm.conf.mesh_label, ...
-                    'Facealpha', 0.4, 'parent', app.UIAxesMesh_GEOMESResult);
-                axis(app.UIAxesMesh_GEOMESResult, 'equal', 'tight');
-                view(app.UIAxesMesh_GEOMESResult, 3);
-            catch MEplot
-                warning('BIOCAD:MeshPreview', '%s', MEplot.message);
-            end
             lines = buildSummary(app, toc(timerTotal));
+        end
+        try
+            biocadGeometryUI('preview', app);
+        catch MEplot
+            warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
         end
         closeProgress(loading);
         showReport(app, true, lines);
@@ -243,6 +232,7 @@ function restoreControls(app, startDir)
     if ~isvalid(app) || ~isvalid(app.UIFigure)
         return
     end
+    biocadGeometryUI('busy', app, false);
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
