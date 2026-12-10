@@ -1,11 +1,11 @@
 {
-  "materials": 0.3632352,
-  "connectivity": 0.0004332,
-  "assembly": 0.0849365,
-  "netlist": 0.2037466,
-  "solver": 82.5599592,
-  "total": 83.7007025,
-  "other": 0.48839180000001114,
+  "materials": 0.5415475,
+  "connectivity": 0.0006141,
+  "assembly": 0.262492,
+  "netlist": 0.7382614,
+  "solver": 449.2552163,
+  "total": 451.7151843,
+  "other": 0.91705300000000356,
   "execution": "standard_mpi",
   "workers": 12
 }
