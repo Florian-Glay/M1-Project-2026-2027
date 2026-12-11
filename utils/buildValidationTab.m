@@ -4,7 +4,9 @@ function varargout = buildValidationTab(app, action, varargin)
 %   buildValidationTab(app,'select',id,mesh)   picks a case (and mesh name)
 %   buildValidationTab(app,'show')             shows the saved reference run
 %   buildValidationTab(app,'run')              runs the selected case
-%   ok = buildValidationTab(app,'result')      last result struct (tests)
+%   buildValidationTab(app,'open')             "Open in the Simulation tab" button
+%   buildValidationTab(app,'compare')          "Compare with the saved run" button
+%   r = buildValidationTab(app,'result')       last result struct (tests)
 %
 %   The cases are listed in biocadValidationCases.m. The user picks one and
 %   clicks Run: BIOCAD loads the case model, applies its settings (mesh,
@@ -83,6 +85,7 @@ function varargout = buildValidationTab(app, action, varargin)
     title(ax.Mag, 'Pick a case');
 
     api = struct('select', @apiSelect, 'show', @showSaved, 'run', @runCase, ...
+        'open', @openSimulation, 'compare', @openTwo, ...
         'result', @getResult);
     setappdata(tab, 'BiocadValidationApi', api);
     caseChanged();
@@ -281,7 +284,10 @@ function varargout = buildValidationTab(app, action, varargin)
 
     function openSimulation()
         if isempty(state.result), return, end
-        biocadSimulationUI('load', app, state.result.dir);
+        if biocadSimulationUI('load', app, state.result.dir)
+            % Loading fills the Simulation tab but does not show it.
+            app.MainTabGroup.SelectedTab = findall(app.MainTabGroup, 'Tag', 'BiocadSimulationTab');
+        end
     end
 
     function openTwo()

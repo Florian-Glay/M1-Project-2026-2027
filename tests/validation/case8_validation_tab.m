@@ -64,6 +64,20 @@ function case8_validation_tab(runCases)
         assert(~isempty(r) && contains(r.dir, 'Validation_'), 'The run of %s did not finish.', id);
         log = [log, {sprintf('== Run from the tab, %s, %s mesh (%.0f s)', id, mesh, toc(t))}, r.lines]; %#ok<AGROW>
         shot(app, fullfile(outDir, sprintf('run_%s_%s.png', id, lower(strrep(mesh, ' ', '_')))));
+        if k == size(runCases, 1)
+            % The two buttons under Run, on the last run.
+            buildValidationTab(app, 'open');
+            sel = app.MainTabGroup.SelectedTab;
+            ctx = getappdata(app.UIFigure, 'BiocadSimulationContext');
+            okOpen = strcmp(sel.Tag, 'BiocadSimulationTab') && strcmp(char(ctx.loadedFolder), r.dir);
+            shot(app, fullfile(outDir, 'button_open_simulation.png'));
+            buildValidationTab(app, 'compare');
+            sel = app.MainTabGroup.SelectedTab;
+            okTwo = strcmp(sel.Tag, 'BiocadTwoSimulations');
+            shot(app, fullfile(outDir, 'button_compare_saved.png'));
+            log = [log, {sprintf('== Buttons: open in Simulation tab %s, compare with saved run %s', ...
+                passText(okOpen), passText(okTwo))}]; %#ok<AGROW>
+        end
     end
 
     fid = fopen(fullfile(outDir, 'validation_tab_log.txt'), 'w');
@@ -74,6 +88,10 @@ end
 
 function tf = hasRun(d)
     tf = ~isempty(dir(fullfile(d, '*.fem'))) || ~isempty(dir(fullfile(d, '*.cir.FD.csv')));
+end
+
+function t = passText(ok)
+    if ok, t = 'OK'; else, t = 'FAILED'; end
 end
 
 function shot(app, file)
