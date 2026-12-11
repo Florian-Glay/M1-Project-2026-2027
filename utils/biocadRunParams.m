@@ -43,7 +43,7 @@ function p = biocadRunParams(app, tlm, folder)
         p.matrix = struct('sigma_S_per_m', app.CM2_conduct.Value, ...
                           'eps_r', app.CM2_permit.Value);
     end
-    if isfield(tlm, 'ind') && isfield(tlm.ind, 'dom') && isfield(tlm.ind.dom, 'DoubleLayer')
+    if isfield(tlm, 'ind') && isfield(tlm.ind, 'dom') && isfield(tlm.ind.dom, 'DoubleLayer') && ~isempty(tlm.ind.dom.DoubleLayer)
         p.double_layer = struct('sigma_S_per_m', app.DoubleLayer_conduct.Value, ...
                                 'eps_r', app.DoubleLayer_permit.Value);
     end
