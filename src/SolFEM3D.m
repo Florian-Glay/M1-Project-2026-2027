@@ -90,6 +90,14 @@ freq_str = sprintf('%g ', tlm.sol.fre(:,2));
 model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
+% Direct linear solver, as for Xyce (KLU). COMSOL's default sequence for
+% Electric Currents uses an iterative solver (BiCGStab), whose tolerance is
+% too loose when a thin, high-permittivity double layer touches an
+% electrode: at high frequency the layer carries a voltage drop of about
+% 1e-5 V0, and the terminal current (ec.Y11) read through it was up to
+% 10 % wrong above 10 MHz (validation Case 2). The fields in the medium
+% were right. With the direct solver, FEM matches the exact solution.
+useDirectSolver(model, tlm.conf.study_label);
 
 % Run the COMSOL study to compute the solution at the specified frequencies.
 femSolveTimer = tic;
@@ -108,6 +116,16 @@ data = mpheval(model,'V');
 Y_complex = mphglobal(model, tlm.conf.admitance);
 Z_complex = 1 ./ Y_complex;
 Z_complex = Z_complex(:); 
+if tlm.conf.points==4 && isfield(tlm.var,'probes') && ~isempty(tlm.var.probes)
+    % Four-point impedance: probe voltage difference over the terminal
+    % current, I = Y11 * V(terminal).
+    digits = regexp(tlm.conf.admitance, '\d+$', 'match', 'once');   % 'ec.Y11' -> '11'
+    V0 = mphglobal(model, ['ec.V0_' digits(1:end/2)]);
+    V0 = V0(1);
+    Vp = mphinterp(model, 'V', 'coord', [tlm.var.probes.high, tlm.var.probes.low], 'solnum', 'all');
+    if size(Vp, 1) ~= numel(Z_complex), Vp = Vp.'; end
+    Z_complex = (Vp(:,1) - Vp(:,2)) ./ (Y_complex(:) * V0);
+end
 
 % Prepare the results for the .fem file
 freqs = tlm.sol.fre(:,2);
@@ -192,3 +210,64 @@ fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', tlm.sol.val(:,[1, 2, 3, 7, 8])')
 fclose(fid);
 
 tlm.conf.Name=tlm.conf.Name0;
+end
+
+function useDirectSolver(model, studyTag)
+% Point every Fully Coupled / Segregated step of the study's solver
+% sequence to its Direct solver. The sequence is created if the model has
+% none yet; a model without a Direct node is left as it is.
+    study = model.study(studyTag);
+    seq = studySequences(model, studyTag);
+    if isempty(seq)
+        study.createAutoSequences('sol');
+        seq = studySequences(model, studyTag);
+    end
+    for k = 1:numel(seq)
+        sol = model.sol(seq{k});
+        steps = cell(sol.feature.tags);
+        for j = 1:numel(steps)
+            step = sol.feature(steps{j});
+            try
+                subs = cell(step.feature.tags);
+            catch
+                continue
+            end
+            direct = '';
+            for i = 1:numel(subs)
+                if strcmp(char(step.feature(subs{i}).getType), 'Direct')
+                    direct = subs{i};
+                    break
+                end
+            end
+            if isempty(direct), continue, end
+            for i = 1:numel(subs)
+                type = char(step.feature(subs{i}).getType);
+                if any(strcmp(type, {'FullyCoupled', 'Segregated'}))
+                    step.feature(subs{i}).set('linsolver', direct);
+                elseif strcmp(type, 'Iterative')
+                    step.feature(subs{i}).active(false);
+                end
+            end
+            step.feature(direct).active(true);
+        end
+    end
+end
+
+function seq = studySequences(model, studyTag)
+% Solver sequences whose Compile Equations step belongs to the study.
+% (getSolverSequences returns nothing for a sequence that was created but
+% not yet run.)
+    seq = {};
+    tags = cell(model.sol.tags);
+    for k = 1:numel(tags)
+        steps = cell(model.sol(tags{k}).feature.tags);
+        for j = 1:numel(steps)
+            step = model.sol(tags{k}).feature(steps{j});
+            if strcmp(char(step.getType), 'StudyStep') && ...
+                    strcmp(char(step.getString('study')), studyTag)
+                seq{end+1} = tags{k}; %#ok<AGROW>
+                break
+            end
+        end
+    end
+end

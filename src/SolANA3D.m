@@ -32,6 +32,11 @@ if hasDoubleLayer && tlm.conf.points == 2
     end
     hasDoubleLayer = eDL > thicknessTolerance;
 end
+if tlm.conf.points == 4
+    % Four-point measurement: the probes carry no current, so the double
+    % layers on the current electrodes are not in Z4 (validation Case 3).
+    hasDoubleLayer = false;
+end
 tlm.sol.val = [];
 tlm.sol.fre=[];
 
@@ -116,7 +121,13 @@ if tlm.conf.points==2               % for 2 points measurement
             
 elseif tlm.conf.points==4           % for 4 points measurement
 
-    long=tlm.var.LongueurChambre;
+    % Medium between the two probes (validation Case 3). The probes carry
+    % no current, so the double layers on the current electrodes drop out.
+    if isfield(tlm.var,'probes') && ~isempty(tlm.var.probes)
+        long=tlm.var.probes.spacing;
+    else
+        long=tlm.var.LongueurChambre;
+    end
             
 end
 
