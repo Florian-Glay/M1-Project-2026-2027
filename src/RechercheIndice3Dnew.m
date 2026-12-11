@@ -24,6 +24,8 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     global fem_mesh_p; % Noeuds (coordonnées)
     global fem_mesh_t; % Domaines
     global fem_mesh_e;
+    global fem_mesh_f;
+    global fem_mesh_f_entity;
 
     fprintf('\n\t . Recherche des indices du maillage ...');
 
@@ -34,6 +36,9 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
         isstruct(tlm.conf.electrodeSelection) && ...
         isfield(tlm.conf.electrodeSelection, 'sourceElectrode') && ...
         isfield(tlm.conf.electrodeSelection, 'returnElectrode');
+    facePair = selectedPair && (...
+        isFaceElectrode(tlm.conf.electrodeSelection.sourceElectrode) || ...
+        isFaceElectrode(tlm.conf.electrodeSelection.returnElectrode));
     if ~selectedPair
     
     % Points d'intérêt 
@@ -59,7 +64,11 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
 
     % Determine the physical regions from COMSOL selections, not domain count.
     tlm.ind.dom.DoubleLayer = [];
-    tlm.ind.dom.MilOrga = getDomainsByLabel(model, 'MilOrg');
+    % Some imported COMSOL models, including TiC, do not expose the
+    % historical "MilOrg" selection. Resolve it when available, then infer
+    % the medium from the remaining mesh domains after electrode/optional
+    % regions have been identified.
+    tlm.ind.dom.MilOrga = getDomainsByLabel(model, 'MilOrg', false);
     if ~selectedPair
         tlm.ind.dom.elec1 = getDomainsByLabel(model, 'Electrode1');
         tlm.ind.dom.elec2 = getDomainsByLabel(model, 'Electrode2');
@@ -67,23 +76,45 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     if selectedPair
         returnDomains = selectedDomainEntities(tlm.conf.returnElectrode);
         sourceDomains = selectedDomainEntities(tlm.conf.sourceElectrode);
-        if isempty(returnDomains) || isempty(sourceDomains) || any(ismember(returnDomains, sourceDomains))
+        returnBoundaries = selectedBoundaryEntities(tlm.conf.returnElectrode);
+        sourceBoundaries = selectedBoundaryEntities(tlm.conf.sourceElectrode);
+        if ~facePair && (isempty(returnDomains) || isempty(sourceDomains) || ...
+                any(ismember(returnDomains, sourceDomains)))
             error('BIOCAD:ElectrodePair', 'The selected electrodes must contain two different 3D domains.');
         end
         tlm.ind.dom.elec1 = returnDomains;
         tlm.ind.dom.elec2 = sourceDomains;
-        tlm.ind.pt.elec1 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, returnDomains);
-        tlm.ind.pt.elec2 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, sourceDomains);
-        allElectrodeDomains = double(tlm.conf.electrodeSelection.allDomainEntities(:).');
+        tlm.ind.electrodeNodes = struct();
+        if ~isempty(returnBoundaries)
+            tlm.ind.electrodeNodes.elec1 = findNodesForBoundaries( ...
+                fem_mesh_f, fem_mesh_f_entity, returnBoundaries, size(fem_mesh_p, 2));
+            tlm.ind.pt.elec1 = chooseReferenceNode(fem_mesh_p, tlm.ind.electrodeNodes.elec1);
+        else
+            tlm.ind.pt.elec1 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, returnDomains);
+        end
+        if ~isempty(sourceBoundaries)
+            tlm.ind.electrodeNodes.elec2 = findNodesForBoundaries( ...
+                fem_mesh_f, fem_mesh_f_entity, sourceBoundaries, size(fem_mesh_p, 2));
+            tlm.ind.pt.elec2 = chooseReferenceNode(fem_mesh_p, tlm.ind.electrodeNodes.elec2);
+        else
+            tlm.ind.pt.elec2 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, sourceDomains);
+        end
+        if isfield(tlm.conf.electrodeSelection, 'allDomainEntities')
+            allElectrodeDomains = double(tlm.conf.electrodeSelection.allDomainEntities(:).');
+        else
+            allElectrodeDomains = [returnDomains sourceDomains];
+        end
     else
         allElectrodeDomains = [tlm.ind.dom.elec1(:); tlm.ind.dom.elec2(:)].';
     end
 
-    regions = {
-        tlm.ind.dom.MilOrga, 'MilOrga';
-        tlm.ind.dom.elec1,   'electrode';
-        tlm.ind.dom.elec2,   'electrode'
-    };
+    regions = cell(0, 2);
+    if ~isempty(tlm.ind.dom.elec1)
+        regions(end + 1, :) = {tlm.ind.dom.elec1, 'electrode'}; %#ok<AGROW>
+    end
+    if ~isempty(tlm.ind.dom.elec2)
+        regions(end + 1, :) = {tlm.ind.dom.elec2, 'electrode'}; %#ok<AGROW>
+    end
     if selectedPair
         unusedElectrodes = setdiff(allElectrodeDomains, [returnDomains sourceDomains]);
         if ~isempty(unusedElectrodes)
@@ -125,6 +156,23 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
             regions(end + 1, :) = {domains, optional{k, 2}}; %#ok<AGROW>
         end
     end
+
+    if isempty(tlm.ind.dom.MilOrga)
+        assigned = [];
+        for k = 1:size(regions, 1)
+            assigned = [assigned, double(regions{k, 1}(:).')]; %#ok<AGROW>
+        end
+        meshDomains = unique(double(fem_mesh_t(:)).');
+        tlm.ind.dom.MilOrga = setdiff(meshDomains, unique(assigned));
+        if isempty(tlm.ind.dom.MilOrga)
+            error(['No medium domain was identified for the 3D model. ' ...
+                'Create a COMSOL selection named "MilOrg" or assign a material domain.']);
+        end
+        warning('BIOCAD:MediumSelectionFallback', ...
+            'COMSOL selection "MilOrg" was not found; using remaining non-electrode domains: %s.', ...
+            mat2str(tlm.ind.dom.MilOrga));
+    end
+    regions = [{tlm.ind.dom.MilOrga, 'MilOrga'}; regions];
 
     assigned = [];
     for k = 1:size(regions, 1)
@@ -170,14 +218,59 @@ function idx = findNodeForDomains(mesh_p, mesh_e, mesh_t, domains)
     idx = nodeIds(local);
 end
 
+function nodes = findNodesForBoundaries(mesh_f, mesh_f_entity, boundaries, nodeCount)
+    if isempty(mesh_f) || isempty(mesh_f_entity)
+        error('BIOCAD:ElectrodeMesh', ['The selected electrode is a COMSOL face, but the boundary ' ...
+            'mesh/entity mapping is unavailable. Rebuild the mesh and try again.']);
+    end
+    connectivity = double(mesh_f);
+    entityIds = double(mesh_f_entity(:));
+    if size(connectivity, 2) ~= numel(entityIds) && size(connectivity, 1) == numel(entityIds)
+        connectivity = connectivity.';
+    end
+    if size(connectivity, 2) ~= numel(entityIds)
+        error('BIOCAD:ElectrodeMesh', 'Boundary mesh connectivity and entity IDs have inconsistent sizes.');
+    end
+    mask = ismember(entityIds, double(boundaries(:)));
+    if ~any(mask)
+        error('BIOCAD:ElectrodeMesh', 'No mesh face was found for the selected COMSOL electrode boundary.');
+    end
+    nodes = unique(connectivity(:, mask)) + 1;
+    nodes = nodes(nodes >= 1 & nodes <= nodeCount);
+    if isempty(nodes)
+        error('BIOCAD:ElectrodeMesh', 'The selected COMSOL electrode boundary contains no mesh node.');
+    end
+end
+
+function idx = chooseReferenceNode(mesh_p, nodes)
+    nodes = double(nodes(:));
+    center = mean(double(mesh_p(:, nodes)), 2);
+    [~, local] = min(sum((double(mesh_p(:, nodes)) - center).^2, 1));
+    idx = nodes(local);
+end
+
 function domains = selectedDomainEntities(electrode)
-    if isfield(electrode, 'domainEntities') && ~isempty(electrode.domainEntities)
+    if isFaceElectrode(electrode)
+        domains = [];
+    elseif isfield(electrode, 'domainEntities') && ~isempty(electrode.domainEntities)
         domains = double(electrode.domainEntities(:).');
     elseif isfield(electrode, 'entities')
         domains = double(electrode.entities(:).');
     else
         domains = [];
     end
+end
+
+function boundaries = selectedBoundaryEntities(electrode)
+    boundaries = [];
+    if isFaceElectrode(electrode) && isfield(electrode, 'entities')
+        boundaries = double(electrode.entities(:).');
+    end
+end
+
+function tf = isFaceElectrode(electrode)
+    tf = isstruct(electrode) && isfield(electrode, 'dimension') && ...
+        ~isempty(electrode.dimension) && double(electrode.dimension) == 2;
 end
 
 function domains = getDomainsByLabel(model, targetLabel, required)
@@ -208,7 +301,9 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     end
     % Geometry-generated selections are not always exposed by
     % component.selection.tags(). The material carries the same domain set.
-    if ~found && any(strcmpi(targetLabel, {'Matrix', 'Double_layer'}))
+    % This also supports imported models whose medium is stored only as a
+    % material selection (as in several TiC files).
+    if ~found
         materialTags = string(component.material.tags());
         for i = 1:numel(materialTags)
             material = component.material(char(materialTags(i)));

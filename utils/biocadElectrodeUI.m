@@ -161,11 +161,21 @@ function config = readSelection(app)
 end
 
 function config = makeConfig(electrodes, sourceId, returnId)
+    domainIds = [];
+    for k = 1:numel(electrodes)
+        % A boundary electrode is not a volume region.  Its adjacent 3D
+        % domains belong to the medium and must not be removed from it.
+        if isfield(electrodes, 'dimension') && electrodes(k).dimension == 3
+            domainIds = [domainIds, double(electrodes(k).entities(:).')]; %#ok<AGROW>
+        elseif ~isfield(electrodes, 'dimension') && isfield(electrodes, 'domainEntities')
+            domainIds = [domainIds, double(electrodes(k).domainEntities(:).')]; %#ok<AGROW>
+        end
+    end
     config = struct('electrodes', electrodes, 'electrodeIds', 1:numel(electrodes), ...
         'source', sourceId, 'return', returnId, ...
         'sourceElectrode', electrodes(sourceId), 'returnElectrode', electrodes(returnId), ...
         'sourceFeature', electrodes(sourceId), 'returnFeature', electrodes(returnId), ...
-        'allDomainEntities', unique([electrodes.domainEntities]));
+        'allDomainEntities', unique(domainIds));
 end
 
 function applyPairToModel(model, config)
@@ -196,7 +206,7 @@ function electrodes = inspectElectrodes(model)
     electrodes = struct('label', {}, 'condition', {}, 'type', {}, ...
         'entities', {}, 'domainEntities', {}, 'dimension', {}, 'physicsTag', {}, 'featureTag', {}, 'selectionObject', {});
     component = model.component('comp1');
-    try, geometryElectrodes = inspectGeometrySelections(component); catch, geometryElectrodes = []; end
+    try, geometryElectrodes = inspectGeometrySelections(component, model); catch, geometryElectrodes = []; end
     geometryDomains = [];
     if ~isempty(geometryElectrodes), geometryDomains = unique([geometryElectrodes.domainEntities]); end
     physicsTags = cellstr(string(component.physics.tags()));
@@ -223,11 +233,11 @@ function electrodes = inspectElectrodes(model)
         end
     end
     if isempty(electrodes)
-        electrodes = inspectGeometrySelections(component);
+        electrodes = inspectGeometrySelections(component, model);
     end
 end
 
-function electrodes = inspectGeometrySelections(component)
+function electrodes = inspectGeometrySelections(component, model)
     electrodes = struct('label', {}, 'condition', {}, 'type', {}, ...
         'entities', {}, 'domainEntities', {}, 'dimension', {}, 'physicsTag', {}, 'featureTag', {}, 'selectionObject', {});
     tags = cellstr(string(component.selection.tags()));
@@ -241,8 +251,17 @@ function electrodes = inspectGeometrySelections(component)
         catch
             continue
         end
+        domainEntities = [];
+        if dimension == 3
+            domainEntities = entities;
+        elseif dimension == 2
+            try
+                domainEntities = mphgetadj(model, 'geom1', 'domain', 'boundary', entities);
+            catch
+            end
+        end
         electrodes(end+1) = struct('label', label, 'condition', 'Geometry selection', ...
-            'type', 'Selection', 'entities', double(entities(:).'), 'domainEntities', double(entities(:).'), 'dimension', dimension, ...
+            'type', 'Selection', 'entities', double(entities(:).'), 'domainEntities', double(domainEntities(:).'), 'dimension', dimension, ...
             'physicsTag', '', 'featureTag', tag, 'selectionObject', sel); %#ok<AGROW>
     end
 end

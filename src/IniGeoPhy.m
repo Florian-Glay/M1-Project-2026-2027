@@ -184,6 +184,20 @@ function tlm = IniGeoPhy(tlm, model, app)
             tlm.var.LargeurChambre = tlm.var.LargeurChambre / 2;
             tlm.var.Center = tlm.var.LargeurChambre / 2;
         end    
+
+        % Imported COMSOL models may not use the historical BIOCAD feature
+        % labels, so these legacy fields can be absent.  Keep the study
+        % initialization/logging safe; SolANA3D later replaces the zeros by
+        % values derived from the selected electrode faces and the mesh.
+        geometryDefaults = {'LongueurChambre','LargeurChambre', ...
+            'EpaisseurChambre','LongueurElectrode','LargeurElectrode', ...
+            'EpaisseurElectrode','EcartementElectrode'};
+        for k = 1:numel(geometryDefaults)
+            fieldName = geometryDefaults{k};
+            if ~isfield(tlm.var, fieldName) || isempty(tlm.var.(fieldName))
+                tlm.var.(fieldName) = 0;
+            end
+        end
     end
     
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

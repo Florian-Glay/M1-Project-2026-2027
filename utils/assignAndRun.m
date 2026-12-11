@@ -45,6 +45,16 @@ function assignAndRun(app)
     tlm.conf.mesh = app.MeshdensitySlider.Value;
     electrodeSelection = biocadElectrodeUI('selection', app);
     if ~isempty(electrodeSelection.source)
+        % The advanced electrode panel currently defines the excitation
+        % pair only (source + return).  A four-point measurement also needs
+        % two explicitly defined voltage-probe nodes (mesu1/mesu2), which
+        % imported TiC models do not provide.  Use the physically correct
+        % two-point impedance in that situation instead of letting the
+        % netlist access nonexistent mesu fields.
+        if tlm.conf.dim == 3 && tlm.conf.points == 4
+            fprintf('\nTiC/3D electrode pair: no voltage-probe pair defined; using 2-point measurement.\n');
+            tlm.conf.points = 2;
+        end
         % Keep the run configuration serializable: COMSOL selection handles
         % are useful for the preview but must not be sent to worker processes.
         runSelection = electrodeSelection;

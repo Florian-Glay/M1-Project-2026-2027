@@ -44,6 +44,17 @@ fprintf(fid, '.OPTIONS LINSOL-AC TYPE=KLU\n');
 % I = V(return)/Rg. Keep the output columns compatible with Read3D.
 senseResistance = 50e-5;
 senseDB = 20*log10(senseResistance);
+hasFourPointNodes = isfield(tlm.ind, 'pt') && ...
+    isfield(tlm.ind.pt, 'mesu1') && isfield(tlm.ind.pt, 'mesu2') && ...
+    ~isempty(tlm.ind.pt.mesu1) && ~isempty(tlm.ind.pt.mesu2);
+if tlm.conf.points == 4 && ~hasFourPointNodes
+    % Imported TiC models expose only the selected source/return pair.  Do
+    % not dereference absent mesu1/mesu2 fields; fall back to the available
+    % two-point measurement before ANA/FEM use the same configuration.
+    warning('BIOCAD:TwoPointFallback', ...
+        'Four-point measurement requested without mesu1/mesu2 nodes; using two-point measurement.');
+    tlm.conf.points = 2;
+end
 if tlm.conf.points == 2
     fprintf(fid, '.PRINT AC FORMAT=CSV FREQ {VDB(%u,%u)-VDB(%u)+(%17.16e)} {VP(%u,%u)-VP(%u)}', ...
             tlm.ind.pt.elec2, tlm.ind.pt.elec1, tlm.ind.pt.elec1, ...
