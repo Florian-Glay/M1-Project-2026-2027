@@ -8,6 +8,7 @@ function varargout = biocadStudyUI(action, app, varargin)
             if hasResultTabs(app)
                 biocadSimulationUI('init', app);
                 buildSimulationComparisonTab(app);
+                buildValidationTab(app);
             end
         case 'selection'
             refreshLimit(app);

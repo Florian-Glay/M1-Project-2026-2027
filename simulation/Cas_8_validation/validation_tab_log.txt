@@ -1,0 +1,128 @@
+== Saved run, Case 1: homogeneous medium, 2 electrodes, Coarse mesh
+Run: simulation\Cas_1_validation\Cas_1_coarse
+ANA at 10 Hz: Re(Z) = 666.67 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 5.94e-07 % at 278.256 MHz  PASS
+FEM   vs ANA: max complex error 0.000416 % at 7.74264 GHz  PASS
+Result: PASS (all methods within the limit).
+== Saved run, Case 1: homogeneous medium, 2 electrodes, Normal mesh
+Run: simulation\Cas_1_validation\Cas_1_normal
+ANA at 10 Hz: Re(Z) = 666.67 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 5.94e-07 % at 278.256 MHz  PASS
+FEM   vs ANA: max complex error 0.000791 % at 7.74264 GHz  PASS
+Result: PASS (all methods within the limit).
+== Saved run, Case 1: homogeneous medium, 2 electrodes, Extra fine mesh
+Run: simulation\Cas_1_validation\Cas_1_extra_fin
+ANA at 10 Hz: Re(Z) = 666.67 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 0.0026 % at 10 Hz  PASS
+FEM   vs ANA: max complex error 0.000808 % at 7.74264 GHz  PASS
+Result: PASS (all methods within the limit).
+== Saved run, Case 2: double layer on the electrodes, Coarse mesh
+Run: simulation\Cas_2_validation
+ANA at 100 Hz: Re(Z) = 666.67 ohm, Im(Z) = -31830.99 ohm
+SPICE vs ANA: max complex error 8.22e-07 % at 1.29155 GHz  PASS
+FEM   vs ANA: max complex error 8.64 % at 10 GHz  FAIL
+Result: FAIL (see the lines above).
+== Saved run, Case 2: double layer on the electrodes, Normal mesh
+Run: simulation\Cas_2_validation
+ANA at 100 Hz: Re(Z) = 666.67 ohm, Im(Z) = -31830.99 ohm
+SPICE vs ANA: max complex error 8.22e-07 % at 1.29155 GHz  PASS
+FEM   vs ANA: max complex error 8.64 % at 10 GHz  FAIL
+Result: FAIL (see the lines above).
+== Saved run, Case 2: double layer on the electrodes, Extra fine mesh
+Run: simulation\Cas_2_validation
+ANA at 100 Hz: Re(Z) = 666.67 ohm, Im(Z) = -31830.99 ohm
+SPICE vs ANA: max complex error 8.22e-07 % at 1.29155 GHz  PASS
+FEM   vs ANA: max complex error 8.64 % at 10 GHz  FAIL
+Result: FAIL (see the lines above).
+== Saved run, Case 4: layered medium CM1 / CM2 / CM1, Coarse mesh
+Run: simulation\Cas_4_validation\Cas_4_coarse
+ANA at 10 Hz: Re(Z) = 763.64 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 5.45e-07 % at 21.5443 MHz  PASS
+FEM   vs ANA: max complex error 0.000193 % at 100 Hz  PASS
+Result: PASS (all methods within the limit).
+== Saved run, Case 4: layered medium CM1 / CM2 / CM1, Normal mesh
+Run: simulation\Cas_4_validation\Cas_4_normal
+ANA at 10 Hz: Re(Z) = 763.64 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 5.45e-07 % at 21.5443 MHz  PASS
+FEM   vs ANA: max complex error 0.000455 % at 77.4264 Hz  PASS
+Result: PASS (all methods within the limit).
+== Saved run, Case 4: layered medium CM1 / CM2 / CM1, Extra fine mesh
+Run: simulation\Cas_4_validation\Cas_4_extra_fin
+ANA at 10 Hz: Re(Z) = 763.64 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 0.00436 % at 10 Hz  PASS
+FEM   vs ANA: max complex error 0.000911 % at 16.681 Hz  PASS
+Result: PASS (all methods within the limit).
+== Saved run, Section 7: TiC chip, 2 electrodes (cross-check), Coarse mesh
+Run: simulation\Cas_7_TiC\TiC_2pt_coarse
+FEM at 100 Hz: Re(Z) = 1151.41 ohm, Im(Z) = -409478.26 ohm
+SPICE vs FEM: max complex error 5.35 % at 10 GHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 2 electrodes (cross-check), Normal mesh
+Run: simulation\Cas_7_TiC\TiC_2pt_normal
+FEM at 100 Hz: Re(Z) = 1152.18 ohm, Im(Z) = -409522.36 ohm
+SPICE vs FEM: max complex error 4.35 % at 2.15443 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 2 electrodes (cross-check), Fine mesh
+Run: simulation\Cas_7_TiC\TiC_2pt_fine
+FEM at 100 Hz: Re(Z) = 1153.85 ohm, Im(Z) = -410001.99 ohm
+SPICE vs FEM: max complex error 3.83 % at 2.15443 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 2 electrodes (cross-check), Finer mesh
+Run: simulation\Cas_7_TiC\TiC_2pt_finer
+FEM at 100 Hz: Re(Z) = 1155.90 ohm, Im(Z) = -410103.28 ohm
+SPICE vs FEM: max complex error 2.94 % at 4.64159 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 4 electrodes (cross-check), Coarse mesh
+Run: simulation\Cas_7_TiC\TiC_4pt_coarse
+FEM at 100 Hz: Re(Z) = 747.36 ohm, Im(Z) = -0.01 ohm
+SPICE vs FEM: max complex error 2.07 % at 1 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 4 electrodes (cross-check), Normal mesh
+Run: simulation\Cas_7_TiC\TiC_4pt_normal
+FEM at 100 Hz: Re(Z) = 750.76 ohm, Im(Z) = -0.01 ohm
+SPICE vs FEM: max complex error 4.16 % at 1 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 4 electrodes (cross-check), Fine mesh
+Run: simulation\Cas_7_TiC\TiC_4pt_fine
+FEM at 100 Hz: Re(Z) = 750.17 ohm, Im(Z) = -0.01 ohm
+SPICE vs FEM: max complex error 2.81 % at 1 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Saved run, Section 7: TiC chip, 4 electrodes (cross-check), Finer mesh
+Run: simulation\Cas_7_TiC\TiC_4pt_finer
+FEM at 100 Hz: Re(Z) = 747.31 ohm, Im(Z) = -0.01 ohm
+SPICE vs FEM: max complex error 1.14 % at 2.15443 MHz
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.
+== Run from the tab, case1, Coarse mesh (30 s)
+Run: C:\Users\User\AppData\Local\Temp\biocad_validation_runs\Validation_case1_coarse_20261211_152049
+ANA at 10 Hz: Re(Z) = 666.67 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 5.94e-07 % at 278.256 MHz  PASS
+FEM   vs ANA: max complex error 0.000364 % at 7.74264 GHz  PASS
+SPICE gap to the saved run: max 0 %
+FEM   gap to the saved run: max 5.18e-05 %
+ANA   gap to the saved run: max 0 %
+Result: PASS (all methods within the limit).
+== Run from the tab, case4, Coarse mesh (16 s)
+Run: C:\Users\User\AppData\Local\Temp\biocad_validation_runs\Validation_case4_coarse_20261211_152123
+ANA at 10 Hz: Re(Z) = 763.64 ohm, Im(Z) = -0.00 ohm
+SPICE vs ANA: max complex error 5.45e-07 % at 21.5443 MHz  PASS
+FEM   vs ANA: max complex error 0.000131 % at 7.74264 GHz  PASS
+SPICE gap to the saved run: max 0 %
+FEM   gap to the saved run: max 8.95e-05 %
+ANA   gap to the saved run: max 2.17e-13 %
+Result: PASS (all methods within the limit).
+== Run from the tab, case2, Coarse mesh (379 s)
+Run: C:\Users\User\AppData\Local\Temp\biocad_validation_runs\Validation_case2_coarse_20261211_152142
+ANA at 100 Hz: Re(Z) = 666.67 ohm, Im(Z) = -31830.99 ohm
+SPICE vs ANA: max complex error 8.22e-07 % at 1.29155 GHz  PASS
+FEM   vs ANA: max complex error 9.67 % at 10 GHz  FAIL
+SPICE gap to the saved run: max 0 %
+FEM   gap to the saved run: max 1.13 %
+ANA   gap to the saved run: max 0 %
+Result: FAIL (see the lines above).
+== Run from the tab, tic2, Coarse mesh (94 s)
+Run: C:\Users\User\AppData\Local\Temp\biocad_validation_runs\Validation_tic2_coarse_20261211_152804\TiC_2pt_coarse
+FEM at 100 Hz: Re(Z) = 1151.41 ohm, Im(Z) = -409478.26 ohm
+SPICE vs FEM: max complex error 5.35 % at 10 GHz
+SPICE gap to the saved run: max 0 %
+FEM   gap to the saved run: max 4.6e-10 %
+Cross-check (no pass/fail): compare the gap across meshes, see simulation/Cas_7_TiC/README.md.

@@ -42,6 +42,12 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % Cette fonction interne trouve l'indice du nœud le plus proche d'une coordonnée [x;y;z]
     find_node = @(target) find_nearest_node(fem_mesh_p, target);
 
+    % tlm is global and survives from one study to the next: start the
+    % indices afresh, or a domain found in the previous model (for example
+    % the Case 4 "Matrix") is kept for a model that has none, and the
+    % analytical solution then uses the wrong slabs.
+    tlm.ind = struct();
+
     % Identification des points clés 
     tlm.ind.pt.elec1 = find_node(coord_pt1); % Point sur l'électrode de masse
     tlm.ind.pt.elec2 = find_node(coord_pt2); % Point sur l'électrode terminale
