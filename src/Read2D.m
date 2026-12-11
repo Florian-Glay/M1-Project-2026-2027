@@ -18,13 +18,11 @@ function [tlm,model]=Read2D(tlm,fil)
 
 
 global fem_mesh_p;
-global fem_mesh_t;
 global fem_mesh_e;
 
 [tlm,model]=Geom2Dcad(tlm);
 
-Message=sprintf('\n\t * Mesh Statitics: %u éléments, %u nodes',size(fem_mesh_e,2),size(fem_mesh_p,2));
-disp(Message);
+fprintf('\n\t * Mesh Statitics: %u éléments, %u nodes\n',size(fem_mesh_e,2),size(fem_mesh_p,2));
 if tlm.conf.log==1
     fprintf(fil,'\n\t * Mesh Statitics: %u éléments, %u nodes',size(fem_mesh_e,2),size(fem_mesh_p,2));
     fprintf(fil,'\n ');
@@ -34,8 +32,7 @@ cd(tlm.conf.store);
 
 %if tlm.var.Freq==-1
 
-    Message=sprintf('\n Generate Bode and Nyquist Plots for Electrical Impedance');
-    disp(Message);
+    fprintf('\n Generate Bode and Nyquist Plots for Electrical Impedance\n');
     
     if tlm.conf.log==1
         fprintf(fil,'\n Generate Bode and Nyquist Plots for Electrical Impedance');
@@ -48,8 +45,7 @@ cd(tlm.conf.store);
 
 % Read the SPICE results in the xx.spi file
 
-    Message=sprintf('\n\t * SPICE Simulations');
-    disp(Message);
+    fprintf('\n\t * SPICE Simulations\n');
     
     if tlm.conf.log==1
         fprintf(fil,'\n\t * SPICE Simulations');
@@ -73,14 +69,14 @@ cd(tlm.conf.store);
                 while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                    tlm.sol.fre(i+1,:)=str2num(tlineread);
+                    tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                    tlm.sol.mesu.dcb(i+1,:)=str2num(tlineread);
+                    tlm.sol.mesu.dcb(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                     tlineread = fgetl(fid);
 %                    disp(tlineread);
-                    tlm.sol.mesu.pha(i+1,:)=str2num(tlineread);
-                    tlineread = fgetl(fid);
+                    tlm.sol.mesu.pha(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
+                    fgetl(fid); % Skip this record; advancing the file is required.
 %                    disp(tlineread);
                     i=i+1;
                 end
@@ -96,8 +92,8 @@ cd(tlm.conf.store);
             tlm.sol.spi(ii,1)=tlm.sol.fre(ii,2);
             tlm.sol.spi(ii,2)=tlm.sol.mesu.dcb(ii,1);
             tlm.sol.spi(ii,3)=tlm.sol.mesu.pha(ii,1)*180/pi;
-            tlm.sol.spi(ii,4)=real(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(j*tlm.sol.mesu.pha(ii,1)));
-            tlm.sol.spi(ii,5)=imag(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(j*tlm.sol.mesu.pha(ii,1)));
+            tlm.sol.spi(ii,4)=real(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(1i*tlm.sol.mesu.pha(ii,1)));
+            tlm.sol.spi(ii,5)=imag(10^(tlm.sol.mesu.dcb(ii,1)/20)*exp(1i*tlm.sol.mesu.pha(ii,1)));
         end
         
         if (tlm.sol.spi(1,3)==180 || tlm.sol.spi(1,3)==90)
@@ -165,22 +161,19 @@ cd(tlm.conf.store);
 
         saveas(3,'SPICE_Nyquist.emf');
     
-        Message=sprintf('\n\t\t . The SPI File has been exploited');
-        disp(Message);
+        fprintf('\n\t\t . The SPI File has been exploited\n');
         SPI=0;
     
     else
     
-        Message=sprintf('\n\t\t . The SPI File does not exist in the current result directory');
-        disp(Message);
+        fprintf('\n\t\t . The SPI File does not exist in the current result directory\n');
         SPI=1;
     
     end
     
     % Read the FEM results in the xx.fem file
     
-    Message=sprintf('\n\t * FEM Simulations');
-    disp(Message);
+    fprintf('\n\t * FEM Simulations\n');
     
     if tlm.conf.log==1
         fprintf(fil,'\n\t * FEM Simulations');
@@ -208,7 +201,7 @@ cd(tlm.conf.store);
                 while i<(imul*tlm.var.frequence.step+1)
                     tlineread = fgetl(fid);
 %                   disp(tlineread);
-                    tlm.sol.fem(i+1,:)=str2num(tlineread);
+                    tlm.sol.fem(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                     i=i+1;
                 end
                 break
@@ -225,8 +218,8 @@ cd(tlm.conf.store);
     
         imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
         for ii=1:1:(imul*tlm.var.frequence.step+1)
-            tlm.sol.val(ii,7)=real(10^(tlm.sol.fem(ii,2)/20)*exp(j*tlm.sol.fem(ii,3)*pi/180));
-            tlm.sol.val(ii,8)=imag(10^(tlm.sol.fem(ii,2)/20)*exp(j*tlm.sol.fem(ii,3)*pi/180));
+            tlm.sol.val(ii,7)=real(10^(tlm.sol.fem(ii,2)/20)*exp(1i*tlm.sol.fem(ii,3)*pi/180));
+            tlm.sol.val(ii,8)=imag(10^(tlm.sol.fem(ii,2)/20)*exp(1i*tlm.sol.fem(ii,3)*pi/180));
         end
 
         % Plot the Bode plot for the FEM Calculation
@@ -292,23 +285,20 @@ cd(tlm.conf.store);
 
         saveas(5,'FEM_Nyquist.emf');
 
-        Message=sprintf('\n\t\t . The FEM File has been exploited');
-        disp(Message);
+        fprintf('\n\t\t . The FEM File has been exploited\n');
 
         FEM=0;
     
     else
     
-        Message=sprintf('\n\t\t . The FEM File does not exist in the current result directory');
-        disp(Message);
+        fprintf('\n\t\t . The FEM File does not exist in the current result directory\n');
         FEM=1;
     
     end
 
     % Read the ANA results in the xx.ana file
     
-    Message=sprintf('\n\t * Analytical Simulations');
-    disp(Message);
+    fprintf('\n\t * Analytical Simulations\n');
     
     if tlm.conf.log==1
         fprintf(fil,'\n\t * Analytical Simulations');
@@ -334,7 +324,7 @@ cd(tlm.conf.store);
                 while i<(imul*tlm.var.frequence.step+1)
                     tlineread = fgetl(fid);
                    %disp(tlineread);
-                    tlm.sol.ana(i+1,:)=str2num(tlineread);
+                    tlm.sol.ana(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                     i=i+1;
                 end
                 break
@@ -347,8 +337,8 @@ cd(tlm.conf.store);
     
         imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
         for ii=1:1:(imul*tlm.var.frequence.step+1)
-            tlm.sol.val(ii,7)=real(10^(tlm.sol.ana(ii,2)/20)*exp(j*tlm.sol.ana(ii,3)*pi/180));
-            tlm.sol.val(ii,8)=imag(10^(tlm.sol.ana(ii,2)/20)*exp(j*tlm.sol.ana(ii,3)*pi/180));
+            tlm.sol.val(ii,7)=real(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
+            tlm.sol.val(ii,8)=imag(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
         end
 
         % Plot the Bode Plot for the Analytical Calculation
@@ -415,15 +405,13 @@ cd(tlm.conf.store);
 
         saveas(7,'ANA_Nyquist.emf');
     
-        Message=sprintf('\n\t\t . The ANA data has been exploited');
-        disp(Message);
+        fprintf('\n\t\t . The ANA data has been exploited\n');
 
         ANA=0;
     
     else
     
-        Message=sprintf('\n\t\t . The ANA File does not exist in the current result directory');
-        disp(Message);
+        fprintf('\n\t\t . The ANA File does not exist in the current result directory\n');
         ANA=1;
     
     end
@@ -586,8 +574,7 @@ cd(tlm.conf.store);
 %   Analysis of the 2D maps
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-Message=sprintf('\n Generate 2D Map for Electrical Potential');
-disp(Message);
+fprintf('\n Generate 2D Map for Electrical Potential\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n Generate 2D Map for Electrical Potential');
@@ -600,8 +587,7 @@ tlm.conf.Name0=tlm.conf.Name;
     
 % Read the SPICE Data (coordinates) in the xx.cor file and (voltage) in the xx.spi_cou file
 
-Message=sprintf('\n\t * SPICE Simulations');
-disp(Message);
+fprintf('\n\t * SPICE Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * SPICE Simulations');
@@ -618,8 +604,7 @@ if fid>=0       % The file exists
     fclose(fid);
     [tlm.var.Node1, tlm.var.X1, tlm.var.Y1, tlm.var.Z1] = textread(name1,'%u %f %f %f');
 else
-    Message=sprintf('\n\t\t . The COR File does not exist in the current result directory');
-    disp(Message);
+    fprintf('\n\t\t . The COR File does not exist in the current result directory\n');
     if tlm.conf.log==1
         fprintf(fil,'\n\t\t . The COR File does not exist in the current result directory');
         fprintf(fil,'\n '); 
@@ -648,6 +633,7 @@ for ii=1:1:3
     if fid>=0       % The file exists
 
         tlineref1='Variables:'; 
+        ind = zeros(1, 3 * size(fem_mesh_p, 2));
         tlineref2='Values:'; 
 
         i=0;
@@ -658,7 +644,7 @@ for ii=1:1:3
             tlineread = fgetl(fid);         % In the following algorithme, we keep the electrical potential on ibis (in the outer electrodes)
             C1 = strcmp(tlineref1,tlineread);
             if C1==1
-                tlineread = fgetl(fid);
+                fgetl(fid); % Skip this record; advancing the file is required.
                 while i<3*size(fem_mesh_p,2)
                     tlineread = fgetl(fid);
                     ind(jk)=0;
@@ -672,7 +658,7 @@ for ii=1:1:3
                     jk=jk+1;
                     C2 = strcmp(tlineref2,tlineread);
                     if C2==1
-                        tlineread = fgetl(fid);
+                        fgetl(fid); % Skip this record; advancing the file is required.
                         jk=0;
                         while i<size(fem_mesh_p,2)+cpt
                             tlineread = fgetl(fid);
@@ -680,7 +666,7 @@ for ii=1:1:3
                             if ind(i+1)==0
                                 disp(jk);
                                 disp(cpt);
-                                tlm.sol.mesu.ri(jk+1,:)=str2num(tlineread);
+                                tlm.sol.mesu.ri(jk+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
                                 jk=jk+1;
                             end
                             i=i+1;
@@ -698,8 +684,7 @@ for ii=1:1:3
             tlm.var.VoltSpice(k,ii)=tlm.sol.mesu.ri(k,1);
         end
         
-        Message=sprintf('\n\t\t . The SPI_COU file (%s.spi_cou) has been exploited',tlm.conf.Name);
-        disp(Message);
+        fprintf('\n\t\t . The SPI_COU file (%s.spi_cou) has been exploited\n',tlm.conf.Name);
             
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The SPI_COU file (%s.spi_cou) has been exploited',tlm.conf.Name);
@@ -710,8 +695,7 @@ for ii=1:1:3
     
     else
     
-        Message=sprintf('\n\t\t . The SPI_COU File (%s.spi_cou) does not exist in the current result directory',tlm.conf.Name);
-        disp(Message);
+        fprintf('\n\t\t . The SPI_COU File (%s.spi_cou) does not exist in the current result directory\n',tlm.conf.Name);
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The SPI_COU File (%s.spi_cou) does not exist in the current result directory',tlm.conf.Name);
             fprintf(fil,'\n '); 
@@ -743,8 +727,7 @@ for ii=1:1:3
         % Interpolate tlm.var.Volt1 (Spice data) on the regular (X1,Y1) grid
 
         if size(tlm.var.X1,1)~=size(tlm.var.Volt1,2)
-            Message=sprintf('\n\t\t . Error: The %s.cor and %s.spi_cou files doe not correspond',tlm.conf.Name,tlm.conf.Name);
-            disp(Message);
+            fprintf('\n\t\t . Error: The %s.cor and %s.spi_cou files doe not correspond\n',tlm.conf.Name,tlm.conf.Name);
             return
         else
             Res1=griddata(tlm.var.X1(:),tlm.var.Y1(:),tlm.var.Volt1(:),X1,Y1,'cubic');
@@ -812,8 +795,7 @@ end
 
 % Read the FEM Data (coordinates and voltage) in the xx.fem_cou file
 
-Message=sprintf('\n\t * FEM Simulations');
-disp(Message);
+fprintf('\n\t * FEM Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * FEM Simulations');
@@ -845,8 +827,7 @@ for ii=1:1:3
     
         fclose(fid);
     
-        Message=sprintf('\n\t\t . The FEM file (%s.fem_cou) has been exploited',tlm.conf.Name);
-        disp(Message);
+        fprintf('\n\t\t . The FEM file (%s.fem_cou) has been exploited\n',tlm.conf.Name);
         
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The FEM file (%s.fem_cou) has been exploited',tlm.conf.Name);
@@ -861,8 +842,7 @@ for ii=1:1:3
 
     else
     
-        Message=sprintf('\n\t\t . The FEM File (%s.fem_cou) does not exist in the current result directory',tlm.conf.Name);
-        disp(Message);
+        fprintf('\n\t\t . The FEM File (%s.fem_cou) does not exist in the current result directory\n',tlm.conf.Name);
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The FEM File (%s.fem_cou) does not exist in the current result directory',tlm.conf.Name);
             fprintf(fil,'\n '); 
@@ -975,12 +955,10 @@ for ii=1:1:3
 
         tlm.var.Moy1 = tlm.var.Moy1/size(fem_mesh_p,2);
 
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Spice & Fem] is: %u (Volt)', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Spice & Fem] is: %u (Volt)\n', ...
                         f,tlm.var.Moy1);
-        disp(Message);
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Spice & Fem] is: %u (%%)\n', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Spice & Fem] is: %u (%%)\n\n', ...
                         f,100*tlm.var.Moy1/tlm.var.v0/2);
-        disp(Message);
         
         if tlm.conf.points==1
             xlin4=linspace(-tlm.var.LargeurChambre/2,tlm.var.LargeurChambre/2,100);
@@ -1060,8 +1038,7 @@ for ii=1:1:3
     
 end
 
-Message=sprintf('\n\t * ANA Simulations');
-disp(Message);
+fprintf('\n\t * ANA Simulations\n');
     
 if tlm.conf.log==1
     fprintf(fil,'\n\t * ANA Simulations');
@@ -1095,8 +1072,7 @@ for ii=1:1:3
     
         fclose(fid);
     
-        Message=sprintf('\n\t\t . The ANA file (%s.ana_cou) has been exploited',tlm.conf.Name);
-        disp(Message);
+        fprintf('\n\t\t . The ANA file (%s.ana_cou) has been exploited\n',tlm.conf.Name);
         
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The ANA file (%s.ana_cou) has been exploited',tlm.conf.Name);
@@ -1107,8 +1083,7 @@ for ii=1:1:3
     
     else
     
-        Message=sprintf('\n\t\t . The ANA File (%s.ana_cou) does not exist in the current result directory',tlm.conf.Name);
-        disp(Message);
+        fprintf('\n\t\t . The ANA File (%s.ana_cou) does not exist in the current result directory\n',tlm.conf.Name);
         if tlm.conf.log==1
             fprintf(fil,'\n\t\t . The ANA File (%s.ana_cou) does not exist in the current result directory',tlm.conf.Name);
             fprintf(fil,'\n '); 
@@ -1221,12 +1196,10 @@ for ii=1:1:3
 
         tlm.var.Moy2 = tlm.var.Moy2/size(fem_mesh_p,2);
 
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Spice & Analytical] is: %u (Volt)', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Spice & Analytical] is: %u (Volt)\n', ...
                         f,tlm.var.Moy2);
-        disp(Message);
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Spice & Analytical] is: %u (%%)\n', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Spice & Analytical] is: %u (%%)\n\n', ...
                         f,100*tlm.var.Moy2/tlm.var.v0/2);
-        disp(Message);
         
         if tlm.conf.points==1
             xlin5=linspace(-tlm.var.LargeurChambre/2,tlm.var.LargeurChambre/2,100);
@@ -1327,12 +1300,10 @@ for ii=1:1:3
 
         tlm.var.Moy3 = tlm.var.Moy3/size(fem_mesh_p,2);
 
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Fem & Analytical] is: %u (Volt)', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Delta(V) [Fem & Analytical] is: %u (Volt)\n', ...
                         f,tlm.var.Moy3);
-        disp(Message);
-        Message=sprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Fem & Analytical] is: %u (%%)\n', ...
+        fprintf('\n\t\t\t At f=%u Hz, Mean Relative Error [Fem & Analytical] is: %u (%%)\n\n', ...
                         f,100*tlm.var.Moy3/tlm.var.v0/2);
-        disp(Message);
         
         if tlm.conf.points==1
             xlin6=linspace(-tlm.var.LargeurChambre/2,tlm.var.LargeurChambre/2,100);

@@ -35,6 +35,12 @@ fprintf(fid, '******************************************************************
 % Xyce-compatible analysis and output directives.
 fprintf(fid, '.AC DEC %f %f %f\n', tlm.var.frequence.step, tlm.var.frequence.min, tlm.var.frequence.max);
 
+% Direct sparse solver (KLU) for the DC operating point and the AC sweep.
+% Xyce otherwise switches to an iterative solver above ~10k unknowns in MPI
+% runs, which does not converge for high-contrast layers (double layer).
+fprintf(fid, '.OPTIONS LINSOL TYPE=KLU\n');
+fprintf(fid, '.OPTIONS LINSOL-AC TYPE=KLU\n');
+
 % I = V(return)/Rg. Keep the output columns compatible with Read3D.
 senseResistance = 50e-5;
 senseDB = 20*log10(senseResistance);
