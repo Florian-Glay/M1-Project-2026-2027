@@ -18,7 +18,11 @@ assert(strcmp(button.Enable,'on'));
 if nargin>1, exportapp(app.UIFigure,screenshot); end
 f=logspace(2,7,41)'; Z=1./(1e-3+1i*2*pi*f*1e-7);
 biocadPlotImpedance(app,'SPICE',f,Z,struct('min',f(1),'int',5e4,'max',f(end)));
-app.MainTabGroup.SelectedTab=app.SPICETab;
+simulation=findall(app.MainTabGroup,'Type','uitab','Tag','BiocadSimulationTab');
+assert(numel(simulation)==1);
+app.MainTabGroup.SelectedTab=simulation;
+simulationGroup=findall(simulation,'Type','uitabgroup','Tag','BiocadSimulationTabGroup');
+simulationGroup.SelectedTab=app.SPICETab;
 app.TabGroup_SPICE.SelectedTab=app.Nyquist_SPICETab;
 assert(numel(findall(app.UIAxes_Nyquist_SPICE,'Tag','BiocadFrequencyLabel'))==3);
 if nargin>1

@@ -5,6 +5,10 @@ function varargout = biocadStudyUI(action, app, varargin)
             hideResultToolbars(app);
             initControls(app);
             buildComparisonTab(app);
+            if hasResultTabs(app)
+                biocadSimulationUI('init', app);
+                buildSimulationComparisonTab(app);
+            end
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
@@ -18,6 +22,18 @@ function varargout = biocadStudyUI(action, app, varargin)
             executeStudy(app, varargin{1});
         otherwise
             error('BIOCAD:UnknownStudyAction', 'Unknown Study UI action.');
+    end
+end
+
+function tf = hasResultTabs(app)
+    names = {'SPICETab', 'FEMTab', 'ANATab'};
+    tf = true;
+    for k = 1:numel(names)
+        if (isstruct(app) && ~isfield(app, names{k})) || ...
+                (isobject(app) && ~isprop(app, names{k}))
+            tf = false;
+            return
+        end
     end
 end
 
@@ -65,6 +81,12 @@ function initControls(app)
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadSpiceHint', ...
         'Text', '', 'WordWrap', 'on', 'FontSize', 11, ...
         'Position', [26 6 500 52]);
+    uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputNameLabel', ...
+        'Text', 'Output simulation name', 'FontWeight', 'bold', ...
+        'Position', [300 10 145 22]);
+    uieditfield(app.ToolsPanel_Plot_STUDY, 'text', 'Tag', 'BiocadOutputName', ...
+        'Value', 'simulation', 'Position', [450 10 100 22], ...
+        'Tooltip', 'Prefix used for the result folder and generated files.');
     uilabel(app.RunStudy, 'Tag', 'BiocadMPITitle', 'Text', 'Parallel processes (SPICE)', ...
         'FontWeight', 'bold', 'Position', [170 96 186 22]);
     uispinner(app.RunStudy, 'Tag', 'BiocadMPIProcesses', ...
@@ -151,6 +173,8 @@ function executeStudy(app, nativeOnly)
         else
             assignAndRun(app);
             lines = buildSummary(app, toc(timerTotal));
+            biocadSimulationUI('studyComplete', app, ...
+                fullfile(app.settings.workingDir, app.lastResultFolderName));
         end
         try
             biocadGeometryUI('preview', app);
