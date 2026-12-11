@@ -43,6 +43,20 @@ function assignAndRun(app)
     tlm.conf.Mitocho = 0;
     tlm.conf.points = app.settings.probes;
     tlm.conf.mesh = app.MeshdensitySlider.Value;
+    electrodeSelection = biocadElectrodeUI('selection', app);
+    if ~isempty(electrodeSelection.source)
+        % Keep the run configuration serializable: COMSOL selection handles
+        % are useful for the preview but must not be sent to worker processes.
+        runSelection = electrodeSelection;
+        for k = 1:numel(runSelection.electrodes)
+            runSelection.electrodes(k).selectionObject = [];
+        end
+        runSelection.sourceElectrode.selectionObject = [];
+        runSelection.returnElectrode.selectionObject = [];
+        tlm.conf.electrodeSelection = runSelection;
+        tlm.conf.sourceElectrode = runSelection.sourceElectrode;
+        tlm.conf.returnElectrode = runSelection.returnElectrode;
+    end
 
     % 1. On récupère les valeurs et on les convertit en texte (string)
     study_val = num2str(app.StudynumberEditField.Value);

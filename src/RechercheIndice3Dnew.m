@@ -23,12 +23,18 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % Récupération des données de maillage globales
     global fem_mesh_p; % Noeuds (coordonnées)
     global fem_mesh_t; % Domaines
+    global fem_mesh_e;
 
     fprintf('\n\t . Recherche des indices du maillage ...');
 
     % --- 1. EXTRACTION DES COORDONNÉES CIBLES (HORS BOUCLE) ---
     % On récupère les coordonnées une seule fois pour gagner en vitesse
     scale = tlm.var.scale;
+    selectedPair = isfield(tlm.conf, 'electrodeSelection') && ...
+        isstruct(tlm.conf.electrodeSelection) && ...
+        isfield(tlm.conf.electrodeSelection, 'sourceElectrode') && ...
+        isfield(tlm.conf.electrodeSelection, 'returnElectrode');
+    if ~selectedPair
     
     % Points d'intérêt 
     try
@@ -47,19 +53,43 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     tlm.ind.pt.elec2 = find_node(coord_pt2); % Point sur l'électrode terminale
 
 
+    end
+
     % Resolve the COMSOL 3D selections and assign each domain its properties.
 
     % Determine the physical regions from COMSOL selections, not domain count.
     tlm.ind.dom.DoubleLayer = [];
     tlm.ind.dom.MilOrga = getDomainsByLabel(model, 'MilOrg');
-    tlm.ind.dom.elec1 = getDomainsByLabel(model, 'Electrode1');
-    tlm.ind.dom.elec2 = getDomainsByLabel(model, 'Electrode2');
+    if ~selectedPair
+        tlm.ind.dom.elec1 = getDomainsByLabel(model, 'Electrode1');
+        tlm.ind.dom.elec2 = getDomainsByLabel(model, 'Electrode2');
+    end
+    if selectedPair
+        returnDomains = selectedDomainEntities(tlm.conf.returnElectrode);
+        sourceDomains = selectedDomainEntities(tlm.conf.sourceElectrode);
+        if isempty(returnDomains) || isempty(sourceDomains) || any(ismember(returnDomains, sourceDomains))
+            error('BIOCAD:ElectrodePair', 'The selected electrodes must contain two different 3D domains.');
+        end
+        tlm.ind.dom.elec1 = returnDomains;
+        tlm.ind.dom.elec2 = sourceDomains;
+        tlm.ind.pt.elec1 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, returnDomains);
+        tlm.ind.pt.elec2 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, sourceDomains);
+        allElectrodeDomains = double(tlm.conf.electrodeSelection.allDomainEntities(:).');
+    else
+        allElectrodeDomains = [tlm.ind.dom.elec1(:); tlm.ind.dom.elec2(:)].';
+    end
 
     regions = {
         tlm.ind.dom.MilOrga, 'MilOrga';
         tlm.ind.dom.elec1,   'electrode';
         tlm.ind.dom.elec2,   'electrode'
     };
+    if selectedPair
+        unusedElectrodes = setdiff(allElectrodeDomains, [returnDomains sourceDomains]);
+        if ~isempty(unusedElectrodes)
+            regions(end + 1, :) = {unusedElectrodes, 'electrode'};
+        end
+    end
     optional = {
         'DoubleLayer', 'DoubleLayer';
         'Matrix',      'MilOrgb';
@@ -125,6 +155,28 @@ function idx = find_nearest_node(mesh_p, target)
     % Sécurité : si le point est à plus de 1 micron, on prévient
     if min_dist > (1e-6)^2
         warning('Le nœud le plus proche est très éloigné du point cible (dist^2 = %g)', min_dist);
+    end
+end
+
+function idx = findNodeForDomains(mesh_p, mesh_e, mesh_t, domains)
+    mask = ismember(double(mesh_t(:)), double(domains(:)));
+    if ~any(mask)
+        error('BIOCAD:ElectrodeMesh', 'No mesh element was found for the selected electrode domain.');
+    end
+    nodeIds = unique(double(mesh_e(:, mask))) + 1;
+    nodeIds = nodeIds(nodeIds >= 1 & nodeIds <= size(mesh_p, 2));
+    center = mean(double(mesh_p(:, nodeIds)), 2);
+    [~, local] = min(sum((double(mesh_p(:, nodeIds)) - center).^2, 1));
+    idx = nodeIds(local);
+end
+
+function domains = selectedDomainEntities(electrode)
+    if isfield(electrode, 'domainEntities') && ~isempty(electrode.domainEntities)
+        domains = double(electrode.domainEntities(:).');
+    elseif isfield(electrode, 'entities')
+        domains = double(electrode.entities(:).');
+    else
+        domains = [];
     end
 end
 
