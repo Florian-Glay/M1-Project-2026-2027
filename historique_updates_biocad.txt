@@ -1,5 +1,8 @@
 ================================================================================
 HISTORIQUE COMPLET DES MISES À JOUR ET ÉVOLUTIONS - APPLICATION BIOCAD
+DATE DE DÉBUT : 23/11/26
+DATE DE FIN (PREMIÈRE PÉRIODE) : 08/01/27
+DERNIÈRE UPDATE : 10/12/26 - 22:56
 Projet : M1-Project-2026-2027 (Simulation Bio-Impédance : SPICE / FEM / ANA)
 ================================================================================
 
@@ -140,4 +143,108 @@ apportées à l'application BIOCAD.
     (gestion des chaînes `string` vs `char` faisant échouer l'opérateur `&&`).
   * Validation des conventions de nommage COMSOL pour les modèles analytiques
     (bloc `Bioreactor` et ordre des électrodes `Electrode_1` / `Electrode_2`).
-================================================================================
+
+--------------------------------------------------------------------------------
+7. QUALITÉ DU CODE, REFONTE DE L'ONGLET GÉOMÉTRIE & HARMONISATION GRAPHIQUE
+--------------------------------------------------------------------------------
+- Résolution massive des diagnostics MATLAB (267/320 problèmes résolus, soit 83 %) :
+  * Correction de l'initialisation de la variable `fem` lors de l'appel au
+    modèle analytique 2D.
+  * Liaison des dimensions des doubles couches calculées dans le modèle
+    analytique 3D (ANA) à la formule d'impédance multicouche.
+  * Nettoyage dans `biocad.mlapp`, `src/` et `utils/` : préallocation des
+    listes de composants, renommage de variables locales en conflit avec les
+    propriétés `app`, sécurisation de l'exportation des axes et remplacement
+    des arguments inutilisés par `~`.
+- Refonte complète de l'onglet « Geometry & Mesh » (`utils/biocadGeometryUI.m`,
+  `utils/biocadMeshSettings.m` et `src/SolFEM3D.m`) :
+  * Ajout de l'aperçu 3D en temps réel du modèle `.mph` chargé.
+  * Intégration du bouton « Build » permettant de générer et visualiser le
+    maillage côte à côte avec la géométrie avant de lancer une simulation.
+  * Remplacement du curseur de densité par un menu déroulant reprenant les
+    9 niveaux standards de COMSOL (d'« Extremely fine » à « Extremely coarse »)
+    avec lecture décimale et application effective sur le modèle (validé sur
+    maillage réel : passage de 18 631 à 189 814 éléments).
+  * Masquage du champ « Mesh number » par défaut et remplacement par un
+    sélecteur automatique affiché uniquement si le modèle `.mph` contient
+    plusieurs séquences de maillage.
+- Harmonisation des graphiques d'impédance et cartes de potentiel
+  (`utils/biocadPlotImpedance.m`) :
+  * Unification du tracé des diagrammes de Nyquist et de Bode pour SPICE, FEM
+    et ANA, ajoutant les marqueurs de fréquences (`fmin`, `fint`, `fmax`),
+    les unités et les légendes sur les courbes SPICE.
+  * Correction de la lecture des colonnes de résultats FEM pour le diagramme
+    de Nyquist et ajout des unités et échelles de couleur sur les cartes de
+    potentiel.
+- Améliorations ergonomiques des onglets « Comparison » et « Résultats » :
+  * Réorganisation des seuils dans `utils/buildComparisonTab.m` (libellés
+    placés au-dessus des champs pour `Divergence threshold` et `Phase error
+    threshold`), suppression d'un champ en double et décalage des contrôles
+    d'exportation.
+  * Masquage du panneau redondant « Save All Figures / FILE » dans les
+    onglets SPICE, FEM et ANA pour agrandir la zone d'affichage des résultats.
+- Validation automatisée :
+  * Ajout de scripts de tests (`tests/testGeometryUI.m`,
+    `tests/testGeometryApplication.m` et `tests/testImpedancePlots.m`)
+    validant le maillage COMSOL et les annotations graphiques.
+
+--------------------------------------------------------------------------------
+8. IMPLÉMENTATION ET VALIDATION DES CAS TESTS ANALYTIQUES (CAS 1 & CAS 2)
+--------------------------------------------------------------------------------
+- Déploiement des premiers cas de validation numérique de référence (modèles
+  COMSOL `.mph` dédiés et exécution complète SPICE / FEM / ANA sous BIOCAD) :
+  * Cas test 1 — Milieu homogène à deux électrodes : parallélépipède
+    (L = 1 mm, S = 1 mm², sigma = 1,5 S/m, eps_r = 80), validation complète
+    de la résistance basse fréquence (R = 666,67 Ohms), de la capacité
+    (C = 0,708 pF) et de la fréquence de transition (~337 MHz) sur le module,
+    la phase et les parties réelle/imaginaire de Z.
+  * Cas test 2 — Milieu homogène avec double couche électrique : ajout de
+    deux doubles couches volumiques identiques aux électrodes d'injection
+    (C_dl = 100 nF par électrode, soit 0,1 F/m²), validation de la conservation
+    de la représentation distribuée dans SPICE et cohérence des paramètres
+    effectifs (sigma_dl, eps_dl, épaisseur e) entre FEM, SPICE et ANA.
+- Avancement de la feuille de route de validation :
+  * Cas 1 et Cas 2 opérationnels et validés ; prochaines étapes prévues sur
+    le Cas 3 (mesure à 4 points avec sondes de potentiel) et le Cas 4 (milieu
+    hétérogène à tranche centrale de matrice CM2) avant le retour sur la
+    géométrie TiC cylindrique.
+
+--------------------------------------------------------------------------------
+9. REFONTE DE L'ONGLET « SIMULATION », CARTES DE POTENTIEL & COMPARAISON INTER-SIMULATIONS
+--------------------------------------------------------------------------------
+- Unification de la navigation sous l'onglet principal « Simulation »
+  (`utils/biocadSimulationUI.m`, `utils/biocadStudyUI.m` et `utils/assignAndRun.m`) :
+  * Regroupement des 4 vues d'analyse (SPICE, FEM, ANA et Comparison) en
+    sous-onglets au sein d'un espace unique.
+  * Centralisation de la sélection du dossier d'étude dans l'en-tête de
+    « Simulation » (« Last simulation » et « Browse... »), avec réinitialisation
+    complète des panneaux avant chaque nouveau chargement.
+  * Ajout d'un champ « Output simulation name » avant le lancement d'une
+    étude (« Run ») pour définir le préfixe du dossier et des fichiers générés,
+    avec chargement automatique des résultats dans l'onglet « Simulation ».
+  * Structuration de chaque sous-onglet (SPICE, FEM, ANA) avec sa barre de
+    navigation dédiée : `Bode`, `Nyquist`, `V(fmin)`, `V(fint)` et `V(fmax)`.
+- Chargement des cartes spatiales de potentiel à l'import de dossier :
+  * Prise en charge de la lecture des fichiers de coupes (`*_fem_cou`,
+    `*_ana_cou`, `*_spi_cou` ou colonnes de potentiels du CSV Xyce) lors de
+    l'import manuel d'un dossier de simulation.
+  * Appariement automatique aux fréquences `fmin`, `fint` et `fmax`, lecture
+    robuste ligne par ligne et génération sécurisée des grilles 3D.
+- Nouveau module « Compare simulations » (comparaison inter-simulations,
+  `utils/buildSimulationComparisonTab.m` et `utils/compareSimulations.m`) :
+  * Sélection indépendante de deux dossiers de simulation distincts et choix
+    d'une méthode commune (SPICE, FEM ou ANA) ainsi que de la simulation de
+    référence.
+  * Tracé simultané des deux simulations sur les graphiques d'erreur
+    (module `|Z|` et phase, avec la référence affichée à 0 % / 0° sur une
+    échelle linéaire), seuils réglables et exportation multi-format.
+- Lisibilité et corrections supplémentaires :
+  * Simplification minimaliste des marqueurs de fréquence sur Bode et Nyquist
+    (point noir uniforme, trait-guide fin et étiquette décalée sur fond blanc
+    opaque pour éviter tout chevauchement avec les courbes).
+  * Correction de la gestion des modèles sans double couche (`eDL = 0 m`)
+    dans `src/SolANA3D.m` pour basculer automatiquement sur le modèle standard
+    sans déclencher d'erreur de géométrie.
+  * Raccourcissement des titres verticaux dans `utils/CompareResults.m` et
+    repositionnement des graphiques dans « Comparison » pour supprimer tout
+    chevauchement ou rognage.
