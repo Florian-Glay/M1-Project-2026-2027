@@ -57,6 +57,22 @@ function biocadPlotImpedance(app, method, f, Z, studyFrequency)
         addFrequencyAnnotation(axesList{3},real(Z(index)),-imag(Z(index)),labels{k}, ...
             directions(k,:),['BiocadFrequency_' roles{k}],~duplicate);
     end
+    cutoffFrequencies = estimateCutoffFrequencies(f,Z);
+    cutoffDirections = [1 -1; -1 1; 1 1; -1 -1];
+    for k=1:numel(cutoffFrequencies)
+        cutoff = cutoffFrequencies(k);
+        [~,index] = min(abs(log(f/cutoff)));
+        suffix = '';
+        if numel(cutoffFrequencies)>1, suffix=sprintf('%d',k); end
+        label = sprintf('fc%s = %s',suffix,formatHz(cutoff));
+        direction = cutoffDirections(mod(k-1,size(cutoffDirections,1))+1,:);
+        addFrequencyAnnotation(axesList{1},f(index),magnitude(index),label, ...
+            direction,['BiocadCutoff_' method '_mag_' num2str(k)],true);
+        addFrequencyAnnotation(axesList{2},f(index),phase(index),label, ...
+            direction,['BiocadCutoff_' method '_phase_' num2str(k)],true);
+        addFrequencyAnnotation(axesList{3},real(Z(index)),-imag(Z(index)),label, ...
+            direction,['BiocadCutoff_' method '_nyquist_' num2str(k)],true);
+    end
     for k=1:3
         hold(axesList{k},'off');
         legend(axesList{k},'show','Location','best','Interpreter','none');
@@ -113,4 +129,48 @@ function value=formatHz(f)
         scale=1; unit='Hz';
     end
     value=sprintf('%.4g %s',f/scale,unit);
+end
+
+function cutoffs=estimateCutoffFrequencies(f,Z)
+% Estimate one or more transition frequencies from phase/magnitude slopes.
+    f=f(:); Z=Z(:);
+    valid=isfinite(f) & f>0 & isfinite(Z);
+    f=f(valid); Z=Z(valid);
+    cutoffs=[];
+    if numel(f)<5, return; end
+    [f,order]=sort(f); Z=Z(order);
+    x=log10(f); candidates=zeros(0,2);
+    phase=unwrap(angle(Z))*180/pi;
+    if max(phase)-min(phase)>=20
+        candidates=[candidates; localPeaks(x,abs(diff(phase)./diff(x)),2)]; %#ok<AGROW>
+    end
+    magnitude=20*log10(abs(Z));
+    if max(magnitude)-min(magnitude)>=3
+        candidates=[candidates; localPeaks(x,abs(diff(magnitude)./diff(x)),0.3)]; %#ok<AGROW>
+    end
+    if isempty(candidates), return; end
+    [~,order]=sort(candidates(:,2),'descend'); selected=zeros(0,1);
+    for k=order(:).'
+        candidate=candidates(k,1);
+        if isempty(selected) || all(abs(candidate-selected)>=0.18)
+            selected(end+1,1)=candidate; %#ok<AGROW>
+        end
+    end
+    cutoffs=sort(10.^selected).';
+    cutoffs=cutoffs(cutoffs>f(1) & cutoffs<f(end));
+end
+
+function peaks=localPeaks(x,slope,minimumStrength)
+    peaks=zeros(0,2);
+    if numel(slope)<3, return; end
+    smoothSlope=conv(slope,ones(3,1)/3,'same');
+    threshold=max(minimumStrength,0.15*max(smoothSlope));
+    isPeak=smoothSlope(2:end-1)>=smoothSlope(1:end-2) & ...
+        smoothSlope(2:end-1)>=smoothSlope(3:end) & ...
+        smoothSlope(2:end-1)>=threshold;
+    indices=find(isPeak)+1;
+    for k=1:numel(indices)
+        i=indices(k);
+        peaks(end+1,:)=[0.5*(x(i)+x(i+1)),smoothSlope(i)]; %#ok<AGROW>
+    end
 end

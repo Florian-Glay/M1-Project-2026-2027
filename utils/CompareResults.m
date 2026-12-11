@@ -85,6 +85,7 @@ function res = loadResults(dirPath, name)
     res.name = name;
     res.loadWarnings = {};
     res.raw  = struct();
+    res.theory = loadTheoryMetadata(dirPath, name);
 
     fSpice = fullfile(dirPath, [name '.cir.FD.csv']);
     fFem   = fullfile(dirPath, [name '.fem']);
@@ -131,6 +132,78 @@ function res = storeRaw(res, method, r, msg, missingText)
         if ~isempty(msg)
             res.loadWarnings{end+1} = sprintf('%s: %s', method, msg);
         end
+    end
+end
+
+function theory = loadTheoryMetadata(dirPath, name)
+% Read optional analytical cutoff metadata beside a simulation result.
+    theory = struct('cutoffs', [], 'source', 'not available');
+    candidates = {fullfile(dirPath, 'README.md'), fullfile(dirPath, 'summary.txt'), ...
+                  fullfile(dirPath, 'theory.txt')};
+    for k = 1:numel(candidates)
+        file = candidates{k};
+        if ~exist(file, 'file'), continue; end
+        textData = fileread(file);
+        values = parseCutoffText(textData);
+        if ~isempty(values)
+            theory.cutoffs = unique(values, 'stable');
+            theory.source = file;
+            return
+        end
+    end
+
+    theory = theoryFromName(name, dirPath);
+end
+
+function values = parseCutoffText(textData)
+    values = [];
+    expr = '(?i)(?:cutoff frequency|transition[^\r\n]*|\bfc\b)[^\r\n]{0,100}?([0-9]+(?:\.[0-9]+)?)\s*(Hz|kHz|MHz|GHz)';
+    tokens = regexp(textData, expr, 'tokens');
+    for k = 1:numel(tokens)
+        value = str2double(tokens{k}{1});
+        unit = lower(tokens{k}{2});
+        scale = 1;
+        if strcmp(unit, 'khz'), scale = 1e3; end
+        if strcmp(unit, 'mhz'), scale = 1e6; end
+        if strcmp(unit, 'ghz'), scale = 1e9; end
+        if isfinite(value), values(end+1) = value * scale; end %#ok<AGROW>
+    end
+end
+
+function theory = theoryFromName(name, dirPath)
+% Built-in analytical expectations from the validation cases.
+    theory = struct('cutoffs', [], 'source', 'not available');
+    key = lower([char(name) ' ' char(dirPath)]);
+    eps0 = 8.8541878128e-12;
+    if contains(key, 'cas_1') || contains(key, 'homogene')
+        theory.cutoffs = 1.5 / (2*pi*eps0*80);
+        theory.source = 'analytical case 1: sigma = 1.5 S/m, epsr = 80';
+    elseif contains(key, 'cas_2') || contains(key, 'double')
+        rBulk = 666.67;
+        cDoubleLayer = 100e-9;
+        theory.cutoffs = [1 / (2*pi*rBulk*cDoubleLayer), ...
+                          1.5 / (2*pi*eps0*80)];
+        theory.source = 'analytical case 2: Cdl = 100 nF per electrode';
+    elseif contains(key, 'cas_3')
+        theory.cutoffs = 1.5 / (2*pi*eps0*80);
+        theory.source = 'analytical case 3: sigma = 1.5 S/m, epsr = 80';
+    elseif contains(key, 'cas_4') || contains(key, 'heterogene')
+        theory.cutoffs = [1.5 / (2*pi*eps0*80), 1.1 / (2*pi*eps0*75)];
+        theory.source = 'analytical case 4: characteristic frequencies of CM1 and CM2';
+    end
+end
+
+function theory = theoryForMethod(res, method)
+    theory = struct('cutoffs', [], 'source', 'not available');
+    if isfield(res, 'theory')
+        if isfield(res.theory, method)
+            theory = res.theory.(method);
+        elseif isfield(res.theory, 'cutoffs')
+            theory = res.theory;
+        end
+    end
+    if isempty(theory.cutoffs)
+        theory = theoryFromName(res.name, res.dir);
     end
 end
 
@@ -250,6 +323,8 @@ function res = computeComparison(res, opt)
 
     res.data = struct();
     res.cmp  = struct();
+    res.cutoffs = struct();
+    res.theoreticalCutoffs = struct();
     info = {};
 
     for k = 1:numel(methods)
@@ -266,6 +341,10 @@ function res = computeComparison(res, opt)
                 res.warnings{end+1} = sprintf('%s: %d reference frequencies are outside its range', m, nOut);
             end
         end
+        theory = theoryForMethod(res, m);
+        detected = estimateTransitionFrequencies(res.raw.(m).f, res.raw.(m).Z);
+        res.cutoffs.(m) = selectExpectedTransitions(detected, theory.cutoffs);
+        res.theoreticalCutoffs.(m) = theory.cutoffs;
     end
 
     Zr = res.data.(ref).Z;
@@ -382,6 +461,13 @@ function L = buildSummary(res)
         L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on the %s', res.reference, res.threshold, measureName(res));
     end
     L{end+1} = sprintf('Frequency range: %s to %s (%d points)', fmtFreq(f(1)), fmtFreq(f(end)), numel(f));
+    L{end+1} = 'Cutoff frequencies:';
+    for k = 1:numel(res.methods)
+        m = res.methods{k};
+        measured = formatFrequencyList(res.cutoffs.(m));
+        expected = formatFrequencyList(res.theoreticalCutoffs.(m));
+        L{end+1} = sprintf('  %s: detected %s | theoretical %s', m, measured, expected);
+    end
 
     for k = 1:numel(res.methods)
         m = res.methods{k};
@@ -472,6 +558,14 @@ function h = buildHtmlSummary(res)
                 c.nValid - c.nOver, c.nValid, phTxt, c.maxErrPhase, col, word)];
     end
 
+    cutoffRows = '';
+    for k = 1:numel(res.methods)
+        m = res.methods{k};
+        cutoffRows = [cutoffRows sprintf('<tr><td>%s</td><td>%s</td><td>%s</td></tr>', ...
+            htmlEsc(m), htmlEsc(formatFrequencyList(res.cutoffs.(m))), ...
+            htmlEsc(formatFrequencyList(res.theoreticalCutoffs.(m))))]; %#ok<AGROW>
+    end
+
     tip = '';
     if ~isempty(verdicts)
         if all(strcmp(verdicts, 'good'))
@@ -498,7 +592,9 @@ function h = buildHtmlSummary(res)
          sprintf('<div class="small">Reference: <b>%s</b> | accepted gap: %g %% | %s to %s</div>', ...
                  htmlEsc(res.reference), thr, fmtFreq(f(1)), fmtFreq(f(end))) ...
          sprintf('<table><tr><th>Method</th><th>Mean %s</th><th>Worst gap</th>', htmlEsc(measureName(res))) ...
-         '<th>Points in gap</th><th>Phase</th><th>Result</th></tr>' rows '</table>'];
+         '<th>Points in gap</th><th>Phase</th><th>Result</th></tr>' rows '</table>' ...
+         '<div class="small"><b>Cutoff frequencies</b></div>' ...
+         '<table><tr><th>Method</th><th>Detected</th><th>Theoretical</th></tr>' cutoffRows '</table>'];
     if ~isempty(tip)
         h = [h '<div class="small">' tip '</div>'];
     end
@@ -536,6 +632,14 @@ function s = fmtFreq(f)
     elseif f >= 1e3,   s = sprintf('%.3g kHz', f / 1e3);
     else,              s = sprintf('%.3g Hz', f);
     end
+end
+
+function s = formatFrequencyList(values)
+    values = values(isfinite(values) & values > 0);
+    if isempty(values), s = 'n/a'; return; end
+    labels = cell(1, numel(values));
+    for k = 1:numel(values), labels{k} = fmtFreq(values(k)); end
+    s = strjoin(labels, ', ');
 end
 
 function [fig, ax] = makeFigure(res, visible)
@@ -641,6 +745,7 @@ function drawComparison(res, ax)
     title(ax.Phase,  '');
     title(ax.Err,    '');
     legend(ax.Mag, labels, 'Location', 'best');
+    drawBodeCutoffMarkers(res, ax.Mag, ax.Phase);
 
     if isfield(res, 'differenceMode') && res.differenceMode
         drawDifferencePanels(res, ax, labels);
@@ -759,10 +864,16 @@ function drawDifferencePanels(res, ax, labels)
     xlim(ax.PhaseErr, [f(1) f(end)]); ylim(ax.PhaseErr, [-phaseRange phaseRange]);
     set(ax.Err, 'XScale', 'log', 'YScale', 'linear');
     set(ax.PhaseErr, 'XScale', 'log', 'YScale', 'linear');
+    ax.Err.FontSize = 9;
+    ax.PhaseErr.FontSize = 9;
     grid(ax.Err, 'on'); grid(ax.PhaseErr, 'on');
     xlabel(ax.Err, 'Frequency (Hz)'); xlabel(ax.PhaseErr, 'Frequency (Hz)');
-    ylabel(ax.Err, ['Amplitude difference vs ' ref ' (dB)']);
-    ylabel(ax.PhaseErr, ['Phase difference vs ' ref ' (deg)']);
+    ylabel(ax.Err, 'dA (dB)');
+    ylabel(ax.PhaseErr, 'dPhase (deg)');
+    ax.Err.YLabel.FontSize = 8;
+    ax.PhaseErr.YLabel.FontSize = 8;
+    ax.Err.Title.FontSize = 10;
+    ax.PhaseErr.Title.FontSize = 10;
     title(ax.Err, 'Amplitude difference');
     title(ax.PhaseErr, 'Phase difference');
     legend(ax.Err, [ampLines(:); ampOK; ampKO], ...
@@ -774,8 +885,139 @@ function drawDifferencePanels(res, ax, labels)
     hold(ax.Err, 'off'); hold(ax.PhaseErr, 'off');
 end
 
+function drawBodeCutoffMarkers(res, magAx, phaseAx)
+% Add one compact estimated transition-frequency marker per curve.
+% The test cases define an RC transition for the homogeneous medium; for
+% other models the value is estimated from the phase transition (or from
+% the magnitude transition when the phase is not sufficiently varying).
+    if ~isfield(res, 'raw') || ~isfield(res, 'data'), return; end
+    fCommon = res.freq(:);
+    directions = [1 1; 1 -1; -1 1; -1 -1];
+    for k = 1:numel(res.methods)
+        method = res.methods{k};
+        if ~isfield(res.raw, method) || ~isfield(res.data, method), continue; end
+        raw = res.raw.(method);
+        if isfield(res, 'cutoffs') && isfield(res.cutoffs, method)
+            cutoffs = res.cutoffs.(method);
+        else
+            cutoffs = estimateTransitionFrequencies(raw.f, raw.Z);
+        end
+        cutoffs = cutoffs(cutoffs >= fCommon(1) & cutoffs <= fCommon(end));
+        for j = 1:numel(cutoffs)
+            fc = cutoffs(j);
+            [~, idx] = min(abs(log(fCommon / fc)));
+            direction = directions(mod(k+j-2, size(directions,1))+1, :);
+            suffix = '';
+            if numel(cutoffs) > 1, suffix = sprintf('%d', j); end
+            label = sprintf('%s fc%s = %s', method, suffix, fmtFreq(fc));
+            markerIndex = (k-1) * max(numel(cutoffs), 1) + j;
+            addCutoffAnnotation(magAx, fCommon(idx), res.data.(method).magdB(idx), ...
+                label, direction, sprintf('BiocadCutoffMag_%s_%d', method, j), markerIndex);
+            addCutoffAnnotation(phaseAx, fCommon(idx), res.data.(method).phaseDeg(idx), ...
+                label, direction, sprintf('BiocadCutoffPhase_%s_%d', method, j), markerIndex);
+        end
+    end
+end
+
+function cutoffs = estimateTransitionFrequencies(f, Z)
+    f = f(:); Z = Z(:);
+    valid = isfinite(f) & f > 0 & isfinite(Z);
+    f = f(valid); Z = Z(valid);
+    cutoffs = [];
+    if numel(f) < 5, return; end
+    [f, order] = sort(f); Z = Z(order);
+    x = log10(f);
+    candidates = zeros(0, 2); % [log10(frequency), transition strength]
+
+    phase = unwrap(angle(Z)) * 180/pi;
+    if max(phase) - min(phase) >= 20
+        slope = abs(diff(phase) ./ diff(x));
+        candidates = [candidates; localTransitionPeaks(x, slope, 2)]; %#ok<AGROW>
+    end
+
+    magnitude = 20 * log10(abs(Z));
+    if max(magnitude) - min(magnitude) >= 3
+        slope = abs(diff(magnitude) ./ diff(x));
+        candidates = [candidates; localTransitionPeaks(x, slope, 0.3)]; %#ok<AGROW>
+    end
+    if isempty(candidates), return; end
+
+    [~, order] = sort(candidates(:,2), 'descend');
+    selected = zeros(0,1);
+    for k = order(:).'
+        candidate = candidates(k,1);
+        if isempty(selected) || all(abs(candidate - selected) >= 0.18)
+            selected(end+1,1) = candidate; %#ok<AGROW>
+        end
+    end
+    cutoffs = sort(10.^selected).';
+end
+
+function peaks = localTransitionPeaks(x, slope, minimumStrength)
+    peaks = zeros(0, 2);
+    if numel(slope) < 3, return; end
+    smoothSlope = conv(slope, ones(3,1)/3, 'same');
+    threshold = max(minimumStrength, 0.15 * max(smoothSlope));
+    isPeak = smoothSlope(2:end-1) >= smoothSlope(1:end-2) & ...
+             smoothSlope(2:end-1) >= smoothSlope(3:end) & ...
+             smoothSlope(2:end-1) >= threshold;
+    indices = find(isPeak) + 1;
+    for k = 1:numel(indices)
+        i = indices(k);
+        peaks(end+1,:) = [0.5 * (x(i) + x(i+1)), smoothSlope(i)]; %#ok<AGROW>
+    end
+end
+
+function selected = selectExpectedTransitions(detected, expected)
+% When analytical expectations exist, reject unrelated slope peaks and keep
+% the closest detected transition for each expected frequency.
+    detected = detected(isfinite(detected) & detected > 0);
+    expected = expected(isfinite(expected) & expected > 0);
+    if isempty(expected) || isempty(detected)
+        selected = detected;
+        return
+    end
+    selected = zeros(1, numel(expected));
+    for k = 1:numel(expected)
+        [~, i] = min(abs(log(detected / expected(k))));
+        if detected(i) / expected(k) >= 0.1 && detected(i) / expected(k) <= 10
+            selected(k) = detected(i);
+        end
+    end
+    selected = unique(selected(selected > 0), 'stable');
+    if isempty(selected), selected = detected; end
+end
+
+function addCutoffAnnotation(ax, x, y, label, direction, tag, curveIndex)
+% Compact black point + thin leader + small label box for a Bode curve.
+    xLimits = xlim(ax); yLimits = ylim(ax);
+    xSpan = diff(xLimits); ySpan = diff(yLimits);
+    if ~isfinite(xSpan) || xSpan <= 0, xSpan = max(abs(x), 1); end
+    if ~isfinite(ySpan) || ySpan <= 0, ySpan = max(abs(y), 1); end
+    if strcmp(ax.XScale, 'log')
+        anchorX = x * 10^(0.06 * direction(1));
+    else
+        anchorX = x + 0.06 * xSpan * direction(1);
+    end
+    anchorY = y + (0.08 + 0.08 * mod(curveIndex-1, 3)) * ySpan * direction(2);
+    plot(ax, x, y, 'k.', 'MarkerSize', 10, 'HandleVisibility', 'off', 'Tag', tag);
+    line(ax, [x anchorX], [y anchorY], 'Color', 'k', 'LineWidth', 0.55, ...
+        'HandleVisibility', 'off', 'Tag', 'BiocadCutoffLeader');
+    text(ax, anchorX, anchorY, [' ' label ' '], 'Color', 'k', 'FontSize', 7, ...
+        'Interpreter', 'none', 'BackgroundColor', 'w', 'Margin', 1, ...
+        'EdgeColor', [0.75 0.75 0.75], ...
+        'HorizontalAlignment', ternary(direction(1)>0, 'left', 'right'), ...
+        'VerticalAlignment', ternary(direction(2)>0, 'bottom', 'top'), ...
+        'HandleVisibility', 'off', 'Tag', 'BiocadCutoffLabel');
+    xlim(ax, xLimits); ylim(ax, yLimits);
+end
+
 function e = errOf(c)
     if isfield(c, 'errSelPct'), e = c.errSelPct(:); else, e = abs(c.errMagPct(:)); end
+end
+
+function value = ternary(condition, whenTrue, whenFalse)
+    if condition, value = whenTrue; else, value = whenFalse; end
 end
 
 function files = exportComparison(res, formats, outDir)

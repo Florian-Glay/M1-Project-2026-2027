@@ -157,6 +157,7 @@ function executeStudy(app, nativeOnly)
     app.RunButton.Enable = 'off';
     app.PreviewallButton.Enable = 'off';
     biocadGeometryUI('busy', app, true);
+    biocadElectrodeUI('busy', app, true);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     spinner.Enable = 'off';
     guard = onCleanup(@() restoreControls(app, startDir));
@@ -257,6 +258,7 @@ function restoreControls(app, startDir)
         return
     end
     biocadGeometryUI('busy', app, false);
+    biocadElectrodeUI('busy', app, false);
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
