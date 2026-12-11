@@ -39,11 +39,13 @@ clear global fem_mesh_p;
 clear global fem_mesh_t;
 clear global fem_mesh_e;
 clear global fem_mesh_f;
+clear global fem_mesh_f_entity;
 
 global fem_mesh_p;
 global fem_mesh_t;
 global fem_mesh_e;
 global fem_mesh_f; % les faces du maillage (pour les conditions aux limites)
+global fem_mesh_f_entity; % domaine frontière COMSOL de chaque face
 
 [~, meshdata] = mphmeshstats(tlm.model, tlm.conf.mesh_label);
 
@@ -149,7 +151,38 @@ if (tlm.conf.dim==2)
 else
     fem_mesh_t(:,:)=model.component('comp1').mesh(tlm.conf.mesh_label).getElemEntity('tet');%store for each tetrahedron the domain (number) it belongs to
     fem_mesh_e(:,:)=model.component('comp1').mesh(tlm.conf.mesh_label).getElem('tet'); % nodes numbers (from 0) of the 4 nodes of the current elements
-    fem_mesh_f(:,:)=meshdata.elem{3};
+    % Keep the boundary triangles together with their COMSOL boundary
+    % entities.  A TiC electrode is often a boundary (face), not a 3D
+    % domain, so its mesh nodes must be recovered from this mapping.
+    fem_mesh_f = [];
+    fem_mesh_f_entity = [];
+    try
+        meshTypes = cellstr(string(meshdata.types));
+        faceType = find(strcmpi(meshTypes, 'tri'), 1, 'first');
+        if ~isempty(faceType)
+            fem_mesh_f = meshdata.elem{faceType};
+            fem_mesh_f_entity = meshdata.elementity{faceType};
+        end
+    catch
+        % Older LiveLink versions may not expose the type names.  The
+        % fallback below handles those versions.
+        fem_mesh_f = [];
+        fem_mesh_f_entity = [];
+    end
+    if isempty(fem_mesh_f) || isempty(fem_mesh_f_entity)
+        % Fallback for LiveLink versions that do not return the type list in
+        % the full mesh-data structure.
+        try
+            [~, boundaryData] = mphmeshstats(tlm.model, tlm.conf.mesh_label, 'type', 'tri');
+            fem_mesh_f = boundaryData.elem{1};
+            fem_mesh_f_entity = boundaryData.elementity{1};
+        catch
+            % Domain electrodes still work when boundary mesh data is not
+            % available; a face electrode will report a precise error later.
+            fem_mesh_f = [];
+            fem_mesh_f_entity = [];
+        end
+    end
 end
              
 % Search for the numbers of the points PT1, PT2, ... in the global mesh

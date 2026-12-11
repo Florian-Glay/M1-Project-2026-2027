@@ -17,6 +17,13 @@
 
 function [tlm,model]=SolANA3D(tlm,model)
 
+global fem_mesh_p fem_mesh_e fem_mesh_t;
+% Imported 3D models such as TiC do not necessarily contain BIOCAD's
+% historical geometry variables.  Build the missing analytical geometry
+% from the selected electrode mesh faces before evaluating the formula.
+tlm = ensureAnalyticalGeometry(tlm, double(fem_mesh_p), ...
+    double(fem_mesh_e), double(fem_mesh_t));
+
 hasDoubleLayer = isfield(tlm.ind.dom, 'DoubleLayer') && ~isempty(tlm.ind.dom.DoubleLayer);
 eDL = 0;
 if hasDoubleLayer && tlm.conf.points == 2
@@ -38,7 +45,6 @@ tlm.sol.fre=[];
 %Turn off duplicate data point warning.
 warning off MATLAB:griddata:DuplicateDataPoints
 
-global fem_mesh_p fem_mesh_e fem_mesh_t;
 if hasDoubleLayer
     if tlm.conf.points ~= 2 || tlm.conf.Cell ~= 0
         error('BIOCAD:AnalyticalGeometry', 'Layered ANA requires a two-electrode, cell-free model.');
@@ -608,4 +614,154 @@ for ij=1:1:3
 end
 
 tlm.conf.Name=tlm.conf.Name0;
+
+function tlm = ensureAnalyticalGeometry(tlm, meshP, meshE, meshT)
+% Fill the legacy slab parameters when an imported COMSOL model only
+% provides selected boundary electrodes.  ANA then represents that model
+% by an equivalent homogeneous slab; SPICE/FEM remain the full model.
+    if ~isfield(tlm, 'var'), tlm.var = struct(); end
+    nodes1 = electrodeNodes(tlm, 'elec1', meshE, meshT, size(meshP, 2));
+    nodes2 = electrodeNodes(tlm, 'elec2', meshE, meshT, size(meshP, 2));
+    if isempty(nodes1) || isempty(nodes2)
+        return
+    end
+
+    center1 = mean(meshP(:, nodes1), 2);
+    center2 = mean(meshP(:, nodes2), 2);
+    separation = norm(center2 - center1);
+    if ~isfinite(separation) || separation <= 0
+        return
+    end
+
+    area1 = surfaceBoxArea(meshP(:, nodes1));
+    area2 = surfaceBoxArea(meshP(:, nodes2));
+    area = mean([area1 area2]);
+    if ~isfinite(area) || area <= 0
+        area = max(separation^2, eps);
+    end
+    span = max(meshP(:, nodes1), [], 2) - min(meshP(:, nodes1), [], 2);
+    span = sort(span(span > max(separation, 1) * 1e-12), 'descend');
+    if numel(span) >= 1
+        width = span(1);
+    else
+        width = sqrt(area);
+    end
+    thickness = area / max(width, eps);
+
+    missing = false;
+    [tlm.var, missing] = setPositiveDefault(tlm.var, 'EcartementElectrode', separation, missing);
+    [tlm.var, missing] = setPositiveDefault(tlm.var, 'LongueurChambre', separation, missing);
+    [tlm.var, missing] = setPositiveDefault(tlm.var, 'LargeurChambre', width, missing);
+    [tlm.var, missing] = setPositiveDefault(tlm.var, 'EpaisseurChambre', thickness, missing);
+    [tlm.var, missing] = setDefault(tlm.var, 'LargeurElectrode', 0, missing);
+    [tlm.var, missing] = setDefault(tlm.var, 'LongueurElectrode', 0, missing);
+    [tlm.var, missing] = setDefault(tlm.var, 'EpaisseurElectrode', 0, missing);
+
+    origin = (center1 + center2) / 2;
+    [tlm.var, missing] = setDefault(tlm.var, 'OrigineX', origin(1), missing);
+    [tlm.var, missing] = setDefault(tlm.var, 'OrigineY', origin(2), missing);
+    [tlm.var, missing] = setDefault(tlm.var, 'OrigineZ', origin(3), missing);
+
+    if ~isfield(tlm.var, 'DecentrageXCellule') || tlm.conf.Cell == 0
+        tlm.var.DecentrageXCellule = origin(1);
+    end
+    if ~isfield(tlm.var, 'DecentrageYCellule') || tlm.conf.Cell == 0
+        tlm.var.DecentrageYCellule = origin(2);
+    end
+    if ~isfield(tlm.var, 'DecentrageZCellule') || tlm.conf.Cell == 0
+        tlm.var.DecentrageZCellule = origin(3);
+    end
+
+    if missing
+        [sigEff, epsEff] = effectiveMedium(tlm, meshP, meshE, meshT);
+        if ~isempty(sigEff) && isfinite(sigEff) && sigEff > 0
+            tlm.var.sig.MilOrga = sigEff;
+            tlm.var.eps.MilOrga = epsEff;
+        end
+        tlm.var.anaEquivalentGeometry = true;
+        fprintf('\n\t . ANA: imported 3D geometry mapped to an equivalent slab (L = %.6g m, A = %.6g m^2).\n', ...
+            separation, area);
+    end
+end
+
+function nodes = electrodeNodes(tlm, name, meshE, meshT, nodeCount)
+    nodes = [];
+    if isfield(tlm, 'ind') && isfield(tlm.ind, 'electrodeNodes') && ...
+            isfield(tlm.ind.electrodeNodes, name)
+        nodes = unique(double(tlm.ind.electrodeNodes.(name)(:)));
+    elseif isfield(tlm, 'ind') && isfield(tlm.ind, 'dom') && ...
+            isfield(tlm.ind.dom, name) && ~isempty(tlm.ind.dom.(name))
+        mask = ismember(double(meshT(:)), double(tlm.ind.dom.(name)(:)));
+        if any(mask)
+            nodes = unique(double(meshE(:, mask))) + 1;
+        end
+    end
+    nodes = nodes(nodes >= 1 & nodes <= nodeCount);
+end
+
+function area = surfaceBoxArea(points)
+    span = max(points, [], 2) - min(points, [], 2);
+    span = sort(span, 'descend');
+    positive = span(span > max(max(span), 1) * 1e-12);
+    if numel(positive) >= 2
+        area = positive(1) * positive(2);
+    elseif ~isempty(positive)
+        area = positive(1)^2;
+    else
+        area = 0;
+    end
+end
+
+function [v, changed] = setPositiveDefault(v, name, value, changed)
+    if ~isfield(v, name) || isempty(v.(name)) || ~isnumeric(v.(name)) || ...
+            ~isscalar(v.(name)) || ~isfinite(v.(name)) || v.(name) <= 0
+        v.(name) = value;
+        changed = true;
+    end
+end
+
+function [v, changed] = setDefault(v, name, value, changed)
+    if ~isfield(v, name) || isempty(v.(name)) || ~isnumeric(v.(name)) || ...
+            ~isscalar(v.(name)) || ~isfinite(v.(name))
+        v.(name) = value;
+        changed = true;
+    end
+end
+
+function [sigEff, epsEff] = effectiveMedium(tlm, meshP, meshE, meshT)
+    sigEff = []; epsEff = [];
+    if ~isfield(tlm, 'dom') || ~isfield(tlm.dom, 'sig') || ...
+            ~isfield(tlm.dom, 'eps')
+        return
+    end
+    tetra = double(meshE) + 1;
+    domains = double(meshT(:));
+    if size(tetra, 1) ~= 4 || numel(domains) ~= size(tetra, 2)
+        return
+    end
+    p1 = meshP(:, tetra(1, :));
+    p2 = meshP(:, tetra(2, :));
+    p3 = meshP(:, tetra(3, :));
+    p4 = meshP(:, tetra(4, :));
+    volumes = abs(sum((p2-p1) .* cross(p3-p1, p4-p1, 1), 1)) / 6;
+    electrodeDomains = [];
+    if isfield(tlm, 'ind') && isfield(tlm.ind, 'dom')
+        for name = {'elec1','elec2'}
+            if isfield(tlm.ind.dom, name{1})
+                electrodeDomains = [electrodeDomains, double(tlm.ind.dom.(name{1})(:).')]; %#ok<AGROW>
+            end
+        end
+    end
+    mask = volumes > 0 & ~ismember(domains, electrodeDomains);
+    valid = domains(mask) >= 1 & domains(mask) <= numel(tlm.dom.sig);
+    maskIdx = find(mask);
+    maskIdx = maskIdx(valid);
+    if isempty(maskIdx), return; end
+    weights = volumes(maskIdx);
+    sigValues = tlm.dom.sig(domains(maskIdx));
+    epsValues = tlm.dom.eps(domains(maskIdx));
+    total = sum(weights);
+    sigEff = sum(weights(:) .* sigValues(:)) / total;
+    epsEff = sum(weights(:) .* epsValues(:)) / total;
+end
 

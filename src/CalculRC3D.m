@@ -45,9 +45,16 @@ function ties = electrodeTies(tlm, elements, domains)
     if isfield(tlm.ind.pt, 'elec2'), refs(end+1) = tlm.ind.pt.elec2; end
     for k = 1:numel(doms)
         if ~isfield(tlm.ind.dom, doms{k}), continue, end
-        tets = ismember(domains(:), tlm.ind.dom.(doms{k}));
-        if ~any(tets), continue, end
-        nodes = unique(elements(:, tets));
+        nodes = [];
+        if isfield(tlm.ind, 'electrodeNodes') && ...
+                isfield(tlm.ind.electrodeNodes, doms{k}) && ...
+                ~isempty(tlm.ind.electrodeNodes.(doms{k}))
+            nodes = unique(double(tlm.ind.electrodeNodes.(doms{k})(:)));
+        else
+            tets = ismember(domains(:), tlm.ind.dom.(doms{k}));
+            if ~any(tets), continue, end
+            nodes = unique(elements(:, tets));
+        end
         ref = refs(ismember(refs, nodes));
         if numel(ref) ~= 1
             warning('BIOCAD:ElectrodeNode', ...

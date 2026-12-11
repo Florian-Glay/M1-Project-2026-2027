@@ -57,6 +57,7 @@ end
 
 function initControls(app)
     % Keep values used by assignAndRun, but remove technical fields from Study.
+    setDefaultFrequencyDomain(app);
     hidden = {'StudynumberEditFieldLabel','StudynumberEditField', ...
         'TerminalnumberEditFieldLabel','TerminalnumberEditField'};
     for k = 1:numel(hidden)
@@ -116,6 +117,38 @@ function initControls(app)
     refreshLimit(app);
 end
 
+function setDefaultFrequencyDomain(app)
+    % Frequency defaults used for a new BIOCAD session.
+    setNumericDefault(app, 'minFrequencyEditField', 100);
+    setDropDownDefault(app, 'minFrequencyUnitDropDown', 'Hz');
+    setNumericDefault(app, 'intFrequencyEditField', 100);
+    setDropDownDefault(app, 'intFrequencyUnitDropDown', 'kHz');
+    setNumericDefault(app, 'maxFrequencyEditField', 1e4);
+    setDropDownDefault(app, 'maxFrequencyUnitDropDown', 'MHz');
+    setNumericDefault(app, 'PointsperdecadeEditField', 9);
+end
+
+function setNumericDefault(app, name, value)
+    if hasAppField(app, name)
+        app.(name).Value = value;
+    end
+end
+
+function setDropDownDefault(app, name, value)
+    if ~hasAppField(app, name), return; end
+    control = app.(name);
+    if any(string(control.ItemsData) == string(value))
+        control.Value = value;
+    elseif any(string(control.Items) == string(value))
+        control.Value = value;
+    end
+end
+
+function tf = hasAppField(app, name)
+    tf = (isstruct(app) && isfield(app, name)) || ...
+        (isobject(app) && isprop(app, name));
+end
+
 function refreshLimit(app)
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     label = findall(app.RunStudy, 'Tag', 'BiocadMPILimitLabel');
@@ -167,10 +200,11 @@ function executeStudy(app, nativeOnly)
     drawnow;
     try
         if nativeOnly
-            runNativeTiC(app);
+            nativeResult = runNativeTiC(app);
+            biocadSimulationUI('studyComplete', app, nativeResult.resultFolder);
             lines = {sprintf('Total study time: %.2f s', toc(timerTotal)); ...
-                'Native COMSOL FEM study. Xyce / MPI not used.'; ...
-                ['Output folder: ' char(app.settings.workingDir)]};
+                'TiC study completed: native COMSOL FEM + SPICE + ANA.'; ...
+                ['Output folder: ' char(nativeResult.resultFolder)]};
         else
             assignAndRun(app);
             lines = buildSummary(app, toc(timerTotal));
