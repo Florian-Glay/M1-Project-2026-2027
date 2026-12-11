@@ -45,12 +45,11 @@ function assignAndRun(app)
     tlm.conf.mesh = app.MeshdensitySlider.Value;
 
     % 1. On récupère les valeurs et on les convertit en texte (string)
-    mesh_val = num2str(app.MeshnumberEditField.Value);
     study_val = num2str(app.StudynumberEditField.Value);
     term_val = num2str(app.TerminalnumberEditField.Value); 
 
     % 2. On les assemble avec des crochets (méthode la plus rapide en MATLAB)
-    tlm.conf.mesh_label = ['mesh', mesh_val];
+    tlm.conf.mesh_label = biocadGeometryUI('selection', app);
     tlm.conf.study_label = ['std', study_val];
     tlm.conf.admitance = ['ec.Y', term_val, term_val];
         
@@ -79,9 +78,18 @@ function assignAndRun(app)
     
     tlm.conf.Shape = 0; % biocells shape = ellipsoidal
     
-    currentDate = string(datetime);
-    tlm.conf.Name = strcat('Simul ',strrep(currentDate, ':', '-'));
-    tlm.conf.Name = strrep(tlm.conf.Name, ' ', '_');
+    nameField = findall(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputName');
+    if isempty(nameField)
+        error('BIOCAD:OutputName', 'The output simulation name field is unavailable.');
+    end
+    outputName = strtrim(char(string(nameField(1).Value)));
+    outputName = regexprep(outputName, '[<>:"/\\|?*]', '_');
+    outputName = regexprep(outputName, '\s+', '_');
+    outputName = regexprep(outputName, '^\.+$', '');
+    if isempty(outputName)
+        error('BIOCAD:OutputName', 'Enter a valid output simulation name before running the study.');
+    end
+    tlm.conf.Name = outputName;
     
     mkdir(tlm.conf.store, tlm.conf.Name)
     cd(strcat(tlm.conf.store, "\", tlm.conf.Name))
@@ -160,8 +168,7 @@ function assignAndRun(app)
     end
     
     % Adapt model mesh density based on user input
-    app.loadedModel.model.mesh(tlm.conf.mesh_label).feature('size').set('hauto',tlm.conf.mesh);
-    app.loadedModel.model.mesh(tlm.conf.mesh_label).run;
+    biocadGeometryUI('run', app);
     
     %tlm.model = app.loadedModel.model;
     

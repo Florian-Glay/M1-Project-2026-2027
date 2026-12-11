@@ -192,6 +192,7 @@ function tlm = IniGeoPhy(tlm, model, app)
     
     % --- Conductivities (S/m) ---
     tlm.var.sig.electrode   = app.Gold_conduct.Value;
+    tlm.var.sig.DoubleLayer = app.DoubleLayer_conduct.Value;
     tlm.var.sig.MilOrga     = app.CM1_conduct.Value;
     tlm.var.sig.MilOrgb     = app.CM2_conduct.Value;
     tlm.var.sig.PDMS        = app.PDMS_conduct.Value;
@@ -218,6 +219,7 @@ function tlm = IniGeoPhy(tlm, model, app)
     tlm.var.eps0 = 8.854187817e-012; % Dielectric Permittivity of Vacuum
     
     tlm.var.eps.electrode   = app.Gold_permit.Value * tlm.var.eps0;
+    tlm.var.eps.DoubleLayer = app.DoubleLayer_permit.Value * tlm.var.eps0;
     tlm.var.eps.MilOrga     = app.CM1_permit.Value  * tlm.var.eps0;
     tlm.var.eps.MilOrgb     = app.CM2_permit.Value  * tlm.var.eps0;
     tlm.var.eps.PDMS        = app.PDMS_permit.Value  * tlm.var.eps0;
