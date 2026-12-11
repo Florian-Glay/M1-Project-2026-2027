@@ -7,6 +7,7 @@ function res = CompareResults(src, varargin)
     addParameter(p, 'Threshold', 1);
     addParameter(p, 'Measure',   'complex');
     addParameter(p, 'PhaseThreshold', 5);
+    addParameter(p, 'DifferenceMode', false);
     addParameter(p, 'Name',      '');
     addParameter(p, 'Axes',      []);
     addParameter(p, 'Plot',      false);
@@ -53,6 +54,7 @@ function res = CompareResults(src, varargin)
         return
     end
 
+    res.differenceMode = logical(opt.DifferenceMode);
     res = computeComparison(res, opt);
 
     if ~isempty(opt.Axes)
@@ -372,8 +374,13 @@ function L = buildSummary(res)
     f = res.freq;
     L = {};
     L{end+1} = sprintf('Simulation: %s', res.name);
-    L{end+1} = sprintf('Phase error threshold: %g deg', res.phaseThreshold);
-    L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on the %s', res.reference, res.threshold, measureName(res));
+    if isfield(res, 'differenceMode') && res.differenceMode
+        L{end+1} = sprintf('Phase difference threshold: %g deg', res.phaseThreshold);
+        L{end+1} = sprintf('Reference: %s   |   Amplitude difference threshold: %g dB', res.reference, res.threshold);
+    else
+        L{end+1} = sprintf('Phase error threshold: %g deg', res.phaseThreshold);
+        L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on the %s', res.reference, res.threshold, measureName(res));
+    end
     L{end+1} = sprintf('Frequency range: %s to %s (%d points)', fmtFreq(f(1)), fmtFreq(f(end)), numel(f));
 
     for k = 1:numel(res.methods)
@@ -635,6 +642,11 @@ function drawComparison(res, ax)
     title(ax.Err,    '');
     legend(ax.Mag, labels, 'Location', 'best');
 
+    if isfield(res, 'differenceMode') && res.differenceMode
+        drawDifferencePanels(res, ax, labels);
+        return
+    end
+
     % Absolute circular phase difference in degrees: valid even at zero phase.
     % Keep compatibility with callers supplying only the original three axes.
     if isfield(ax, 'PhaseErr')
@@ -686,6 +698,80 @@ function drawComparison(res, ax)
         hold(ax.PhaseErr, 'off');
     end
 
+end
+
+function drawDifferencePanels(res, ax, labels)
+% Display signed amplitude and phase differences relative to the reference.
+    f = res.freq;
+    methods = res.methods;
+    ref = res.reference;
+    refData = res.data.(ref);
+    ampThreshold = res.threshold;
+    phaseThreshold = res.phaseThreshold;
+
+    cla(ax.Err); cla(ax.PhaseErr);
+    hold(ax.Err, 'on'); hold(ax.PhaseErr, 'on');
+    ampValues = []; phaseValues = [];
+    ampLines = gobjects(0); phaseLines = gobjects(0);
+    ampLabels = {}; phaseLabels = {};
+    for k = 1:numel(methods)
+        method = methods{k};
+        if strcmp(method, ref)
+            ampDiff = zeros(size(f));
+            phaseDiff = zeros(size(f));
+            lineStyle = '--';
+            label = [method ' (reference, 0)'];
+        else
+            data = res.data.(method);
+            ampDiff = data.magdB - refData.magdB;
+            phaseDiff = res.cmp.(method).errPhaseDeg;
+            lineStyle = '-';
+            label = method;
+        end
+        ampValues = [ampValues; ampDiff(:)]; %#ok<AGROW>
+        phaseValues = [phaseValues; phaseDiff(:)]; %#ok<AGROW>
+        ampLines(end+1) = plot(ax.Err, f, ampDiff, lineStyle, ...
+            'Color', methodColor(method), 'LineWidth', 1.5);
+        phaseLines(end+1) = plot(ax.PhaseErr, f, phaseDiff, lineStyle, ...
+            'Color', methodColor(method), 'LineWidth', 1.5);
+        ampLabels{end+1} = label; %#ok<AGROW>
+        phaseLabels{end+1} = label; %#ok<AGROW>
+    end
+
+    ampRange = max([abs(ampValues(:)); ampThreshold; 1e-9]) * 1.2;
+    phaseRange = max([abs(phaseValues(:)); phaseThreshold; 1e-9]) * 1.2;
+    ampOK = patch('Parent', ax.Err, 'XData', [f(1) f(end) f(end) f(1)], ...
+        'YData', [-ampThreshold -ampThreshold ampThreshold ampThreshold], ...
+        'FaceColor', [0.72 0.90 0.72], 'FaceAlpha', 0.5, 'EdgeColor', 'none');
+    ampKO = patch('Parent', ax.Err, 'XData', [f(1) f(end) f(end) f(1)], ...
+        'YData', [-ampRange -ampRange ampRange ampRange], ...
+        'FaceColor', [0.96 0.74 0.74], 'FaceAlpha', 0.25, 'EdgeColor', 'none');
+    phaseOK = patch('Parent', ax.PhaseErr, 'XData', [f(1) f(end) f(end) f(1)], ...
+        'YData', [-phaseThreshold -phaseThreshold phaseThreshold phaseThreshold], ...
+        'FaceColor', [0.72 0.90 0.72], 'FaceAlpha', 0.5, 'EdgeColor', 'none');
+    phaseKO = patch('Parent', ax.PhaseErr, 'XData', [f(1) f(end) f(end) f(1)], ...
+        'YData', [-phaseRange -phaseRange phaseRange phaseRange], ...
+        'FaceColor', [0.96 0.74 0.74], 'FaceAlpha', 0.25, 'EdgeColor', 'none');
+    uistack(ampLines, 'top');
+    uistack(phaseLines, 'top');
+
+    xlim(ax.Err, [f(1) f(end)]); ylim(ax.Err, [-ampRange ampRange]);
+    xlim(ax.PhaseErr, [f(1) f(end)]); ylim(ax.PhaseErr, [-phaseRange phaseRange]);
+    set(ax.Err, 'XScale', 'log', 'YScale', 'linear');
+    set(ax.PhaseErr, 'XScale', 'log', 'YScale', 'linear');
+    grid(ax.Err, 'on'); grid(ax.PhaseErr, 'on');
+    xlabel(ax.Err, 'Frequency (Hz)'); xlabel(ax.PhaseErr, 'Frequency (Hz)');
+    ylabel(ax.Err, ['Amplitude difference vs ' ref ' (dB)']);
+    ylabel(ax.PhaseErr, ['Phase difference vs ' ref ' (deg)']);
+    title(ax.Err, 'Amplitude difference');
+    title(ax.PhaseErr, 'Phase difference');
+    legend(ax.Err, [ampLines(:); ampOK; ampKO], ...
+        [ampLabels, {sprintf('Accepted amplitude gap (±%g dB)', ampThreshold), 'Outside gap'}], ...
+        'Location', 'best', 'FontSize', 8);
+    legend(ax.PhaseErr, [phaseLines(:); phaseOK; phaseKO], ...
+        [phaseLabels, {sprintf('Accepted phase gap (±%g deg)', phaseThreshold), 'Outside gap'}], ...
+        'Location', 'best', 'FontSize', 8);
+    hold(ax.Err, 'off'); hold(ax.PhaseErr, 'off');
 end
 
 function e = errOf(c)
