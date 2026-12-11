@@ -24,13 +24,13 @@ function buildSimulationComparisonTab(app)
     uilabel(settings,'Text','Reference simulation','FontWeight','bold');
     reference = uidropdown(settings,'Items',{'Simulation 1','Simulation 2'}, ...
         'ItemsData',{'SIM1','SIM2'},'ValueChangedFcn',@refresh);
-    uilabel(settings,'Text','Error measure','FontWeight','bold');
-    measure = uidropdown(settings,'Items',{'Complex: 100|Z-Zref|/|Zref|','Magnitude only: |Z|'}, ...
-        'ItemsData',{'complex','magnitude'},'ValueChangedFcn',@refresh);
-    uilabel(settings,'Text','Divergence threshold (%)','FontWeight','bold');
+    uilabel(settings,'Text','Difference measure','FontWeight','bold');
+    measure = uidropdown(settings,'Items',{'Amplitude difference (dB) + phase difference (deg)'}, ...
+        'ItemsData',{'complex'},'Value','complex','ValueChangedFcn',@refresh);
+    uilabel(settings,'Text','Amplitude difference threshold (dB)','FontWeight','bold');
     threshold = uieditfield(settings,'numeric','Value',1,'Limits',[0 Inf], ...
         'LowerLimitInclusive','off','ValueChangedFcn',@refresh);
-    uilabel(settings,'Text','Phase error threshold (deg)','FontWeight','bold');
+    uilabel(settings,'Text','Phase difference threshold (deg)','FontWeight','bold');
     phaseThreshold = uieditfield(settings,'numeric','Value',5,'Limits',[0 180], ...
         'LowerLimitInclusive','off','ValueChangedFcn',@refresh);
     uilabel(settings,'Text','Export formats','FontWeight','bold');
