@@ -1,0 +1,25 @@
+{
+  "source": "reconstructed on 2026-12-11 from the README (run made before BIOCAD saved its settings)",
+  "model_file": "milieu_homogene_2_electrodes_normal.mph",
+  "mesh_tag": "mesh1",
+  "mesh_density": 5,
+  "mesh_density_name": "Normal",
+  "mesh_nodes": 2267,
+  "mesh_elements": 11248,
+  "electrodes": 2,
+  "methods": [
+    "SPICE",
+    "FEM",
+    "ANA"
+  ],
+  "freq_min_Hz": 10,
+  "freq_max_Hz": 10000000000.0,
+  "freq_int_Hz": 500000.0,
+  "points_per_decade": 9,
+  "excitation": "voltage",
+  "voltage_V": 0.025,
+  "culture_medium": {
+    "sigma_S_per_m": 1.5,
+    "eps_r": 80
+  }
+}

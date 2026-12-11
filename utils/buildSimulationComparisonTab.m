@@ -1,5 +1,17 @@
-function buildSimulationComparisonTab(app)
+function buildSimulationComparisonTab(app, action, varargin)
 % Independent comparison workspace: two folders, one common solver.
+%   buildSimulationComparisonTab(app)                         builds the tab
+%   buildSimulationComparisonTab(app,'load',folder1,folder2)  loads two runs
+%       without the folder dialogs (Validation tab, tests)
+    if nargin >= 2 && strcmp(action, 'load')
+        existing = findall(app.MainTabGroup,'Tag','BiocadTwoSimulations');
+        if isempty(existing)
+            error('BIOCAD:CompareTab','The Compare simulations tab is not built.');
+        end
+        loader = getappdata(existing(1),'BiocadLoadFolders');
+        loader(varargin{:});
+        return
+    end
     if ~isempty(findall(app.MainTabGroup,'Tag','BiocadTwoSimulations')), return; end
     tab = uitab(app.MainTabGroup,'Title','Compare simulations','Tag','BiocadTwoSimulations');
     layout = uigridlayout(tab,[2 2]);
@@ -15,15 +27,18 @@ function buildSimulationComparisonTab(app)
     end
     panel = uipanel(layout,'BorderType','line');
     panel.Layout.Row = 2; panel.Layout.Column = 1;
-    settings = uigridlayout(panel,[15 1]);
+    settings = uigridlayout(panel,[17 1]);
     settings.Scrollable = 'on';
-    settings.RowHeight = {22,28,22,28,22,28,22,28,22,28,22,95,28,44,'1x'};
+    settings.RowHeight = {22,28,22,28,22,28,22,28,22,28,22,28,22,95,28,44,'1x'};
     settings.RowSpacing = 8;
     uilabel(settings,'Text','Method for both simulations','FontWeight','bold');
     method = uidropdown(settings,'Items',{'SPICE','FEM','ANA'},'Enable','off','ValueChangedFcn',@refresh);
     uilabel(settings,'Text','Reference simulation','FontWeight','bold');
     reference = uidropdown(settings,'Items',{'Simulation 1','Simulation 2'}, ...
         'ItemsData',{'SIM1','SIM2'},'ValueChangedFcn',@refresh);
+    uilabel(settings,'Text','Top plot','FontWeight','bold');
+    viewDrop = uidropdown(settings,'Items',{'Bode: |Z| (dB re 1 ohm)','Nyquist: -Im(Z) vs Re(Z)'}, ...
+        'ItemsData',{'bode','nyquist'},'ValueChangedFcn',@refresh);
     uilabel(settings,'Text','Error measure','FontWeight','bold');
     measure = uidropdown(settings,'Items',{'Complex: 100|Z-Zref|/|Zref|','Magnitude only: |Z|'}, ...
         'ItemsData',{'complex','magnitude'},'ValueChangedFcn',@refresh);
@@ -47,12 +62,21 @@ function buildSimulationComparisonTab(app)
     for k=1:4, axes.(fields{k}) = uiaxes(plots); end
     summary = uitextarea(plots,'Editable','off','Value',{'Select two simulations.'});
     loaded = {[],[]}; result = [];
+    setappdata(tab,'BiocadLoadFolders',@loadFolders);
 
     function choose(index)
         start = char(app.settings.workingDir);
         if ~isfolder(start), start = pwd; end
         folder = uigetdir(start,sprintf('Select simulation %d',index));
         if isequal(folder,0), return; end
+        setFolder(index,folder);
+    end
+
+    function loadFolders(varargin)
+        for n=1:numel(varargin), setFolder(n,varargin{n}); end
+    end
+
+    function setFolder(index,folder)
         loaded{index} = []; paths{index}.Text = folder; paths{index}.Tooltip = folder;
         clearPlots();
         try
@@ -86,9 +110,10 @@ function buildSimulationComparisonTab(app)
         try
             result = compareSimulations(loaded{1},loaded{2},method.Value, ...
                 'Reference',reference.Value,'Measure',measure.Value, ...
-                'Threshold',threshold.Value,'PhaseThreshold',phaseThreshold.Value,'Axes',axes);
+                'Threshold',threshold.Value,'PhaseThreshold',phaseThreshold.Value, ...
+                'View',viewDrop.Value,'Axes',axes);
             title(axes.Mag,[method.Value ' - Simulation 1 / Simulation 2'],'Interpreter','none');
-            summary.Value = [result.summary(:); result.warnings(:)];
+            summary.Value = result.summary(:);
             status.Text = sprintf('SIM1: %s\nSIM2: %s',loaded{1}.name,loaded{2}.name);
             export.Enable = 'on';
         catch ME

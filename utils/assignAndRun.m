@@ -178,7 +178,10 @@ function assignAndRun(app)
     tlm = Postprocess(tlm,fil, app,model);
 
     app.tlm = tlm;
-    
+
+    % Keep the study settings with the results (read by the Comparison tabs).
+    biocadRunParams(app, tlm, fullfile(char(tlm.conf.store), char(tlm.conf.Name)));
+
     % logGuard closes the log on success or error.
     app.lastResultFolderName = tlm.conf.Name;
     cd(tlm.conf.src);
