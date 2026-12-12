@@ -61,7 +61,7 @@ function case8_validation_tab(runCases)
         t = tic;
         buildValidationTab(app, 'run');
         r = buildValidationTab(app, 'result');
-        assert(~isempty(r) && contains(r.dir, 'Validation_'), 'The run of %s did not finish.', id);
+        assert(~isempty(r) && contains(r.dir, ['Validation_' id '_' lower(strrep(mesh, ' ', '_')) '_']), 'The run of %s did not finish.', id);
         log = [log, {sprintf('== Run from the tab, %s, %s mesh (%.0f s)', id, mesh, toc(t))}, r.lines]; %#ok<AGROW>
         shot(app, fullfile(outDir, sprintf('run_%s_%s.png', id, lower(strrep(mesh, ' ', '_')))));
         if k == size(runCases, 1)

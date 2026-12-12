@@ -39,7 +39,7 @@ The results go to `simulation/Cas_7_TiC` (they replace the saved ones). Read `si
 **In the app:**
 1. Run `biocad` and open the last tab, **Validation**. You do not need to load a model in the File tab.
 2. Pick a case, for example "Case 4: layered medium CM1 / CM2 / CM1", and a mesh, for example Coarse.
-3. Click **Show the saved reference run** to see the saved results at once. Or click **Run this case** to compute them again (about 20 s for Case 1 or 4 on the coarse mesh, 6 min for Case 2, 2 to 20 min for the TiC chip).
+3. Click **Show the saved reference run** to see the saved results at once. Or click **Run this case** to compute them again (about 20 s for Case 1 or 4 on the coarse mesh, 6 to 15 min for Case 2, 2 to 20 min for the TiC chip).
 4. Look at the summary under the plots. For Case 4 you should see `ANA at 10 Hz: Re(Z) = 763.64 ohm`, SPICE and FEM PASS, and gaps to the saved run near 0 %.
 5. **Open in the Simulation tab** shows the run in the usual tabs. **Compare with the saved run** opens it next to the saved one in "Compare simulations".
 
@@ -50,4 +50,21 @@ Note: running a case loads its model in the app, in place of the model from the 
 case8_validation_tab                                   % saved runs only, 1 minute
 case8_validation_tab({'case1','Coarse'; 'case4','Coarse'})   % also runs two cases, 1 minute
 ```
-The summary lines go to `simulation/Cas_8_validation/validation_tab_log.txt`. Cases 1 and 4 must say PASS. Case 2 says FAIL for FEM above 10 MHz: that comes from the Case 2 model's FEM study (see `simulation/Cas_8_validation/README.md`).
+The summary lines go to `simulation/Cas_8_validation/validation_tab_log.txt`. Cases 1 to 4 must say PASS.
+
+## Cases 2 and 3 (double layer, four-point probes)
+**In the app:** open the **Validation** tab, pick the case and the **Coarse** mesh, then click **Run this case**.
+
+| Case | What you should see |
+|---|---|
+| Case 2: double layer | `ANA at 100 Hz: Re(Z) = 666.67 ohm, Im(Z) = -31830.99 ohm`, SPICE and FEM PASS |
+| Case 3: four-point measurement | `ANA at 10 Hz: Re(Z) = 333.33 ohm`, SPICE and FEM PASS |
+| Case 3 with double layer | the same 333.33 ohm, SPICE and FEM PASS |
+
+Case 3 is quick. The two double-layer cases take up to 15 min on Coarse and about 25 min on Normal.
+
+**With a script (it replaces the saved runs):**
+```matlab
+run_case2_case3({'case3'}, {'Coarse'})
+```
+What was wrong before and what changed: `simulation/Cas_3_validation/README.md`.
