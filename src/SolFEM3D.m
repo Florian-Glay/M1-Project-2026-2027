@@ -97,7 +97,11 @@ model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
 % 1e-5 V0, and the terminal current (ec.Y11) read through it was up to
 % 10 % wrong above 10 MHz (validation Case 2). The fields in the medium
 % were right. With the direct solver, FEM matches the exact solution.
-useDirectSolver(model, tlm.conf.study_label);
+% Other models keep COMSOL's default: it is accurate there, and much faster
+% on a fine mesh.
+if highContrastMedia(tlm)
+    useDirectSolver(model, tlm.conf.study_label);
+end
 
 % Run the COMSOL study to compute the solution at the specified frequencies.
 femSolveTimer = tic;

@@ -38,8 +38,12 @@ fprintf(fid, '.AC DEC %f %f %f\n', tlm.var.frequence.step, tlm.var.frequence.min
 % Direct sparse solver (KLU) for the DC operating point and the AC sweep.
 % Xyce otherwise switches to an iterative solver above ~10k unknowns in MPI
 % runs, which does not converge for high-contrast layers (double layer).
-fprintf(fid, '.OPTIONS LINSOL TYPE=KLU\n');
-fprintf(fid, '.OPTIONS LINSOL-AC TYPE=KLU\n');
+% Its memory grows fast with the mesh, though: a large model whose media have
+% similar properties keeps Xyce's default solver, which is accurate there.
+if size(fem_mesh_p,2) <= 20000 || highContrastMedia(tlm)
+    fprintf(fid, '.OPTIONS LINSOL TYPE=KLU\n');
+    fprintf(fid, '.OPTIONS LINSOL-AC TYPE=KLU\n');
+end
 
 % I = V(return)/Rg. Keep the output columns compatible with Read3D.
 senseResistance = 50e-5;
