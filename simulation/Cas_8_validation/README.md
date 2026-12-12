@@ -44,7 +44,7 @@ New runs started from the tab (coarse mesh, results in a temporary folder):
 
 Every new run matches its saved run (gap below 1e-4 %). The times were measured while the laptop was in use; they can be two to three times shorter. The buttons **Open in the Simulation tab** and **Compare with the saved run** were checked as well.
 
-Screenshots: `saved_<case>.png` (saved runs) and `run_<case>_coarse.png` (new runs of Cases 1, 3, 4 and the TiC chip). The screenshots of the double-layer cases still have to be taken. Take the screenshots with the BIOCAD window on the screen: in a hidden window, the plots of a new run are captured on top of each other.
+Screenshots: `saved_<case>.png` (saved runs) and `run_<case>_coarse.png` (new runs of Cases 1, 3, 4 and the TiC chip). For the double-layer cases, see `saved_case2.png` and `saved_case3dl.png`. Take the screenshots with the BIOCAD window on the screen: in a hidden window, the plots of a new run are captured on top of each other.
 
 The tab is built in code (`utils/buildValidationTab.m`, called from `biocadStudyUI` at start-up), like the other added tabs, so `biocad.mlapp` was not changed. It uses only plain `uigridlayout`, `uipanel` with a line border, drop-downs, check boxes and `uiaxes`, so it works on R2024a. The checks above ran on R2024a.
 
