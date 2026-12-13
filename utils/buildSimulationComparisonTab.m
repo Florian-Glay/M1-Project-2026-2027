@@ -8,6 +8,7 @@ function buildSimulationComparisonTab(app)
     folders = uigridlayout(layout,[2 3]);
     folders.Layout.Row = 1; folders.Layout.Column = [1 2];
     folders.ColumnWidth = {100,'1x',140};
+    paths = cell(1,2);
     for k=1:2
         uilabel(folders,'Text',sprintf('Simulation %d',k),'FontWeight','bold');
         paths{k} = uilabel(folders,'Text','No folder selected','WordWrap','on');
@@ -100,7 +101,7 @@ function buildSimulationComparisonTab(app)
         end
     end
 
-    function rows = summaryRows(result)
+    function rows = summaryRows(~)
         rows = {
             % A rétablir quand j'aurais de meilleur formatage pour les fréquences
             %'Simulation 1', loaded{1}.name;
@@ -116,26 +117,6 @@ function buildSimulationComparisonTab(app)
             %'Amplitude threshold', sprintf('+/- %g dB', threshold.Value);
             %'Phase threshold', sprintf('+/- %g deg', phaseThreshold.Value)};
         };
-    end
-
-    function out = formatCutoffList(values)
-        values = values(isfinite(values) & values > 0);
-        if isempty(values), out = 'n/a'; return; end
-        labels = cell(1, numel(values));
-        for n = 1:numel(values), labels{n} = fmtFrequency(values(n)); end
-        out = strjoin(labels, ', ');
-    end
-
-    function out = fmtFrequency(value)
-        if value >= 1e9
-            out = sprintf('%.4g GHz', value/1e9);
-        elseif value >= 1e6
-            out = sprintf('%.4g MHz', value/1e6);
-        elseif value >= 1e3
-            out = sprintf('%.4g kHz', value/1e3);
-        else
-            out = sprintf('%.4g Hz', value);
-        end
     end
 
     function exportResult(~,~)

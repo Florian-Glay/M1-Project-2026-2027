@@ -68,6 +68,20 @@ assert(isequal(csv.sol.fre, spi.sol.fre));
 assert(max(abs(csv.sol.val-spi.sol.val), [], 'all') < 1e-12);
 
 % No geometric defaults or averaged material properties are required.
+% The merged probe export must remain inside SolANA3D and use real newlines.
+probe = tlm;
+probe.conf.fourPoint = true;
+probe.var.EcartementSonde = 5e-4;
+probe.var.sig.MilOrga = sigma(3);
+probe.var.eps.MilOrga = epsilon(3);
+probe.var.ptCoord.mesu1 = [2e-4;5e-4;5e-4];
+probe.var.ptCoord.mesu2 = [7e-4;5e-4;5e-4];
+SolANA3D(probe, model);
+probeRows = readBodeResults(fullfile('probe', 'reader_csv.ana'));
+assert(size(probeRows,1) == numel(f));
+probeExpected=5e-4./(area*(sigma(3)+1i*w*epsilon(3)));
+assert(max(abs(probeRows(:,2)-20*log10(abs(probeExpected))))<1e-10);
+
 tlm.conf.Name = 'imported';
 tlm.var = struct();
 fem_mesh_t = fem_mesh_t(:);

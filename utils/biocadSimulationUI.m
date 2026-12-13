@@ -147,13 +147,16 @@ function success = loadSimulation(app, folder)
 
     % Clear every result pane before reading the new simulation.
     biocadClearStudyResults(app);
-    dlg = uiprogressdlg(app.UIFigure, 'Title', 'Loading simulation', ...
-        'Message', 'Reading SPICE, FEM and ANA results...', 'Indeterminate', 'on');
+    dlg = [];
+    if strcmp(app.UIFigure.Visible, 'on')
+        dlg = uiprogressdlg(app.UIFigure, 'Title', 'Loading simulation', ...
+            'Message', 'Reading SPICE, FEM and ANA results...', 'Indeterminate', 'on');
+    end
     guard = onCleanup(@() closeDialog(dlg));
     drawnow;
     try
         res = CompareResults(folder, 'LoadOnly', true);
-        markers = markerFrequencies(res);
+        markers = markerFrequencies(res,folder);
         methods = fieldnames(res.raw)';
         for k = 1:numel(methods)
             m = methods{k};
@@ -170,7 +173,11 @@ function success = loadSimulation(app, folder)
     catch ME
         ctx.statusLabel.Text = 'Simulation load failed.';
         setappdata(app.UIFigure, 'BiocadSimulationContext', ctx);
-        uialert(app.UIFigure, ME.message, 'Simulation');
+        if strcmp(app.UIFigure.Visible,'on')
+            uialert(app.UIFigure, ME.message, 'Simulation');
+        else
+            rethrow(ME);
+        end
     end
 end
 
@@ -181,12 +188,13 @@ function syncStudyResult(app, folder)
     ctx.pathLabel.Text = char(folder);
     ctx.statusLabel.Text = 'Study completed and loaded in the current Simulation view.';
     setappdata(app.UIFigure, 'BiocadSimulationContext', ctx);
-    % The impedance panes were already rendered by Postprocess. Only refresh
-    % the comparison pane here so potential maps are not cleared/reloaded.
+    % Use the same map provenance and rendering after Run and after Browse.
+    res = CompareResults(folder, 'LoadOnly', true);
+    loadPotentialMaps(app, folder, res.name, markerFrequencies(res,folder));
     buildComparisonTab(app, 'load', folder);
 end
 
-function markers = markerFrequencies(res)
+function markers = markerFrequencies(res,folder)
     allF = [];
     methods = fieldnames(res.raw)';
     for k = 1:numel(methods)
@@ -194,18 +202,68 @@ function markers = markerFrequencies(res)
     end
     allF = sort(unique(allF));
     markers = struct('min', allF(1), 'int', allF(ceil(numel(allF)/2)), 'max', allF(end));
+    fieldFile=fullfile(folder,[res.name '.fields.mat']);
+    if isfile(fieldFile)
+        metadata=whos('-file',fieldFile);
+        if any(strcmp({metadata.name},'studyFrequency'))
+            saved=load(fieldFile,'studyFrequency');
+            markers=saved.studyFrequency;
+        end
+    end
 end
 
 function loadPotentialMaps(app, folder, name, markers)
 % Load the saved potential maps when a result folder is imported directly.
 % Postprocess already creates these maps after Run; this covers the folder
-% import path, which only has access to the exported *_cou files.
+% import path reads reconstructed RC fields as well as legacy exports.
     roles = {'min', 'int', 'max'};
     requested = [markers.min, markers.int, markers.max];
     methods = {'SPICE', 'FEM', 'ANA'};
     extensions = {'.spi_cou', '.fem_cou', '.ana_cou'};
+    statusFile = fullfile(folder, [name '.ana_status.json']);
+    anaStatus = [];
+    if isfile(statusFile), anaStatus = jsondecode(fileread(statusFile)); end
     for m = 1:numel(methods)
         method = methods{m};
+        isModalANA = strcmp(method,'ANA') && ~isempty(anaStatus) && ...
+            anaStatus.available && strcmp(anaStatus.method,'semi-analytical modal RC');
+        fieldFile = fullfile(folder, [name '.fields.mat']);
+        if (strcmp(method, 'SPICE') || isModalANA) && isfile(fieldFile)
+            try
+                fields = load(fieldFile, 'frequency', 'potentialMagnitude');
+                [x, y, z] = readCoordinates(fullfile(folder, [name '.cor']));
+                f = fields.frequency(:);
+                assert(~isempty(x) && ~isempty(f) && all(isfinite(f) & f>0) && ...
+                    isequal(size(fields.potentialMagnitude), [numel(x),numel(f)]), ...
+                    'BIOCAD:SimulationMapImport', 'Saved RC fields do not match coordinates/frequencies.');
+                for k = 1:numel(roles)
+                    [~, index] = min(abs(log(f/requested(k))));
+                    ax = potentialMapAxes(app, method, roles{k});
+                    drawPotentialMap(ax, x, y, z, fields.potentialMagnitude(:,index), ...
+                        method, f(index));
+                    if isModalANA
+                        title(ax, {sprintf('ANA: RC spatial reconstruction at %.4g Hz',f(index)), ...
+                            'Shared with SPICE; not an independent analytical field'}, 'Interpreter','none');
+                    end
+                end
+                continue
+            catch ME
+                warning('BIOCAD:SimulationMapImport', 'Could not load saved RC fields: %s', ME.message);
+            end
+        end
+        if strcmp(method,'ANA') && ~isempty(anaStatus)
+            % The current ANA solver exports impedance, not *_cou maps.
+            % Such files belong to an older calculation and must not be used.
+            for k=1:numel(roles)
+                ax=potentialMapAxes(app,method,roles{k});
+                cla(ax); colorbar(ax,'off');
+                title(ax,'Analytical potential map unavailable');
+                text(ax,0.5,0.5,{'No validated spatial ANA field saved for this study.', ...
+                    'Legacy ANA maps were excluded.'},'Units','normalized', ...
+                    'HorizontalAlignment','center');
+            end
+            continue
+        end
         files = dir(fullfile(folder, [name '_*Hz' extensions{m}]));
         if isempty(files) && strcmp(method, 'ANA')
             base = dir(fullfile(folder, [name extensions{m}]));
@@ -240,7 +298,9 @@ function loadPotentialMaps(app, folder, name, markers)
                 [x, y, z, values] = readPotentialMap(method, filePath, folder, name, requested(k));
                 if isempty(values), continue; end
                 ax = potentialMapAxes(app, method, roles{k});
-                drawPotentialMap(ax, x, y, z, values, method, requested(k));
+                actualFrequency=fileFrequencies(fileIndex);
+                if ~isfinite(actualFrequency), actualFrequency=headerFrequencies(fileIndex); end
+                drawPotentialMap(ax, x, y, z, values, method, actualFrequency);
             catch ME
                 warning('BIOCAD:SimulationMapImport', ...
                     'Could not load %s map %s: %s', method, files(fileIndex).name, ME.message);
@@ -413,12 +473,16 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
             V = griddata(xy(:, 1), xy(:, 2), xyValues, X, Y, 'natural');
         end
     end
-    cla(ax); colormap(ax, hot(256));
+    cla(ax); colormap(ax, parula(256));
+    ax.XDir='normal'; ax.YDir='normal'; ax.ZDir='normal';
+    ax.XScale='linear'; ax.YScale='linear'; ax.ZScale='linear';
+    ax.CLimMode='auto';
+    ax.DataAspectRatioMode='auto'; ax.PlotBoxAspectRatioMode='auto';
     surf('Parent', ax, 'XData', X, 'YData', Y, 'ZData', V, 'EdgeColor', 'none');
     shading(ax, 'interp'); view(ax, [40 50]); axis(ax, 'tight');
     cb = colorbar(ax); cb.Label.String = 'Potential (V)';
     title(ax, sprintf('%s potential map at %.4g Hz', method, frequency), 'Interpreter', 'none');
-    xlabel(ax, 'X coordinate'); ylabel(ax, 'Y coordinate'); zlabel(ax, 'Potential (V)');
+    xlabel(ax, 'X coordinate (m)'); ylabel(ax, 'Y coordinate (m)'); zlabel(ax, '|V| (V)');
 end
 
 function closeDialog(dialog)
