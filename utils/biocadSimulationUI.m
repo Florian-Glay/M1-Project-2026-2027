@@ -392,6 +392,14 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
     good = isfinite(x) & isfinite(y) & isfinite(z) & isfinite(values);
     x=x(good); y=y(good); z=z(good); values=real(values(good));
     if numel(x) < 4, return; end
+    % COMSOL/Xyce exports can contain several rows for the same spatial
+    % point (for example one row per element or per terminal result). Passing
+    % these duplicates directly to griddata produces one warning per map and
+    % can make the interpolation unstable. Average them explicitly first.
+    [points, ~, pointIndex] = unique([x y z], 'rows');
+    if size(points, 1) < 4, return; end
+    values = accumarray(pointIndex, values, [], @mean);
+    x = points(:, 1); y = points(:, 2); z = points(:, 3);
     xGrid = linspace(min(x), max(x), 100);
     yGrid = linspace(min(y), max(y), 100);
     zSlice = min(z) + 0.25 * (max(z) - min(z));
@@ -399,7 +407,11 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
     Z = repmat(zSlice, size(X));
     V = griddata(x, y, z, values, X, Y, Z, 'linear');
     if all(isnan(V), 'all')
-        V = griddata(x, y, values, X, Y, 'natural');
+        [xy, ~, xyIndex] = unique([x y], 'rows');
+        if size(xy, 1) >= 3
+            xyValues = accumarray(xyIndex, values, [], @mean);
+            V = griddata(xy(:, 1), xy(:, 2), xyValues, X, Y, 'natural');
+        end
     end
     cla(ax); colormap(ax, hot(256));
     surf('Parent', ax, 'XData', X, 'YData', Y, 'ZData', V, 'EdgeColor', 'none');

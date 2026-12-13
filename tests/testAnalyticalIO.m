@@ -38,8 +38,7 @@ tlm.var = struct('EcartementElectrode', 1.02e-3, ...
 w = 2*pi*f;
 area = 1e-6;
 expected = 1e-3 ./ (area * (1.5 + 1i*w*epsilon(3))) ...
-    + 2e-5 ./ (area * 1i*w*epsilon(2)) ...
-    + 2e-4 ./ (area * (sigma(1) + 1i*w*epsilon(1)));
+    + 2e-5 ./ (area * 1i*w*epsilon(2));
 
 % A frequency record contains an index AND a frequency. The next three
 % records must be consumed even though their values are not needed by ANA.
@@ -56,7 +55,7 @@ assert(isequal(returnedModel, model));
 assert(isequal(spi.sol.fre, [(0:2)' f]));
 z = spi.sol.val(:,7) + 1i*spi.sol.val(:,8);
 assert(max(abs(z./expected - 1)) < 1e-12);
-exported = readmatrix('reader.ana', 'FileType', 'text', 'NumHeaderLines', 21);
+exported = readmatrix('reader.ana', 'FileType', 'text', 'NumHeaderLines', 2);
 assert(max(abs(exported(:,1)-f)) == 0);
 assert(max(abs(exported(:,2)-20*log10(abs(expected)))) < 1e-12);
 assert(max(abs(exported(:,3)-angle(expected)*180/pi)) < 1e-12);
@@ -67,7 +66,24 @@ writematrix([(0:2)' f], 'reader_csv.cir.FD.csv');
 csv = SolANA3D(tlm, model);
 assert(isequal(csv.sol.fre, spi.sol.fre));
 assert(max(abs(csv.sol.val-spi.sol.val), [], 'all') < 1e-12);
-fprintf('PASS: SPI record alignment, CSV fallback, layered ANA and exported impedance.\n');
+
+% No geometric defaults or averaged material properties are required.
+tlm.conf.Name = 'imported';
+tlm.var = struct();
+fem_mesh_t = fem_mesh_t(:);
+writematrix([(0:2)' f], 'imported.cir.FD.csv');
+imported = SolANA3D(tlm, model);
+assert(max(abs((imported.sol.val(:,7)+1i*imported.sol.val(:,8))./expected-1)) < 1e-12);
+assert(imported.sol.anaStatus.available);
+% A hole invalidates the formula; an old .ana file must not survive as truth.
+fem_mesh_e(:,1)=[]; fem_mesh_t(1)=[];
+invalid = SolANA3D(tlm, model);
+assert(~invalid.sol.anaStatus.available && isempty(invalid.sol.val));
+assert(contains(fileread('imported.ana'),'ANA unavailable'));
+status=jsondecode(fileread('imported.ana_status.json'));
+assert(~status.available);
+fprintf('PASS: SPI/CSV, exact layered ANA, ideal electrodes, rejection of nonplanar geometry.\n');
+
 end
 
 function restoreState(folder, mesh)

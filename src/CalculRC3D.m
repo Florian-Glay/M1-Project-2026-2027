@@ -1,20 +1,41 @@
 function [tlm,model]=CalculRC3D(tlm,model)
-% Exact continuous-bulk tetrahedral P1 circuit (SI units).
+% Galerkin bulk circuit; use quadratic fields outside verified layer stacks.
     global fem_mesh_p fem_mesh_t fem_mesh_e;
     % The current mesh API uses 4 x Nt zero-based connectivity and Nt domains.
-    % Use the exact P1 weak form for continuous bulk media. The former
+    % Use the Galerkin weak form for continuous bulk media. The former
     % interface implementation used an incompatible old mesh layout.
     if tlm.conf.Cell ~= 0
         error('BIOCAD:UnsupportedMembranes', ...
             '3D membrane interfaces need an explicit surface assembly before SPICE simulation.');
     end
-    [G,C] = assembleTetAdmittance(double(fem_mesh_p), ...
-        double(fem_mesh_e)+1, double(fem_mesh_t), tlm.dom.sig, tlm.dom.eps);
+    if ~isfield(tlm.conf,'elementOrder') || isequal(tlm.conf.elementOrder,'auto')
+        tlm.conf.elementOrder=2;
+        try
+            [~,~,layerDomains]=planarMeshLayers(double(fem_mesh_p),double(fem_mesh_e)+1,double(fem_mesh_t));
+            electrodeDomains=[tlm.ind.dom.elec1(:);tlm.ind.dom.elec2(:)];
+            if numel(electrodeDomains)==2 && isequal(sort(electrodeDomains),sort(layerDomains([1 end]).')) && ...
+                    (~isfield(tlm.ind,'floatingElectrodeNodes') || isempty(tlm.ind.floatingElectrodeNodes))
+                tlm.conf.elementOrder=1; % exact piecewise affine field
+            end
+        catch ME
+            if ~strcmp(ME.identifier,'BIOCAD:AnalyticalGeometry'), rethrow(ME); end
+        end
+    end
+    vertexCount=size(fem_mesh_p,2); edges=[];
+    if tlm.conf.elementOrder==2
+        [G,C,fem_mesh_p,edges] = assembleQuadraticTetAdmittance(double(fem_mesh_p), ...
+            double(fem_mesh_e)+1, double(fem_mesh_t), tlm.dom.sig, tlm.dom.eps);
+    elseif tlm.conf.elementOrder==1
+        [G,C] = assembleTetAdmittance(double(fem_mesh_p), ...
+            double(fem_mesh_e)+1, double(fem_mesh_t), tlm.dom.sig, tlm.dom.eps);
+    else
+        error('BIOCAD:ElementOrder','Supported tetrahedron orders: 1 and 2.');
+    end
     [a,b]=find(triu(spones(G)+spones(C),1));
     idx=sub2ind(size(G),a,b);
     tlm.bulk=struct('nodes',[a,b],'conductance',full(-G(idx)), ...
         'capacitance',full(-C(idx)));
-    tlm.conf.bulkP1 = true;
+    tlm.conf.bulkP1 = tlm.conf.elementOrder==1;
 
     % Ideal electrodes (same as the COMSOL "Domain Terminal"): every mesh
     % node of an electrode domain is held at the electrode potential.
@@ -24,6 +45,33 @@ function [tlm,model]=CalculRC3D(tlm,model)
     % The electrode's own R/C elements are kept: they carry no current once
     % both ends are tied, and they keep every node connected for Xyce.
     tlm.bulk.ties = electrodeTies(tlm, double(fem_mesh_e)+1, double(fem_mesh_t));
+    if isfield(tlm.ind,'floatingElectrodeNodes')
+        for k=1:numel(tlm.ind.floatingElectrodeNodes)
+            nodes=tlm.ind.floatingElectrodeNodes{k};
+            for j=1:numel(tlm.bulk.ties)
+                if any(ismember(nodes,tlm.bulk.ties(j).nodes))
+                    error('BIOCAD:ElectrodesTouch','Floating and driven electrodes share nodes.');
+                end
+            end
+            tlm.bulk.ties(end+1)=struct('ref',nodes(1),'nodes',nodes(:));
+        end
+    end
+    if ~isempty(edges)
+        for k=1:numel(tlm.bulk.ties)
+            nodes=tlm.bulk.ties(k).nodes;
+            mids=find(all(ismember(edges,nodes),2))+vertexCount;
+            tlm.bulk.ties(k).nodes=[nodes(:);mids];
+        end
+        if isfield(tlm.ind,'electrodeNodes')
+            for name={'elec1','elec2'}
+                if isfield(tlm.ind.electrodeNodes,name{1})
+                    nodes=tlm.ind.electrodeNodes.(name{1});
+                    mids=find(all(ismember(edges,nodes),2))+vertexCount;
+                    tlm.ind.electrodeNodes.(name{1})=[nodes(:);mids];
+                end
+            end
+        end
+    end
 end
 
 function ties = electrodeTies(tlm, elements, domains)
@@ -45,9 +93,16 @@ function ties = electrodeTies(tlm, elements, domains)
     if isfield(tlm.ind.pt, 'elec2'), refs(end+1) = tlm.ind.pt.elec2; end
     for k = 1:numel(doms)
         if ~isfield(tlm.ind.dom, doms{k}), continue, end
-        tets = ismember(domains(:), tlm.ind.dom.(doms{k}));
-        if ~any(tets), continue, end
-        nodes = unique(elements(:, tets));
+        nodes = [];
+        if isfield(tlm.ind, 'electrodeNodes') && ...
+                isfield(tlm.ind.electrodeNodes, doms{k}) && ...
+                ~isempty(tlm.ind.electrodeNodes.(doms{k}))
+            nodes = unique(double(tlm.ind.electrodeNodes.(doms{k})(:)));
+        else
+            tets = ismember(domains(:), tlm.ind.dom.(doms{k}));
+            if ~any(tets), continue, end
+            nodes = unique(elements(:, tets));
+        end
         ref = refs(ismember(refs, nodes));
         if numel(ref) ~= 1
             warning('BIOCAD:ElectrodeNode', ...
