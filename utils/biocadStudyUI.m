@@ -9,6 +9,7 @@ function varargout = biocadStudyUI(action, app, varargin)
                 biocadSimulationUI('init', app);
                 buildSimulationComparisonTab(app);
             end
+            biocadProbeUI('init', app);   % version 2: Probe impedance tab
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
@@ -57,6 +58,7 @@ end
 
 function initControls(app)
     % Keep values used by assignAndRun, but remove technical fields from Study.
+    setDefaultFrequencyDomain(app);
     hidden = {'StudynumberEditFieldLabel','StudynumberEditField', ...
         'TerminalnumberEditFieldLabel','TerminalnumberEditField'};
     for k = 1:numel(hidden)
@@ -75,7 +77,7 @@ function initControls(app)
     selector.Multiselect = 'off';
     selector.Position = [26 94 220 25];
     selector.BackgroundColor = [0.94 0.94 0.94];
-    selector.Tooltip = 'Xyce with the standard MPI settings.';
+    selector.Tooltip = 'Xyce: certified reduced RC for 3D two-electrode studies (one process); MPI settings for full circuits.';
     selector.ValueChangedFcn = [];
     app.StudiesListBox.Position = [264 65 150 54];
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadSpiceHint', ...
@@ -114,6 +116,38 @@ function initControls(app)
         'Editable', 'off', 'FontSize', 12, ...
         'Position', [15 12 885 185], 'Value', {''});
     refreshLimit(app);
+end
+
+function setDefaultFrequencyDomain(app)
+    % Frequency defaults used for a new BIOCAD session.
+    setNumericDefault(app, 'minFrequencyEditField', 100);
+    setDropDownDefault(app, 'minFrequencyUnitDropDown', 'Hz');
+    setNumericDefault(app, 'intFrequencyEditField', 100);
+    setDropDownDefault(app, 'intFrequencyUnitDropDown', 'kHz');
+    setNumericDefault(app, 'maxFrequencyEditField', 1e4);
+    setDropDownDefault(app, 'maxFrequencyUnitDropDown', 'MHz');
+    setNumericDefault(app, 'PointsperdecadeEditField', 9);
+end
+
+function setNumericDefault(app, name, value)
+    if hasAppField(app, name)
+        app.(name).Value = value;
+    end
+end
+
+function setDropDownDefault(app, name, value)
+    if ~hasAppField(app, name), return; end
+    control = app.(name);
+    if any(string(control.ItemsData) == string(value))
+        control.Value = value;
+    elseif any(string(control.Items) == string(value))
+        control.Value = value;
+    end
+end
+
+function tf = hasAppField(app, name)
+    tf = (isstruct(app) && isfield(app, name)) || ...
+        (isobject(app) && isprop(app, name));
 end
 
 function refreshLimit(app)
@@ -157,6 +191,7 @@ function executeStudy(app, nativeOnly)
     app.RunButton.Enable = 'off';
     app.PreviewallButton.Enable = 'off';
     biocadGeometryUI('busy', app, true);
+    biocadElectrodeUI('busy', app, true);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     spinner.Enable = 'off';
     guard = onCleanup(@() restoreControls(app, startDir));
@@ -165,16 +200,24 @@ function executeStudy(app, nativeOnly)
     dialogGuard = onCleanup(@() closeProgress(loading));
     drawnow;
     try
+        biocadProbeUI('apply', app);
         if nativeOnly
-            runNativeTiC(app);
-            lines = {sprintf('Total study time: %.2f s', toc(timerTotal)); ...
-                'Native COMSOL FEM study. Xyce / MPI not used.'; ...
-                ['Output folder: ' char(app.settings.workingDir)]};
+            nativeResult = runNativeTiC(app);
+            biocadSimulationUI('studyComplete', app, nativeResult.resultFolder);
         else
             assignAndRun(app);
-            lines = buildSummary(app, toc(timerTotal));
             biocadSimulationUI('studyComplete', app, ...
                 fullfile(app.settings.workingDir, app.lastResultFolderName));
+        end
+        try
+            if nativeOnly
+                probeFolder=nativeResult.resultFolder;
+            else
+                probeFolder=fullfile(app.settings.workingDir, app.lastResultFolderName);
+            end
+            biocadProbeUI('studyComplete', app, probeFolder);
+        catch MEprobe
+            warning('BIOCAD:ProbeUI', '%s', MEprobe.message);
         end
         try
             biocadGeometryUI('preview', app);
@@ -182,6 +225,8 @@ function executeStudy(app, nativeOnly)
             warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
         end
         closeProgress(loading);
+        % Both paths populate app.tlm, including native FEM timings for TiC.
+        lines = buildSummary(app, toc(timerTotal));
         showReport(app, true, lines);
     catch ME
         closeProgress(loading);
@@ -211,11 +256,16 @@ function lines = buildSummary(app, elapsed)
     if isfield(v, 'xyce_execution')
         lines{end+1,1}=sprintf('Execution: %s (%d workers/processes)',v.xyce_execution,v.mpi_processes);
     end
-    if ismember(result.conf.calcul, [1 2]) && isfield(v, 'time_for_fem')
+    % Native FEM is solved before Compute, whose calcul flag then selects
+    % SPICE + ANA only. Report the measured FEM time independently of it.
+    if isfield(v, 'time_for_fem')
         lines{end+1,1} = sprintf('COMSOL FEM : %.2f s', v.time_for_fem);
         if isfield(v, 'fem_dof')
             lines{end+1,1} = sprintf('FEM degrees of freedom: %d', v.fem_dof);
         end
+    end
+    if isfield(v, 'native_mesh_seconds')
+        lines{end+1,1} = sprintf('COMSOL meshing: %.2f s', v.native_mesh_seconds);
     end
     if ismember(result.conf.calcul, [2 3]) && result.conf.Cell <= 1 && isfield(v, 'time_for_ana')
         lines{end+1,1} = sprintf('Analytical method: %.2f s', v.time_for_ana);
@@ -257,6 +307,7 @@ function restoreControls(app, startDir)
         return
     end
     biocadGeometryUI('busy', app, false);
+    biocadElectrodeUI('busy', app, false);
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
