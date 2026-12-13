@@ -85,6 +85,7 @@ function res = loadResults(dirPath, name)
     res.name = name;
     res.loadWarnings = {};
     res.raw  = struct();
+    res.analyticalKind='unknown';
     res.theory = loadTheoryMetadata(dirPath, name);
 
     fSpice = fullfile(dirPath, [name '.cir.FD.csv']);
@@ -98,6 +99,16 @@ function res = loadResults(dirPath, name)
     res = storeRaw(res, 'FEM', r, msg, 'no .fem file (FEM study not selected)');
 
     [r, msg] = readBodeFile(fAna, 3);
+    statusFile=fullfile(dirPath,[name '.ana_status.json']);
+    if isfile(statusFile)
+        status=jsondecode(fileread(statusFile));
+        res.analyticalKind=status.method;
+        if ~status.available
+            r=[]; msg=status.reason;
+        elseif contains(status.method,'semi-analytical')
+            msg=status.reason;
+        end
+    end
     res = storeRaw(res, 'ANA', r, msg, 'no .ana file (analytical study not selected, or the model has cells)');
 
     res.available = fieldnames(res.raw)';

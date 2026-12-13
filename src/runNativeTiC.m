@@ -1,42 +1,75 @@
 function result = runNativeTiC(app)
 % Run the TiC FEM study, then the common TLM SPICE + ANA workflow.
 % The native FEM impedance is Vin / terminal 1 current.
+    % Resolve/parse the downstream functions before the expensive FEM run.
+    nargin('SolANA3D');
+    nargin('Compute');
+    nargin('Read3D');
     result = struct('frequency', [], 'impedance', [], ...
         'studyFrequency', struct(), 'resultFolder', '');
     biocadMaterialUI('apply', app);
     model = app.loadedModel.model;
+    voltageUnits=struct('V',1,'mV',1e-3,'nV',1e-9);
+    voltageUnit=char(app.VoltageUnitDropDown.Value);
+    if isfield(voltageUnits,voltageUnit)
+        excitation=app.VoltageDropEditField.Value*voltageUnits.(voltageUnit);
+    else
+        excitation=app.VoltageDropEditField.Value*1e-6;
+    end
+    selection=biocadElectrodeUI('selection',app);
+    currentExpression=configureElectricalPair(model,selection,excitation);
+    if isempty(currentExpression)
+        error('BIOCAD:ElectrodePair','Select a COMSOL voltage terminal and return electrode.');
+    end
     study = model.study('std3');
     step = study.feature('freq');
-    if ~strcmp(char(step.mesh('geom1')), 'mesh3')
-        error('Unexpected electrical mesh: expected mesh3.');
-    end
-    
+    units=struct('Hz',1,'kHz',1e3,'MHz',1e6,'GHz',1e9);
+    fmin=app.minFrequencyEditField.Value*units.(app.minFrequencyUnitDropDown.Value);
+    fmax=app.maxFrequencyEditField.Value*units.(app.maxFrequencyUnitDropDown.Value);
+    ppd=app.PointsperdecadeEditField.Value;
+    frequencies=10.^(log10(fmin)+(0:floor(ppd*log10(fmax/fmin)+1e-10))/ppd);
+    step.set('plist',sprintf('%.17g ',frequencies));
+    electricalMeshTag=char(step.mesh('geom1'));
+    meshTag=biocadGeometryUI('selection',app);
+
     fprintf('[BIOCAD] Building electrical mesh...\n');
     meshTime = tic;
     requestedMeshLevel = app.MeshdensitySlider.Value;
-    % The imported TiC geometry contains micrometre-scale thin regions.  The
-    % coarser COMSOL automatic sizes can create degenerate elements there,
-    % even though mesh.run() itself reports success.
-    nativeMeshLevel = min(requestedMeshLevel, 3);
-    if nativeMeshLevel ~= requestedMeshLevel
-        fprintf('[BIOCAD] TiC thin-region mesh: using automatic level %d instead of %d.\n', ...
-            nativeMeshLevel, requestedMeshLevel);
+    model.component('comp1').geom('geom1').run();
+    % Use one mesh for every method. Refine only when a mesh is invalid.
+    nativeMeshLevel=requestedMeshLevel;
+    for level=requestedMeshLevel:-1:1
+        try
+            biocadMeshSettings('build',model,meshTag,level);
+            validateElectricalMesh(model.component('comp1').mesh(meshTag),model);
+            nativeMeshLevel=level;
+            break
+        catch ME
+            if strcmp(ME.identifier,'BIOCAD:ElectricalMeshCoverage') && ~strcmp(meshTag,electricalMeshTag)
+                fprintf('[BIOCAD] Selected mesh excludes electrical domains; using %s for all methods.\n',electricalMeshTag);
+                meshTag=electricalMeshTag;
+                try
+                    biocadMeshSettings('build',model,meshTag,level);
+                    validateElectricalMesh(model.component('comp1').mesh(meshTag),model);
+                    nativeMeshLevel=level;
+                    break
+                catch fallbackError
+                    ME=fallbackError;
+                end
+            end
+            if level==1, rethrow(ME); end
+            fprintf('[BIOCAD] Mesh level %d invalid: retrying level %d.\n',level,level-1);
+        end
     end
-    biocadMeshSettings('build', model, 'mesh3', nativeMeshLevel);
-    fprintf('[BIOCAD] Mesh completed in %.2f seconds\n', ...
-        toc(meshTime));    
-    repairNativeElectricalMaterials(model);
-    repairNativeTerminalConditions(model);
+    step.mesh('geom1',meshTag);
+    result.meshSeconds=toc(meshTime);
+    fprintf('[BIOCAD] Mesh completed in %.2f seconds\n',result.meshSeconds);
     fprintf('[BIOCAD] Running electrical study...\n');    
     studyTime = tic;   
     try
         model.study('std3').run();
     catch ME
-        % A COMSOL model can keep an old material expression in memory after
-        % the material controls have been edited.  Reapply the finite-value
-        % guard once and retry, so a transient NaN/Inf does not abort TiC.
-        repairNativeElectricalMaterials(model);
-        repairNativeTerminalConditions(model);
+        % Retry meshing without modifying physical material properties.
         retryLevels = unique([max(1, nativeMeshLevel - 1), ...
             max(1, nativeMeshLevel - 2), 1], 'stable');
         lastError = ME;
@@ -45,7 +78,8 @@ function result = runNativeTiC(app)
             fprintf('[BIOCAD] Retrying the electrical study with automatic mesh level %d.\n', ...
                 retryLevel);
             try
-                biocadMeshSettings('build', model, 'mesh3', retryLevel);
+                biocadMeshSettings('build', model, meshTag, retryLevel);
+                validateElectricalMesh(model.component('comp1').mesh(meshTag),model);
                 model.study('std3').run();
                 solved = true;
                 break
@@ -58,8 +92,8 @@ function result = runNativeTiC(app)
             rethrow(lastError);
         end
     end
-    fprintf('[BIOCAD] Study completed in %.2f seconds\n', ...
-        toc(studyTime));
+    result.seconds=toc(studyTime);
+    fprintf('[BIOCAD] Study completed in %.2f seconds\n',result.seconds);
 
     solTags = string(study.getSolverSequences('SolverSequence'));
     if numel(solTags) ~= 1
@@ -74,9 +108,11 @@ function result = runNativeTiC(app)
     end
     model.result.dataset.create(tag, 'Solution');
     model.result.dataset(tag).set('solution', char(solTags(1)));
-    [f, I, Vin] = mphglobal(model, {'freq','ec.I0_1','Vin'}, ...
+    result.dataset=tag;
+    result.dof=numel(mphgetu(model,'soltag',char(solTags(1)),'solnum',1));
+    [f, I] = mphglobal(model, {'freq',currentExpression}, ...
         'dataset', tag, 'solnum', 'all', 'complexout', 'on');
-    f = f(:); I = I(:); Vin = Vin(:);
+    f = f(:); I = I(:); Vin = repmat(excitation,size(f));
     if isempty(f) || numel(f) ~= numel(I) || numel(f) ~= numel(Vin) || ...
             any(~isfinite(f) | imag(f) ~= 0 | real(f) <= 0) || ...
             any(~isfinite(I) | I == 0) || any(~isfinite(Vin))
@@ -117,7 +153,7 @@ function result = runNativeTiC(app)
     originalStudies = app.StudiesListBox.Value;
     restoreStudies = onCleanup(@() restoreStudySelection(app, originalStudies)); %#ok<NASGU>
     app.StudiesListBox.Value = {'Analytical'};
-    assignAndRun(app);
+    assignAndRun(app,meshTag,result);
 
     result.resultFolder = fullfile(app.settings.workingDir, app.lastResultFolderName);
     writeNativeFEMResult(result.resultFolder, app.lastResultFolderName, f, Z);
@@ -180,207 +216,16 @@ function selectResultTab(app, title, fallbackTab)
     end
 end
 
-function changed = repairNativeElectricalMaterials(model)
-% Keep the native Electric Currents matrix finite for imported TiC models.
-%
-% Some TiC models contain a Double Layer domain.  If that domain is kept in
-% the COMSOL geometry while its controls are set to zero, COMSOL assembles a
-% zero/undefined electrical block and reports NaN/Inf in comp1.V.  The TLM
-% path may legitimately ignore a zero-thickness layer, but the native FEM
-% model still needs finite electrical coefficients for every active domain.
-% Existing positive, finite, and anisotropic values are preserved.
-    changed = {};
-    try
-        component = model.component('comp1');
-        tags = cellstr(string(component.material.tags()));
-    catch
-        return
+function validateElectricalMesh(mesh,model)
+    p=double(mesh.getVertex); e=double(mesh.getElem('tet'))+1;
+    a=p(:,e(2,:))-p(:,e(1,:)); b=p(:,e(3,:))-p(:,e(1,:)); c=p(:,e(4,:))-p(:,e(1,:));
+    determinant=sum(a.*cross(b,c,1),1);
+    scale=sqrt(sum(a.^2,1).*sum(b.^2,1).*sum(c.^2,1));
+    if isempty(e) || any(~isfinite(determinant) | abs(determinant)<=1e-14*scale)
+        error('BIOCAD:DegenerateTet','Electrical mesh contains degenerate tetrahedra.');
     end
-
-    for k = 1:numel(tags)
-        tag = tags{k};
-        material = component.material(tag);
-        try
-            label = strtrim(char(material.label()));
-        catch
-            label = tag;
-        end
-        try
-            group = material.propertyGroup('def');
-        catch
-            continue
-        end
-
-        [sigma, sigmaOK] = readNativeTensor(model, group, 'electricconductivity');
-        [epsr, epsOK] = readNativeTensor(model, group, 'relpermittivity');
-        sigmaValue = finiteDiagonalValue(sigma, sigmaOK, 1e-12);
-        epsValue = finiteDiagonalValue(epsr, epsOK, 1);
-
-        % Do not change a valid zero conductivity by itself: a dielectric
-        % with finite permittivity is a valid frequency-domain material.
-        % Only repair non-finite properties or a completely empty electrical
-        % block (both tensors equal to zero).
-        sigmaNeedsRepair = ~sigmaOK || any(~isfinite(sigma(:))) || ...
-            any(sigma(:) < 0);
-        epsNeedsRepair = ~epsOK || any(~isfinite(epsr(:))) || ...
-            any(epsr(:) < 0);
-        emptyElectricalBlock = sigmaOK && epsOK && ...
-            all(abs(sigma(:)) == 0) && all(abs(epsr(:)) == 0);
-        if emptyElectricalBlock
-            sigmaNeedsRepair = true;
-            epsNeedsRepair = true;
-        end
-        if ~(sigmaNeedsRepair || epsNeedsRepair)
-            continue
-        end
-
-        if sigmaNeedsRepair
-            sigmaValue = max(sigmaValue, 1e-12);
-        end
-        if epsNeedsRepair
-            epsValue = max(epsValue, 1);
-        end
-        try
-            group.set('electricconductivity', nativeIsotropicTensor(sigmaValue));
-            group.set('relpermittivity', nativeIsotropicTensor(epsValue));
-            changed{end+1} = sprintf('%s (%s)', label, tag); %#ok<AGROW>
-        catch ME
-            warning('BIOCAD:TiCMaterialRepair', ...
-                'Could not repair electrical material %s: %s', label, ME.message);
-        end
+    active=mphgetselection(model.component('comp1').physics('ec').selection);
+    if any(~ismember(double(active.entities),double(mesh.getElemEntity('tet'))))
+        error('BIOCAD:ElectricalMeshCoverage','Selected mesh excludes active electrical domains.');
     end
-
-    if ~isempty(changed)
-        fprintf('[BIOCAD] Repaired finite electrical properties in: %s.\n', ...
-            strjoin(changed, ', '));
-    end
-end
-
-function changed = repairNativeTerminalConditions(model)
-% Give every active EC terminal a finite excitation if an imported model has
-% an empty expression.  Missing terminal values otherwise become undefined
-% entries in the coupled V/terminal-voltage matrix.
-    changed = {};
-    try
-        physics = model.component('comp1').physics('ec');
-        tags = cellstr(string(physics.feature.tags()));
-    catch
-        return
-    end
-    for k = 1:numel(tags)
-        tag = tags{k};
-        feature = physics.feature(tag);
-        try
-            type = lower(strtrim(char(feature.getString('TerminalType'))));
-        catch
-            type = '';
-        end
-        if isempty(type)
-            continue
-        end
-        if strcmp(type, 'voltage')
-            propertyName = 'V0';
-            fallback = '0[V]';
-        elseif strcmp(type, 'current')
-            propertyName = 'I0';
-            fallback = '0[A]';
-        else
-            continue
-        end
-        expression = '';
-        try
-            expression = strtrim(char(feature.getString(propertyName)));
-        catch
-        end
-        if isempty(expression) || ~isNativeExpressionFinite(model, expression)
-            try
-                feature.set(propertyName, fallback);
-                changed{end+1} = tag; %#ok<AGROW>
-            catch ME
-                warning('BIOCAD:TiCTerminalRepair', ...
-                    'Could not repair terminal %s: %s', tag, ME.message);
-            end
-        end
-    end
-    if ~isempty(changed)
-        fprintf('[BIOCAD] Repaired terminal excitation(s): %s.\n', ...
-            strjoin(changed, ', '));
-    end
-end
-
-function tf = isNativeExpressionFinite(model, expression)
-    value = str2double(expression);
-    if isfinite(value)
-        tf = true;
-        return
-    end
-    try
-        value = double(mphevaluate(model, expression));
-    catch
-        try
-            value = double(model.param.evaluate(expression));
-        catch
-            value = NaN;
-        end
-    end
-    tf = isscalar(value) && isfinite(value) && isreal(value);
-end
-
-function [values, ok] = readNativeTensor(model, group, propertyName)
-    values = nan(9, 1);
-    ok = false;
-    try
-        expressions = string(group.getStringArray(propertyName));
-        expressions = expressions(:);
-        if numel(expressions) == 1
-            expressions = repmat(expressions, 9, 1);
-        end
-        if numel(expressions) ~= 9
-            return
-        end
-        for n = 1:9
-            values(n) = evaluateNativeScalar(model, char(expressions(n)));
-        end
-        ok = all(isfinite(values)) && isreal(values) && all(values >= 0);
-    catch
-        ok = false;
-    end
-end
-
-function value = evaluateNativeScalar(model, expression)
-    value = str2double(strtrim(expression));
-    if isfinite(value)
-        return
-    end
-    try
-        value = double(mphevaluate(model, expression));
-    catch
-        try
-            value = double(model.param.evaluate(expression));
-        catch
-            value = NaN;
-        end
-    end
-    if ~isscalar(value)
-        value = NaN;
-    end
-end
-
-function value = finiteDiagonalValue(values, ok, fallback)
-    if ~ok || numel(values) < 9
-        value = fallback;
-        return
-    end
-    diagonal = double(values([1 5 9]));
-    diagonal = diagonal(isfinite(diagonal) & diagonal >= 0);
-    if isempty(diagonal)
-        value = fallback;
-    else
-        value = mean(diagonal);
-    end
-end
-
-function values = nativeIsotropicTensor(value)
-    values = repmat({'0'}, 1, 9);
-    values([1 5 9]) = {num2str(value, 16)};
 end

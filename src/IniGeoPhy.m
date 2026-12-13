@@ -187,8 +187,8 @@ function tlm = IniGeoPhy(tlm, model, app)
 
         % Imported COMSOL models may not use the historical BIOCAD feature
         % labels, so these legacy fields can be absent.  Keep the study
-        % initialization/logging safe; SolANA3D later replaces the zeros by
-        % values derived from the selected electrode faces and the mesh.
+        % initialization/logging safe; Compute derives plotting extents
+        % from the actual mesh without treating them as analytical lengths.
         geometryDefaults = {'LongueurChambre','LargeurChambre', ...
             'EpaisseurChambre','LongueurElectrode','LargeurElectrode', ...
             'EpaisseurElectrode','EcartementElectrode'};
