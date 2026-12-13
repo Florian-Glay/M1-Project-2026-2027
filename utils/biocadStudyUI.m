@@ -9,6 +9,7 @@ function varargout = biocadStudyUI(action, app, varargin)
                 biocadSimulationUI('init', app);
                 buildSimulationComparisonTab(app);
             end
+            biocadProbeUI('init', app);   % version 2: Probe impedance tab
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
@@ -199,17 +200,24 @@ function executeStudy(app, nativeOnly)
     dialogGuard = onCleanup(@() closeProgress(loading));
     drawnow;
     try
+        biocadProbeUI('apply', app);
         if nativeOnly
             nativeResult = runNativeTiC(app);
             biocadSimulationUI('studyComplete', app, nativeResult.resultFolder);
-            lines = {sprintf('Total study time: %.2f s', toc(timerTotal)); ...
-                'TiC study completed: FEM + reduced SPICE + semi-analytical modal RC.'; ...
-                ['Output folder: ' char(nativeResult.resultFolder)]};
         else
             assignAndRun(app);
-            lines = buildSummary(app, toc(timerTotal));
             biocadSimulationUI('studyComplete', app, ...
                 fullfile(app.settings.workingDir, app.lastResultFolderName));
+        end
+        try
+            if nativeOnly
+                probeFolder=nativeResult.resultFolder;
+            else
+                probeFolder=fullfile(app.settings.workingDir, app.lastResultFolderName);
+            end
+            biocadProbeUI('studyComplete', app, probeFolder);
+        catch MEprobe
+            warning('BIOCAD:ProbeUI', '%s', MEprobe.message);
         end
         try
             biocadGeometryUI('preview', app);
@@ -217,6 +225,8 @@ function executeStudy(app, nativeOnly)
             warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
         end
         closeProgress(loading);
+        % Both paths populate app.tlm, including native FEM timings for TiC.
+        lines = buildSummary(app, toc(timerTotal));
         showReport(app, true, lines);
     catch ME
         closeProgress(loading);
@@ -246,11 +256,16 @@ function lines = buildSummary(app, elapsed)
     if isfield(v, 'xyce_execution')
         lines{end+1,1}=sprintf('Execution: %s (%d workers/processes)',v.xyce_execution,v.mpi_processes);
     end
-    if ismember(result.conf.calcul, [1 2]) && isfield(v, 'time_for_fem')
+    % Native FEM is solved before Compute, whose calcul flag then selects
+    % SPICE + ANA only. Report the measured FEM time independently of it.
+    if isfield(v, 'time_for_fem')
         lines{end+1,1} = sprintf('COMSOL FEM : %.2f s', v.time_for_fem);
         if isfield(v, 'fem_dof')
             lines{end+1,1} = sprintf('FEM degrees of freedom: %d', v.fem_dof);
         end
+    end
+    if isfield(v, 'native_mesh_seconds')
+        lines{end+1,1} = sprintf('COMSOL meshing: %.2f s', v.native_mesh_seconds);
     end
     if ismember(result.conf.calcul, [2 3]) && result.conf.Cell <= 1 && isfield(v, 'time_for_ana')
         lines{end+1,1} = sprintf('Analytical method: %.2f s', v.time_for_ana);

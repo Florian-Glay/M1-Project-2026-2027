@@ -27,7 +27,9 @@ senseResistance=50e-5;
 current=tlm.var.v0./(rom.fullImpedance+senseResistance);
 unit=[zeros(1,numel(frequency));rom.unitCurrentPotential];
 potentialMagnitude=abs(unit(ids+1,:).*current.'+senseResistance*current.');
-save([char(tlm.conf.Name) '.fields.mat'],'frequency','potentialMagnitude','-v7');
+studyFrequency=struct('min',fr.min,'int',sqrt(fr.min*fr.max),'max',fr.max);
+if isfield(fr,'int'), studyFrequency.int=fr.int; end
+save([char(tlm.conf.Name) '.fields.mat'],'frequency','potentialMagnitude','studyFrequency','-v7');
 rom=rmfield(rom,'unitCurrentPotential');
 save([char(tlm.conf.Name) '.rom.mat'],'rom');
 tlm.portModel=rom;

@@ -32,6 +32,7 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % --- 1. EXTRACTION DES COORDONNÉES CIBLES (HORS BOUCLE) ---
     % On récupère les coordonnées une seule fois pour gagner en vitesse
     scale = tlm.var.scale;
+    tlm.conf.fourPoint = false; % Recompute for this run, never reuse old probes.
     selectedPair = isfield(tlm.conf, 'electrodeSelection') && ...
         isstruct(tlm.conf.electrodeSelection) && ...
         isfield(tlm.conf.electrodeSelection, 'sourceElectrode') && ...
@@ -53,10 +54,9 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % Cette fonction interne trouve l'indice du nœud le plus proche d'une coordonnée [x;y;z]
     find_node = @(target) find_nearest_node(fem_mesh_p, target);
 
-    % Identification des points clés 
+    % Identification des points clés
     tlm.ind.pt.elec1 = find_node(coord_pt1); % Point sur l'électrode de masse
     tlm.ind.pt.elec2 = find_node(coord_pt2); % Point sur l'électrode terminale
-
 
     end
 
@@ -96,6 +96,38 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
             tlm.ind.pt.elec2 = chooseReferenceNode(fem_mesh_p, tlm.ind.electrodeNodes.elec2);
         else
             tlm.ind.pt.elec2 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, sourceDomains);
+        end
+    end
+
+    % Resolve optional probes after the actual source/return nodes are known.
+    probeTags = {'pt3','pt4'};
+    explicitProbes = isfield(tlm.conf,'probeTags');
+    if explicitProbes, probeTags = tlm.conf.probeTags; end
+    if ~isempty(probeTags)
+        assert(numel(probeTags)==2,'BIOCAD:Probes','Select exactly two probe points.');
+        coords = [];
+        try
+            for k=1:2
+                coords(:,k)=double(model.component('comp1').geom('geom1').obj(char(probeTags{k})).getVertexCoord())*scale;
+            end
+        catch ME
+            if explicitProbes
+                error('BIOCAD:Probes','Cannot read the selected probes: %s',ME.message);
+            end
+            coords=[];
+        end
+        if ~isempty(coords)
+            sourcePosition=fem_mesh_p(:,tlm.ind.pt.elec2);
+            [~,order]=sort(sum((coords-sourcePosition).^2,1));
+            probeSrc=coords(:,order(1)); probeRet=coords(:,order(2));
+            tlm.ind.pt.mesu2=find_nearest_node(fem_mesh_p,probeSrc);
+            tlm.ind.pt.mesu1=find_nearest_node(fem_mesh_p,probeRet);
+            assert(tlm.ind.pt.mesu1~=tlm.ind.pt.mesu2,'BIOCAD:Probes','The probes fall on the same mesh node.');
+            tlm.var.ptCoord.mesu2=probeSrc; tlm.var.ptCoord.mesu1=probeRet;
+            tlm.var.probeTagSrc=char(probeTags{order(1)});
+            tlm.var.probeTagRet=char(probeTags{order(2)});
+            tlm.var.EcartementSonde=norm(probeSrc-probeRet);
+            tlm.conf.fourPoint=true;
         end
     end
 

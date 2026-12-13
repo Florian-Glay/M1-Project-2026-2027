@@ -1,0 +1,11 @@
+{
+  "mesh_elements": 4619,
+  "mesh_nodes": 1001,
+  "spice_resistors": 2907,
+  "spice_capacitors": 4035,
+  "spice_seconds_xyce": 2.1437728,
+  "spice_seconds_total": 3.5214624,
+  "fem_seconds_total": 14.5298139,
+  "fem_seconds_solver": 11.4738398,
+  "fem_dof": 5727
+}
