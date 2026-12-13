@@ -102,18 +102,20 @@ function buildSimulationComparisonTab(app)
 
     function rows = summaryRows(result)
         rows = {
-            'Simulation 1', loaded{1}.name;
-            'Simulation 2', loaded{2}.name;
-            'Method', method.Value;
-            'Reference', reference.Value;
-            'Frequency range', sprintf('%s to %s (%d points)', ...
-                fmtFrequency(result.freq(1)), fmtFrequency(result.freq(end)), numel(result.freq));
-            'SIM1 cutoffs', formatCutoffList(result.cutoffs.SIM1);
-            'SIM1 theoretical', formatCutoffList(result.theoreticalCutoffs.SIM1);
-            'SIM2 cutoffs', formatCutoffList(result.cutoffs.SIM2);
-            'SIM2 theoretical', formatCutoffList(result.theoreticalCutoffs.SIM2);
-            'Amplitude threshold', sprintf('+/- %g dB', threshold.Value);
-            'Phase threshold', sprintf('+/- %g deg', phaseThreshold.Value)};
+            % A rétablir quand j'aurais de meilleur formatage pour les fréquences
+            %'Simulation 1', loaded{1}.name;
+            %'Simulation 2', loaded{2}.name;
+            %'Method', method.Value;
+            %'Reference', reference.Value;
+            %'Frequency range', sprintf('%s to %s (%d points)', ...
+            %    fmtFrequency(result.freq(1)), fmtFrequency(result.freq(end)), numel(result.freq));
+            %'SIM1 cutoffs', formatCutoffList(result.cutoffs.SIM1);
+            %'SIM1 theoretical', formatCutoffList(result.theoreticalCutoffs.SIM1);
+            %'SIM2 cutoffs', formatCutoffList(result.cutoffs.SIM2);
+            %'SIM2 theoretical', formatCutoffList(result.theoreticalCutoffs.SIM2);
+            %'Amplitude threshold', sprintf('+/- %g dB', threshold.Value);
+            %'Phase threshold', sprintf('+/- %g deg', phaseThreshold.Value)};
+        };
     end
 
     function out = formatCutoffList(values)

@@ -16,6 +16,7 @@ function biocadMaterialUI(action, app)
                 readMaterial(app.loadedModel.model, matrixTag, ...
                     app.CM2_conduct, app.CM2_permit);
             end
+            syncOtherVolumeMaterials('refresh',app);
         case 'apply'
             [mediumTag, matrixTag, doubleLayerTag] = materialTags(app.loadedModel.model);
             writeMaterial(app.loadedModel.model, doubleLayerTag, ...
@@ -24,8 +25,36 @@ function biocadMaterialUI(action, app)
                 app.CM1_conduct.Value, app.CM1_permit.Value);
             writeMaterial(app.loadedModel.model, matrixTag, ...
                 app.CM2_conduct.Value, app.CM2_permit.Value);
+            syncOtherVolumeMaterials('apply',app);
         otherwise
             error('BIOCAD:MaterialUI', 'Unknown material action: %s', action);
+    end
+end
+
+function syncOtherVolumeMaterials(action,app)
+% These GUI controls must update the same volume materials read by SPICE.
+    model=app.loadedModel.model;
+    tags=string(model.component('comp1').material.tags());
+    for k=1:numel(tags)
+        mat=model.component('comp1').material(char(tags(k)));
+        sel=mphgetselection(mat.selection);
+        if sel.dimension~=3, continue; end
+        label=lower(regexprep(char(mat.label()),'[^a-zA-Z0-9]',''));
+        prefix='';
+        if startsWith(label,'pdms'), prefix='PDMS';
+        elseif startsWith(label,'glass'), prefix='Glass';
+        elseif startsWith(label,'plastic'), prefix='Plastic_Cap';
+        elseif any(strcmp(label,{'electrode','electrodes','gold'})), prefix='Gold';
+        end
+        if isempty(prefix), continue; end
+        c=[prefix '_conduct']; p=[prefix '_permit'];
+        if (isstruct(app) && (~isfield(app,c) || ~isfield(app,p))) || ...
+                (isobject(app) && (~isprop(app,c) || ~isprop(app,p))), continue; end
+        if strcmp(action,'refresh')
+            readMaterial(model,char(tags(k)),app.(c),app.(p));
+        else
+            writeMaterial(model,char(tags(k)),app.(c).Value,app.(p).Value);
+        end
     end
 end
 

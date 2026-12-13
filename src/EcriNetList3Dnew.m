@@ -1,8 +1,14 @@
 function [tlm,model]=EcriNetList3Dnew(tlm,model)
 
-% Export the signed P1 bulk circuit, preserving every nodal AC output.
+% Export the signed Galerkin circuit, preserving every nodal AC output.
 % Initialization
 global fem_mesh_p;
+useReduction=~isfield(tlm.conf,'reduceCircuit') || tlm.conf.reduceCircuit;
+if useReduction && tlm.conf.points==2
+    tlm=writeReducedNetlist(tlm);
+    return
+end
+tlm.conf.reducedCircuit=false;
 
 tlm.conf.Resistor = 0;
 tlm.conf.Capacitor = 0;

@@ -134,6 +134,8 @@ function selectionChanged(app, src, ~)
             ctx.returnDrop.Value = config.return;
         end
     end
+    config.sourceElectrode=config.electrodes(config.source);
+    config.returnElectrode=config.electrodes(config.return);
     setappdata(tab, 'BiocadElectrodeConfig', config);
     model = [];
     if hasProperty(app, 'loadedModel') && isstruct(app.loadedModel) && isfield(app.loadedModel, 'model')

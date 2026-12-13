@@ -64,10 +64,8 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
 
     % Determine the physical regions from COMSOL selections, not domain count.
     tlm.ind.dom.DoubleLayer = [];
-    % Some imported COMSOL models, including TiC, do not expose the
-    % historical "MilOrg" selection. Resolve it when available, then infer
-    % the medium from the remaining mesh domains after electrode/optional
-    % regions have been identified.
+    % Semantic regions are used for geometry only; never infer electrical
+    % properties from unrecognized display labels.
     tlm.ind.dom.MilOrga = getDomainsByLabel(model, 'MilOrg', false);
     if ~selectedPair
         tlm.ind.dom.elec1 = getDomainsByLabel(model, 'Electrode1');
@@ -99,98 +97,21 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
         else
             tlm.ind.pt.elec2 = findNodeForDomains(fem_mesh_p, fem_mesh_e, fem_mesh_t, sourceDomains);
         end
-        if isfield(tlm.conf.electrodeSelection, 'allDomainEntities')
-            allElectrodeDomains = double(tlm.conf.electrodeSelection.allDomainEntities(:).');
-        else
-            allElectrodeDomains = [returnDomains sourceDomains];
-        end
-    else
-        allElectrodeDomains = [tlm.ind.dom.elec1(:); tlm.ind.dom.elec2(:)].';
     end
 
-    regions = cell(0, 2);
-    if ~isempty(tlm.ind.dom.elec1)
-        regions(end + 1, :) = {tlm.ind.dom.elec1, 'electrode'}; %#ok<AGROW>
+    % COMSOL's material selections are authoritative. Display names must
+    % never turn insulating glass/PDMS into conductive culture medium.
+    [tlm.dom.sig, tlm.dom.eps, tlm.dom.materialTags] = ...
+        readComsolDomainMaterials(model, fem_mesh_t);
+    optional = {'DoubleLayer','DoubleLayer'; 'Matrix','MilOrgb'; ...
+        'PDMS','PDMS'; 'Glass','Glass'; 'Plastic Cap','Plastic_Cap'};
+    for k=1:size(optional,1)
+        domains=getDomainsByLabel(model,optional{k,1},false);
+        if ~isempty(domains), tlm.ind.dom.(optional{k,2})=domains; end
     end
-    if ~isempty(tlm.ind.dom.elec2)
-        regions(end + 1, :) = {tlm.ind.dom.elec2, 'electrode'}; %#ok<AGROW>
-    end
-    if selectedPair
-        unusedElectrodes = setdiff(allElectrodeDomains, [returnDomains sourceDomains]);
-        if ~isempty(unusedElectrodes)
-            regions(end + 1, :) = {unusedElectrodes, 'electrode'};
-        end
-    end
-    optional = {
-        'DoubleLayer', 'DoubleLayer';
-        'Matrix',      'MilOrgb';
-        'PDMS',        'PDMS';
-        'Glass',       'Glass';
-        'Plastic Cap', 'Plastic_Cap';
-        'Double_layer', 'DoubleLayer'
-    };
-    for k = 1:size(optional, 1)
-        domains = getDomainsByLabel(model, optional{k, 1}, false);
-        if ~isempty(domains)
-            if ~isfield(tlm.var.sig, optional{k, 2}) || ...
-                    ~isfield(tlm.var.eps, optional{k, 2})
-                % No BIOCAD GUI field for this region (e.g. Double_layer):
-                % use the COMSOL material so FEM and SPICE share parameters.
-                [sigMat, epsMat] = getMaterialProps(model, optional{k, 1}, tlm.var.eps0);
-                if isempty(sigMat)
-                    error('Parametres electriques manquants pour "%s".', optional{k, 1});
-                end
-                tlm.var.sigComsol.(optional{k, 2}) = sigMat;
-                if sigMat <= 0
-                    % A purely capacitive layer leaves no DC path, which makes
-                    % the SPICE operating point singular. Negligible leakage.
-                    sigMat = 1e-9;
-                    fprintf('\n\t ! sigma("%s") = 0 -> 1e-9 S/m pour SPICE (DC path)', optional{k, 1});
-                end
-                tlm.var.sig.(optional{k, 2}) = sigMat;
-                tlm.var.eps.(optional{k, 2}) = epsMat;
-                fprintf('\n\t . %s : sigma = %g S/m, epsr = %g (materiau COMSOL)', ...
-                    optional{k, 1}, sigMat, epsMat / tlm.var.eps0);
-            end
-            tlm.ind.dom.(optional{k, 2}) = domains;
-            regions(end + 1, :) = {domains, optional{k, 2}}; %#ok<AGROW>
-        end
-    end
+    tlm.ind.floatingElectrodeNodes = readFloatingElectrodeNodes( ...
+        model, fem_mesh_e, fem_mesh_t, fem_mesh_f, fem_mesh_f_entity);
 
-    if isempty(tlm.ind.dom.MilOrga)
-        assigned = [];
-        for k = 1:size(regions, 1)
-            assigned = [assigned, double(regions{k, 1}(:).')]; %#ok<AGROW>
-        end
-        meshDomains = unique(double(fem_mesh_t(:)).');
-        tlm.ind.dom.MilOrga = setdiff(meshDomains, unique(assigned));
-        if isempty(tlm.ind.dom.MilOrga)
-            error(['No medium domain was identified for the 3D model. ' ...
-                'Create a COMSOL selection named "MilOrg" or assign a material domain.']);
-        end
-        warning('BIOCAD:MediumSelectionFallback', ...
-            'COMSOL selection "MilOrg" was not found; using remaining non-electrode domains: %s.', ...
-            mat2str(tlm.ind.dom.MilOrga));
-    end
-    regions = [{tlm.ind.dom.MilOrga, 'MilOrga'}; regions];
-
-    assigned = [];
-    for k = 1:size(regions, 1)
-        domains = regions{k, 1};
-        overlap = intersect(assigned, domains);
-        if ~isempty(overlap)
-            error('BIOCAD:OverlappingMaterials', ...
-                'Domains assigned to multiple electrical regions: %s.', mat2str(overlap));
-        end
-        tlm.dom.sig(domains) = tlm.var.sig.(regions{k, 2});
-        tlm.dom.eps(domains) = tlm.var.eps.(regions{k, 2});
-        assigned = [assigned, domains(:)']; %#ok<AGROW>
-    end
-    missing = setdiff(unique(double(fem_mesh_t(:))), unique(assigned));
-    if ~isempty(missing)
-        error('Domaines du maillage sans proprietes electriques : %s. Verifiez les selections COMSOL.', ...
-            mat2str(missing(:)'));
-    end
 end
 
     % --- FONCTION AUXILIAIRE DE RECHERCHE ---
@@ -285,7 +206,7 @@ function domains = getDomainsByLabel(model, targetLabel, required)
         tag = char(tags(i));
         sel = component.selection(tag);
         label = char(sel.label());
-        if strcmpi(strtrim(label), targetLabel)
+        if strcmp(canonicalLabel(label), canonicalLabel(targetLabel))
             if found
                 error('Plusieurs selections portent le nom "%s".', ...
                     targetLabel);
@@ -307,7 +228,7 @@ function domains = getDomainsByLabel(model, targetLabel, required)
         materialTags = string(component.material.tags());
         for i = 1:numel(materialTags)
             material = component.material(char(materialTags(i)));
-            if strcmpi(strtrim(char(material.label())), targetLabel)
+            if strcmp(canonicalLabel(char(material.label())), canonicalLabel(targetLabel))
                 info = mphgetselection(material.selection);
                 if info.dimension ~= 3
                     error('Le materiau "%s" doit couvrir des domaines 3D.', targetLabel);
@@ -331,29 +252,9 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     fprintf('%d ', domains);
 end
 
-function [sig, eps] = getMaterialProps(model, label, eps0)
-% Read conductivity and relative permittivity of a COMSOL material by label.
-    sig = []; eps = [];
-    component = model.component('comp1');
-    materialTags = string(component.material.tags());
-    for i = 1:numel(materialTags)
-        material = component.material(char(materialTags(i)));
-        if strcmpi(strtrim(char(material.label())), label)
-            pg = material.propertyGroup('def');
-            sExpr = string(pg.getStringArray('electricconductivity'));
-            eExpr = string(pg.getStringArray('relpermittivity'));
-            sig = evalComsolExpr(model, sExpr(1));
-            eps = evalComsolExpr(model, eExpr(1)) * eps0;
-            return;
-        end
-    end
-end
-
-function v = evalComsolExpr(model, expr)
-    expr = char(expr);
-    try
-        v = double(mphevaluate(model, expr));
-    catch
-        v = double(model.param.evaluate(expr));
-    end
+function value = canonicalLabel(value)
+    value=lower(regexprep(char(value),'[^a-zA-Z0-9]',''));
+    if any(strcmp(value,{'culturemedium','milorga','milorg'})), value='medium'; end
+    if startsWith(value,'pdms'), value='pdms'; end
+    if startsWith(value,'glass'), value='glass'; end
 end

@@ -15,6 +15,14 @@
 
 function [tlm,model]=Compute(tlm,fil, model)
 
+% Catch missing or syntactically invalid solvers before mesh/SPICE work.
+if tlm.conf.calcul == 2 || tlm.conf.calcul == 3
+    nargin(sprintf('SolANA%dD', tlm.conf.dim));
+end
+if tlm.conf.calcul == 1 || tlm.conf.calcul == 2
+    nargin(sprintf('SolFEM%dD', tlm.conf.dim));
+end
+
 % Clear command window
 clc;
 
@@ -195,6 +203,7 @@ if (tlm.conf.dim==2)
     [tlm,model]=RechercheIndice2D(tlm,model);
 else
     [tlm,model]=RechercheIndice3Dnew(tlm,model);
+    tlm=initializeMeshPlotGeometry(tlm,double(fem_mesh_p),double(fem_mesh_e)+1,double(fem_mesh_t));
 end
 
 % Set up the Spice Data Structure
@@ -278,7 +287,10 @@ else
 end
 validateattributes(requested, {'numeric'}, {'scalar','real','finite','integer','positive'});
 actual = min(requested, maximum);
-if actual < requested
+if isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit
+    actual=1; % a few RC modes do not benefit from MPI replication
+end
+if actual < requested && ~(isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit)
     warning('BIOCAD:MPILimit', 'MPI count reduced from %d to %d due to the 90%% limit.', requested, actual);
 end
 num_cores = num2str(actual);
@@ -287,6 +299,9 @@ tlm.var.mpi_available = available;
 tlm.var.mpi_maximum = maximum;
 tlm.var.xyce_seconds = NaN;
 tlm.var.spice_profile = 'Xyce (default)';
+if isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit
+    tlm.var.spice_profile='Xyce (certified reduced RC)';
+end
 
 % 2. Le chemin de ton exécutable Xyce compilé sous Linux
 xyceLinuxPath = '/usr/local/xyce_mpi/bin/Xyce';
@@ -443,11 +458,12 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
         fprintf(fil,'\n ');
     end
     
-    Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-    fprintf('%s\n', Message);
-    if tlm.conf.log==1
-        fprintf(fil,'\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-        fprintf(fil,'\n ');
+    if tlm.conf.dim==2
+        Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D map of the Electric Potential''', tlm.conf.Name);
+        fprintf('%s\n',Message);
+        if tlm.conf.log==1, fprintf(fil,'%s\n',Message); end
+    elseif isfield(tlm.sol,'anaStatus')
+        fprintf('ANA status: %s\n',tlm.sol.anaStatus.reason);
     end
     
 elseif ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell>=2)
@@ -510,10 +526,18 @@ end
 stats = struct();
 stats.mesh_elements = tlm.var.study_mesh_elements;
 stats.mesh_nodes = tlm.var.study_mesh_nodes;
+if isfield(tlm.conf,'elementOrder'), stats.spice_element_order=tlm.conf.elementOrder; end
+stats.spice_nodes=size(fem_mesh_p,2);
 stats.spice_resistors = tlm.conf.Resistor;
 stats.spice_capacitors = tlm.conf.Capacitor;
 stats.spice_seconds_xyce = tlm.var.xyce_seconds;
 stats.spice_seconds_total = tlm.var.time_for_tlm;
+if isfield(tlm.var,'native_mesh_seconds'), stats.mesh_seconds=tlm.var.native_mesh_seconds; end
+if isfield(tlm,'portModel')
+    stats.reduced_order=tlm.portModel.order;
+    stats.reduction_seconds=tlm.portModel.seconds;
+    stats.reduction_max_error_percent=100*tlm.portModel.maxRelativeError;
+end
 if isfield(tlm.var, 'time_for_fem')
     stats.fem_seconds_total = tlm.var.time_for_fem;
 end

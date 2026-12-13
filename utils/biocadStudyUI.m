@@ -76,7 +76,7 @@ function initControls(app)
     selector.Multiselect = 'off';
     selector.Position = [26 94 220 25];
     selector.BackgroundColor = [0.94 0.94 0.94];
-    selector.Tooltip = 'Xyce with the standard MPI settings.';
+    selector.Tooltip = 'Xyce: certified reduced RC for 3D two-electrode studies (one process); MPI settings for full circuits.';
     selector.ValueChangedFcn = [];
     app.StudiesListBox.Position = [264 65 150 54];
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadSpiceHint', ...
@@ -203,7 +203,7 @@ function executeStudy(app, nativeOnly)
             nativeResult = runNativeTiC(app);
             biocadSimulationUI('studyComplete', app, nativeResult.resultFolder);
             lines = {sprintf('Total study time: %.2f s', toc(timerTotal)); ...
-                'TiC study completed: native COMSOL FEM + SPICE + ANA.'; ...
+                'TiC study completed: FEM + reduced SPICE + semi-analytical modal RC.'; ...
                 ['Output folder: ' char(nativeResult.resultFolder)]};
         else
             assignAndRun(app);

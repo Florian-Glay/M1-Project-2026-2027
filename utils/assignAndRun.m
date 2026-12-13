@@ -16,10 +16,21 @@
 % Assign the needed value to the tlm struct and other used variables.
 % Input:
 %   app - Biocad application
-function assignAndRun(app)
+function assignAndRun(app, solvedMeshTag, nativeFEM)
+    if nargin<2, solvedMeshTag=''; end
+    if nargin<3, nativeFEM=[]; end
     biocadMaterialUI('apply', app);
     global tlm;
     tlm.conf.mpiProcesses = biocadStudyUI('selection', app);
+    tlm.conf.elementOrder = 'auto';
+    tlm.conf.reducedCircuit=false;
+    if isfield(tlm,'portModel'), tlm=rmfield(tlm,'portModel'); end
+    if isfield(tlm,'var')
+        staleTiming=intersect(fieldnames(tlm.var), ...
+            {'time_for_fem','fem_solve_seconds','fem_dof','native_mesh_seconds','time_for_ana'});
+        tlm.var=rmfield(tlm.var,staleTiming);
+    end
+    if isfield(tlm.conf,'currentExpression'), tlm.conf=rmfield(tlm.conf,'currentExpression'); end
     if isfield(tlm.conf,'spiceProfile'), tlm.conf=rmfield(tlm.conf,'spiceProfile'); end
     
     % Debug
@@ -74,6 +85,7 @@ function assignAndRun(app)
 
     % 2. On les assemble avec des crochets (méthode la plus rapide en MATLAB)
     tlm.conf.mesh_label = biocadGeometryUI('selection', app);
+    if ~isempty(solvedMeshTag), tlm.conf.mesh_label=solvedMeshTag; end
     tlm.conf.study_label = ['std', study_val];
     tlm.conf.admitance = ['ec.Y', term_val, term_val];
         
@@ -171,6 +183,12 @@ function assignAndRun(app)
     
     % Initialize other geometry parameters
     tlm.model = app.loadedModel.model;
+    if ~isempty(electrodeSelection.source)
+        currentExpression=configureElectricalPair(tlm.model,electrodeSelection,tlm.var.v0);
+        if ~isempty(currentExpression)
+            tlm.conf.currentExpression=currentExpression;
+        end
+    end
 
     tlm = IniGeoPhy(tlm,tlm.model,app);
     
@@ -192,11 +210,20 @@ function assignAndRun(app)
     end
     
     % Adapt model mesh density based on user input
-    biocadGeometryUI('run', app);
+    if isempty(solvedMeshTag)
+        biocadGeometryUI('run', app);
+    end
     
     %tlm.model = app.loadedModel.model;
     
+    if ~isempty(nativeFEM)
+        tlm.var.time_for_fem=nativeFEM.seconds;
+        tlm.var.fem_solve_seconds=nativeFEM.seconds;
+        tlm.var.fem_dof=nativeFEM.dof;
+        tlm.var.native_mesh_seconds=nativeFEM.meshSeconds;
+    end
     [tlm,model] = Compute(tlm,fil, tlm.model);
+    if ~isempty(nativeFEM), exportNativeFEM(tlm,model,nativeFEM); end
     
     % Postprocess the various analysis
     tlm = Postprocess(tlm,fil, app,model);
