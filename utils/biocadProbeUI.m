@@ -1,22 +1,6 @@
 function varargout = biocadProbeUI(action, app, varargin)
 % BIOCAD version 2 - "Probe impedance" tab.
-%
-%   Left panel, part 1 (before Run): where Z is measured
-%        - Auto      : 4-point if the COMSOL geometry has points pt3 and pt4,
-%                      otherwise 2-point (electrodes)
-%        - 2-point   : between the two electrodes (pt1 / pt2)
-%        - 4-point   : between two COMSOL geometry points chosen in the lists
-%      The choice is passed to the solvers through tlm.conf.probeTags.
-%   Left panel, part 2 + right side (after Run): the impedance between the
-%      electrodes AND the impedance between the probes, for SPICE, FEM and
-%      ANA, on the same plots (Bode magnitude and phase, complex error and
-%      phase error vs a reference) with a summary table, like the
-%      "Comparison" tab (the errors are computed by utils/CompareResults.m).
-%
-%   Result files: <folder>\<name>.cir.FD.csv/.fem/.ana   -> electrodes
-%                 <folder>\probe\<name>.cir.FD.csv/.fem/.ana -> probes
-%
-%   Actions: 'init', 'refreshPoints', 'apply', 'studyComplete'
+% Actions: 'init', 'refreshPoints', 'apply', 'studyComplete'
     switch action
         case 'init'
             buildTab(app);
@@ -37,7 +21,6 @@ function varargout = biocadProbeUI(action, app, varargin)
         varargout{1} = [];
     end
 end
-
 % ================================================================ layout
 function buildTab(app)
     if ~isempty(findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab'))
@@ -47,7 +30,6 @@ function buildTab(app)
     tab = uitab(app.MainTabGroup, 'Title', 'Probe impedance', 'Tag', 'BiocadProbeTab');
     tab.BackgroundColor = [0.9412 0.9412 0.9412];
 
-    % Layout fills the whole tab: settings on the left, plots + table on the right.
     main = uigridlayout(tab, [1 2]);
     main.ColumnWidth = {260, '1x'};
     main.Padding = [6 6 6 6];
@@ -57,17 +39,16 @@ function buildTab(app)
     g.Scrollable = 'on';
     g.RowSpacing = 5;
     g.Padding = [8 8 8 8];
-    g.RowHeight = {22, 24, 26, 18, 24, 18, 24, 56, ...           % measurement
-                   22, 26, 22, 22, 22, ...                       % results / show
-                   22, 22, 22, 22, 22, 24, 22, 24, ...           % methods / reference
+    g.RowHeight = {22, 24, 26, 18, 24, 18, 24, 56, ...
+                   22, 26, 22, 22, 22, ...
+                   22, 22, 22, 22, 22, 24, 22, 24, ...
                    22, 24, 22, 24, 22, 95, 28, 45, '1x'};
 
-    % ---- 1. measurement points
     uilabel(g, 'Text', '1. Measurement points (before Run)', 'FontWeight', 'bold');
     h.mode = uidropdown(g, ...
         'Items', {'Auto: pt3 / pt4 if they exist', '2-point: between the electrodes', ...
                   '4-point: between two COMSOL points'}, ...
-        'ItemsData', {'auto', '2', '4'}, 'Value', 'auto', ...
+        'ItemsData', {'auto', '2', '4'}, 'Value', '2', ...
         'ValueChangedFcn', @(~,~) updateInfo(app));
     uibutton(g, 'Text', 'Read points from COMSOL model', ...
         'ButtonPushedFcn', @(~,~) refreshPoints(app));
@@ -80,8 +61,6 @@ function buildTab(app)
     h.info = uilabel(g, 'Text', 'Load a COMSOL model, then read its points.', ...
         'WordWrap', 'on', 'FontSize', 11, 'VerticalAlignment', 'top', ...
         'FontColor', [0.25 0.25 0.25]);
-
-    % ---- 2. comparison (same controls as the Comparison tab)
     uilabel(g, 'Text', '2. Results', 'FontWeight', 'bold');
     buttons = uigridlayout(g, [1 2]);
     buttons.Padding = [0 0 0 0];
@@ -120,7 +99,6 @@ function buildTab(app)
     h.status = uilabel(g, 'Text', 'Run a study, or use "Browse..." to load a result folder.', ...
         'WordWrap', 'on', 'VerticalAlignment', 'top', 'FontColor', [0.4 0.4 0.4]);
 
-    % ---- right side: same plots and summary as the Comparison tab
     right = uigridlayout(main, [5 1]);
     right.RowHeight = {'1x', '1x', '1x', '1x', 200};
     right.RowSpacing = 4;
@@ -134,6 +112,7 @@ function buildTab(app)
     title(h.axs.Mag, 'Bode diagram : Magnitude');
     title(h.axs.Phase, 'Bode diagram : Phase');
     title(h.axs.Err, 'Deviation from the reference');
+    title(h.axs.PhaseErr, 'Phase error vs reference');
     try
         h.summaryArea = uihtml(right);
         h.summaryArea.HTMLSource = messageHtml({ ...
@@ -146,8 +125,8 @@ function buildTab(app)
     h.methods = METHODS;
     h.points = struct('tag', {}, 'coord', {});
     h.unit = '';
-    h.res = [];       % electrodes (CompareResults struct)
-    h.resP = [];      % probes
+    h.res = [];
+    h.resP = [];
     h.cmpE = []; h.cmpP = [];
     h.folder = '';
     h.measurement = '';
@@ -155,22 +134,7 @@ function buildTab(app)
     try
         refreshPoints(app);
     catch
-        % No model loaded yet at startup.
     end
-end
-
-function h = handles(app)
-    tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
-    if isempty(tab)
-        h = [];
-    else
-        h = getappdata(tab(1), 'BiocadProbe');
-    end
-end
-
-function store(app, h)
-    tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
-    setappdata(tab(1), 'BiocadProbe', h);
 end
 
 % ========================================================= COMSOL points
@@ -254,68 +218,6 @@ function [points, unit] = listPoints(model)
     end
 end
 
-function updateInfo(app)
-    h = handles(app);
-    mode = h.mode.Value;
-    fourPoint = strcmp(mode, '4');
-    h.probeA.Enable = onoff(fourPoint);
-    h.probeB.Enable = onoff(fourPoint);
-    tags = {h.points.tag};
-    switch mode
-        case '2'
-            h.info.Text = 'Z between the two electrodes (same as the original BIOCAD).';
-        case 'auto'
-            if all(ismember({'pt3', 'pt4'}, tags))
-                h.info.Text = 'pt3 and pt4 found: Z between pt3 and pt4 (4-point).';
-            else
-                h.info.Text = 'No pt3/pt4 read: Z between the electrodes (2-point).';
-            end
-        case '4'
-            a = h.probeA.Value; b = h.probeB.Value;
-            if isempty(a) || isempty(b)
-                h.info.Text = 'Read the points from the COMSOL model first.';
-            elseif strcmp(a, b)
-                h.info.Text = 'Probe A and probe B must be different points.';
-            else
-                ca = h.points(strcmp(tags, a)).coord;
-                cb = h.points(strcmp(tags, b)).coord;
-                if numel(ca) == 3 && numel(cb) == 3
-                    h.info.Text = sprintf('Z between %s and %s, spacing along x = %.4g %s (used by ANA).', ...
-                        a, b, abs(ca(1) - cb(1)), h.unit);
-                else
-                    h.info.Text = sprintf('Z between %s and %s.', a, b);
-                end
-            end
-    end
-end
-
-function applySelection(app)
-% Called just before the study runs: pass the choice to the solvers.
-    global tlm %#ok<GVMIS>
-    h = handles(app);
-    if isempty(h)
-        return
-    end
-    switch h.mode.Value
-        case 'auto'
-            if isstruct(tlm) && isfield(tlm, 'conf') && isfield(tlm.conf, 'probeTags')
-                tlm.conf = rmfield(tlm.conf, 'probeTags');
-            end
-        case '2'
-            tlm.conf.probeTags = {};
-        case '4'
-            a = h.probeA.Value; b = h.probeB.Value;
-            if isempty(a) || isempty(b)
-                error('BIOCAD:Probes', ['4-point mode: read the points from the COMSOL ' ...
-                    'model and choose probe A and probe B (Probe impedance tab).']);
-            end
-            if strcmp(a, b)
-                error('BIOCAD:Probes', 'Probe A and probe B must be two different points.');
-            end
-            tlm.conf.probeTags = {a, b};
-    end
-end
-
 function writeProbeInfo(folder)
 % Record which impedance the run computed, so a folder can be identified later.
     global tlm %#ok<GVMIS>
@@ -348,15 +250,6 @@ function loadLast(app)
         return
     end
     loadFolder(app, fullfile(char(app.settings.workingDir), name), true);
-end
-
-function browse(app)
-    start = char(app.settings.workingDir);
-    if ~isfolder(start), start = pwd; end
-    folder = uigetdir(start, 'Select a simulation result folder');
-    figure(app.UIFigure);
-    if isequal(folder, 0), return; end
-    loadFolder(app, folder, true);
 end
 
 function removeStaleProbeFiles(folder)
@@ -427,10 +320,9 @@ function extractSpiceProbe(folder)
     fprintf(fout, '%.8e,%.8e,%.8e,%.8e\n', [rows(:,1) rows(:,1) rows(:,2) rows(:,3)]');
     fclose(fout);
 end
-
 function loadFolder(app, folder, showTab)
     h = handles(app);
-    folder = regexprep(char(folder), '[\\/]+$', '');
+    folder = regexprep(char(folder), '[\\\/]+$', '');
     try
         res = CompareResults(folder, 'LoadOnly', true);
     catch err
@@ -539,7 +431,6 @@ function runComparison(app)
     h.status.Text = sprintf('%s shown, reference %s.', shown, sets(1).res.reference);
     store(app, h);
 end
-
 function col = methodColor(m)
     switch m
         case 'SPICE', col = [0.00 0.447 0.741];
@@ -639,7 +530,6 @@ function drawBoth(h, sets)
         try, lg.NumColumns = 2; catch, end
     end
 end
-
 function out = buildHtml(h, sets, problems)
 % One table for both impedances, same verdict rules as CompareResults.
     rows = '';
@@ -743,11 +633,6 @@ function s = fmtGap(x)
         s = sprintf('%.2g %%', x);
     end
 end
-
-function s = esc(s)
-    s = strrep(s, '&', '&amp;'); s = strrep(s, '<', '&lt;'); s = strrep(s, '>', '&gt;');
-end
-
 function onExport(app)
     h = handles(app);
     if ~isfield(h, 'sets') || isempty(h.sets), return, end
@@ -769,7 +654,6 @@ function onExport(app)
         return
     end
     if any(ismember(fmts, {'png', 'pdf'}))
-        % Picture of the tab with both impedances on the same plots (R2020b+).
         try
             if ~isfolder(outRoot), mkdir(outRoot); end
             exportapp(app.UIFigure, fullfile(outRoot, 'probe_impedance_tab.png'));
@@ -807,4 +691,91 @@ end
 
 function s = onoff(tf)
     if tf, s = 'on'; else, s = 'off'; end
+end
+
+function s = esc(s)
+    s = strrep(s, '&', '&amp;'); s = strrep(s, '<', '&lt;'); s = strrep(s, '>', '&gt;');
+end
+function browse(app)
+    start = char(app.settings.workingDir);
+    if ~isfolder(start), start = pwd; end
+    folder = uigetdir(start, 'Select a simulation result folder');
+    figure(app.UIFigure);
+    if isequal(folder, 0), return; end
+    loadFolder(app, folder, true);
+end
+
+function updateInfo(app)
+    h = handles(app);
+    mode = h.mode.Value;
+    fourPoint = strcmp(mode, '4');
+    h.probeA.Enable = onoff(fourPoint);
+    h.probeB.Enable = onoff(fourPoint);
+    tags = {h.points.tag};
+    switch mode
+        case '2'
+            h.info.Text = 'Z between the two electrodes (same as the original BIOCAD).';
+        case 'auto'
+            if all(ismember({'pt3', 'pt4'}, tags))
+                h.info.Text = 'pt3 and pt4 found: Z between pt3 and pt4 (4-point).';
+            else
+                h.info.Text = 'No pt3/pt4 read: Z between the electrodes (2-point).';
+            end
+        case '4'
+            a = h.probeA.Value; b = h.probeB.Value;
+            if isempty(a) || isempty(b)
+                h.info.Text = 'Read the points from the COMSOL model first.';
+            elseif strcmp(a, b)
+                h.info.Text = 'Probe A and probe B must be different points.';
+            else
+                ca = h.points(strcmp(tags, a)).coord;
+                cb = h.points(strcmp(tags, b)).coord;
+                if numel(ca) == 3 && numel(cb) == 3
+                    h.info.Text = sprintf('Z between %s and %s, spacing along x = %.4g %s (used by ANA).', ...
+                        a, b, abs(ca(1) - cb(1)), h.unit);
+                else
+                    h.info.Text = sprintf('Z between %s and %s.', a, b);
+                end
+            end
+    end
+end
+
+function applySelection(app)
+% Called just before the study runs: pass the choice to the solvers.
+    global tlm %#ok<GVMIS>
+    h = handles(app);
+    if isempty(h)
+        return
+    end
+    switch h.mode.Value
+        case 'auto'
+            if isstruct(tlm) && isfield(tlm, 'conf') && isfield(tlm.conf, 'probeTags')
+                tlm.conf = rmfield(tlm.conf, 'probeTags');
+            end
+        case '2'
+            tlm.conf.probeTags = {};
+        case '4'
+            a = h.probeA.Value; b = h.probeB.Value;
+            if isempty(a) || isempty(b)
+                error('BIOCAD:Probes', ['4-point mode: read the points from the COMSOL ' ...
+                    'model and choose probe A and probe B (Probe impedance tab).']);
+            end
+            if strcmp(a, b)
+                error('BIOCAD:Probes', 'Probe A and probe B must be two different points.');
+            end
+            tlm.conf.probeTags = {a, b};
+    end
+end
+function h = handles(app)
+    tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
+    if isempty(tab)
+        h = [];
+    else
+        h = getappdata(tab(1), 'BiocadProbe');
+    end
+end
+
+function store(app, h)
+    tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
+    setappdata(tab(1), 'BiocadProbe', h);
 end

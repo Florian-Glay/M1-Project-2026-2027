@@ -62,7 +62,7 @@ catch ME
         writeStatus(tlm.conf.Name,status);
         fid=fopen([char(tlm.conf.Name) '.ana'],'w');
         assert(fid>=0,'BIOCAD:AnalyticalOutput','Cannot write modal ANA.');
-        guard=onCleanup(@() fclose(fid)); %#ok<NASGU>
+        guard=onCleanup(@() fclose(fid));
         fprintf(fid,'* Semi-analytical modal RC; not an independent spatial reference\n* Values:\n');
         fprintf(fid,'%.16g %.16g %.16g\n',tlm.sol.val(:,4:6).');
         fprintf('ANA: %s (%d modes).\n',status.method,rom.order);
@@ -73,7 +73,7 @@ catch ME
     % Replace an older approximate output so it cannot be reused as truth.
     fid=fopen([char(tlm.conf.Name) '.ana'],'w');
     assert(fid>=0,'BIOCAD:AnalyticalOutput','Cannot write ANA availability.');
-    guard=onCleanup(@() fclose(fid)); %#ok<NASGU>
+    guard=onCleanup(@() fclose(fid));
     fprintf(fid,'* ANA unavailable: %s\n',status.reason);
     tlm.sol.anaStatus=status;
     warning('BIOCAD:AnalyticalUnavailable','ANA unavailable: %s Compare SPICE with FEM.',status.reason);
@@ -93,14 +93,42 @@ writeStatus(tlm.conf.Name,status);
 tlm.sol.anaStatus=status;
 fid=fopen([char(tlm.conf.Name) '.ana'],'w');
 assert(fid>=0,'BIOCAD:AnalyticalOutput','Cannot write analytical output.');
-guard=onCleanup(@() fclose(fid)); %#ok<NASGU>
+guard=onCleanup(@() fclose(fid));
 fprintf(fid,'* Exact planar-layer impedance (ideal electrode domains excluded)\n* Values:\n');
 fprintf(fid,'%.16g %.16g %.16g\n',tl.');
+% Version 2: impedance between the two probes, written to probe\<name>.ana.
+% Integrate the verified layers between the actual probe coordinates.
+if isfield(tlm.conf,'fourPoint') && tlm.conf.fourPoint
+    fProbe = tlm.sol.fre(:,2);
+    probePosition=sort([tlm.var.ptCoord.mesu1(axisIndex),tlm.var.ptCoord.mesu2(axisIndex)]);
+    boundaries=min(p(axisIndex,:))+[0 cumsum(lengths)];
+    probeLengths=max(0,min(boundaries(2:end),probePosition(2))- ...
+        max(boundaries(1:end-1),probePosition(1)));
+    probeKeep=keep & probeLengths>0;
+    assert(any(probeKeep),'BIOCAD:Probes','No material between the probe planes.');
+    Z4 = seriesSlabImpedance(fProbe,probeLengths(probeKeep),area, ...
+        tlm.dom.sig(domains(probeKeep)),tlm.dom.eps(domains(probeKeep)));
+    if ~isfolder('probe'), mkdir('probe'); end
+    fidProbe = fopen(fullfile('probe', sprintf('%s.ana', tlm.conf.Name)), 'w');
+    if fidProbe >= 0
+        fprintf(fidProbe, '%s\n', sprintf('%s.ana', tlm.conf.Name));
+        fprintf(fidProbe, '********************************************************************************\n');
+        fprintf(fidProbe, '*\n* Bode Diagram Calculated by Analytical Method - impedance between the two probes\n');
+        fprintf(fidProbe, '* d = %g m\n*\n', tlm.var.EcartementSonde);
+        fprintf(fidProbe, '********************************************************************************\n');
+        fprintf(fidProbe, '*\n* Values:\n');
+        fprintf(fidProbe, '%.16g %.16g %.16g\n', [fProbe(:), 20*log10(abs(Z4(:))), angle(Z4(:))*180/pi]');
+        fclose(fidProbe);
+    end
+    fprintf('\n\t . ANA: impedance between the probes (d = %g m) -> probe\\%s', ...
+        tlm.var.EcartementSonde, sprintf('%s.ana', tlm.conf.Name));
+end
+
 end
 
 function writeStatus(name,status)
 fid=fopen([char(name) '.ana_status.json'],'w');
 assert(fid>=0,'BIOCAD:AnalyticalOutput','Cannot write analytical status.');
-guard=onCleanup(@() fclose(fid)); %#ok<NASGU>
+guard=onCleanup(@() fclose(fid));
 fprintf(fid,'%s',jsonencode(status,PrettyPrint=true));
 end
