@@ -1,0 +1,16 @@
+PASS: all src/utils files parse.
+[Warning: ANA unavailable: ANA requires full rectangular layers without holes. Compare SPICE with FEM.] 
+[> In SolANA3D (line 79)
+In testAnalyticalIO (line 80)] 
+PASS: SPI/CSV, exact layered ANA, ideal electrodes, rejection of nonplanar geometry.
+PASS: passive modal RC, exact two-branch impedance and zero-conductivity limit.
+PASS: quadratic tetrahedron exact polynomial energy, conservation and orientation.
+PASS: affine energy, orientation, conservation, cube AC (73 frequencies), two layers.
+PASS: vectorized assembly vs independent heterogeneous P1 reference.
+PASS: Study offers only standard SPICE with the existing MPI selection.
+Starting impedance graphics test...
+Plotting SPICE...
+Plotting FEM...
+Plotting ANA...
+PASS: SPICE/FEM/ANA markers, actual sample labels, units, legends and repeated plotting.
+PASS: probe tab initialization.

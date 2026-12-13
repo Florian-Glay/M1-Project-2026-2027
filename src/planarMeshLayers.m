@@ -1,4 +1,4 @@
-function [lengths, area, domains] = planarMeshLayers(p, e, d)
+function [lengths, area, domains, axisIndex] = planarMeshLayers(p, e, d)
 % Identify contiguous, full rectangular layers from a tetrahedral mesh in SI.
 % e is one-based. Reject holes, unequal cross sections and non-planar stacks.
     domains = unique(d(:))';
