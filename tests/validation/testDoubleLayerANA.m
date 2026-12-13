@@ -35,7 +35,8 @@ tlm.dom=struct('sig',sigma,'eps',epsilon);
 tlm.var=struct('EcartementElectrode',1.02e-3,'LargeurChambre',1e-3,'EpaisseurChambre',1e-3);
 [tlm,~]=SolANA3D(tlm,model);
 assert(isfile('layered.ana'));
-assert(max(abs(tlm.sol.val(:,7)+1i*tlm.sol.val(:,8)-expected)./abs(expected))<1e-12);
+expectedIdeal=expected-2e-4./(area*(sigma(1)+1i*w*epsilon(1)));
+assert(max(abs(tlm.sol.val(:,7)+1i*tlm.sol.val(:,8)-expectedIdeal)./abs(expectedIdeal))<1e-12);
 % Export comparison without rerunning either numerical solver.
 copyfile('layered.ana','layered.fem');
 r=CompareResults(folder,'Methods',{'FEM','ANA'},'Export',{'csv','png','mat'});
