@@ -101,6 +101,17 @@ function status = biocadEnvironmentUI(app)
     setappdata(app.UIFigure, ...
         'BiocadEnvironmentStatus', status);
 
+    % The Simulation initializer selects its parent tab while constructing
+    % the result views. Once startup is complete, return to the BIOCAD home
+    % tab and remember that this has already been done. Later environment
+    % refreshes must not interrupt the user's current tab.
+    if isempty(getappdata(app.UIFigure, 'BiocadInitialTabSelected')) && ...
+            isprop(app, 'MainTabGroup') && isprop(app, 'BiocadTab') && ...
+            isvalid(app.MainTabGroup) && isvalid(app.BiocadTab)
+        app.MainTabGroup.SelectedTab = app.BiocadTab;
+        setappdata(app.UIFigure, 'BiocadInitialTabSelected', true);
+    end
+
 end
 
 

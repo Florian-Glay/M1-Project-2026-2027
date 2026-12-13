@@ -86,7 +86,7 @@ end
 % --- PREPARATION DES FREQUENCES ET RESOLUTION ---
 
 % We add the frequencies from the SPI file to the COMSOL study.
-freq_str = sprintf('%g ', tlm.sol.fre(:,2)); 
+freq_str = sprintf('%.17g ', tlm.sol.fre(:,2));
 model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
@@ -102,11 +102,24 @@ try
 catch
     tlm.var.fem_dof = NaN;
 end
-data = mpheval(model,'V');
+solverTags=string(model.study(tlm.conf.study_label).getSolverSequences('SolverSequence'));
+assert(numel(solverTags)==1,'BIOCAD:FEMDataset','Expected one solver sequence for the electrical study.');
+datasetTag='biocadElectrical';
+if any(string(model.result.dataset.tags())==datasetTag)
+    model.result.dataset.remove(datasetTag);
+end
+model.result.dataset.create(datasetTag,'Solution');
+model.result.dataset(datasetTag).set('solution',char(solverTags(1)));
+data = mpheval(model,'V','dataset',datasetTag,'solnum','all');
 
 % Extract the impedance Z
-Y_complex = mphglobal(model, tlm.conf.admitance);
-Z_complex = 1 ./ Y_complex;
+if isfield(tlm.conf,'currentExpression')
+    current=mphglobal(model,tlm.conf.currentExpression,'dataset',datasetTag,'solnum','all');
+    Z_complex=tlm.var.v0./current;
+else
+    Y_complex = mphglobal(model, tlm.conf.admitance,'dataset',datasetTag,'solnum','all');
+    Z_complex = 1 ./ Y_complex;
+end
 Z_complex = Z_complex(:); 
 
 % Prepare the results for the .fem file
