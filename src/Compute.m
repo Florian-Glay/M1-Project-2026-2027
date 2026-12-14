@@ -287,14 +287,12 @@ else
 end
 validateattributes(requested, {'numeric'}, {'scalar','real','finite','integer','positive'});
 actual = min(requested, maximum);
-if isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit
-    actual=1; % a few RC modes do not benefit from MPI replication
-end
-if actual < requested && ~(isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit)
+if actual < requested
     warning('BIOCAD:MPILimit', 'MPI count reduced from %d to %d due to the 90%% limit.', requested, actual);
 end
 num_cores = num2str(actual);
 tlm.var.mpi_processes = actual;
+tlm.var.mpi_requested = requested;
 tlm.var.mpi_available = available;
 tlm.var.mpi_maximum = maximum;
 tlm.var.xyce_seconds = NaN;
@@ -536,6 +534,11 @@ if isfield(tlm.var,'native_mesh_seconds'), stats.mesh_seconds=tlm.var.native_mes
 if isfield(tlm,'portModel')
     stats.reduced_order=tlm.portModel.order;
     stats.reduction_seconds=tlm.portModel.seconds;
+    if isfield(tlm.portModel,'sweep')
+        stats.network_sweep=tlm.portModel.sweep;
+        stats.modal_reduction_seconds=tlm.portModel.reductionSeconds;
+        stats.netlist_field_export_seconds=tlm.var.rc_export_seconds;
+    end
     stats.reduction_max_error_percent=100*tlm.portModel.maxRelativeError;
 end
 if isfield(tlm.var, 'time_for_fem')

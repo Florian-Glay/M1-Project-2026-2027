@@ -21,6 +21,13 @@ function varargout = biocadStudyUI(action, app, varargin)
             varargout{1} = min(info.maximum, max(1, round(spinner.Value)));
         case 'run'
             executeStudy(app, varargin{1});
+        case 'workerSelection'
+            initWorkerControls(app);
+            refreshWorkerLimit(app);
+            control=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
+            info=getappdata(app.RunStudy,'BiocadWorkerInfo');
+            varargout{1}=min(info.maximum,max(1,round(control.Value)));
+            if ~info.toolboxAvailable, varargout{1}=1; end
         otherwise
             error('BIOCAD:UnknownStudyAction', 'Unknown Study UI action.');
     end
@@ -67,6 +74,7 @@ function initControls(app)
             app.(hidden{k}).Visible = 'off';
         end
     end
+    initWorkerControls(app);
     if ~isempty(findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses'))
         return
     end
@@ -77,12 +85,12 @@ function initControls(app)
     selector.Multiselect = 'off';
     selector.Position = [26 94 220 25];
     selector.BackgroundColor = [0.94 0.94 0.94];
-    selector.Tooltip = 'Xyce: certified reduced RC for 3D two-electrode studies (one process); MPI settings for full circuits.';
+    selector.Tooltip = 'Xyce: certified reduced RC for 3D two-electrode studies; selected MPI process count applies to reduced and full circuits.';
     selector.ValueChangedFcn = [];
     app.StudiesListBox.Position = [264 65 150 54];
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadSpiceHint', ...
         'Text', '', 'WordWrap', 'on', 'FontSize', 11, ...
-        'Position', [26 6 500 52]);
+        'Position', [26 6 260 52]);
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputNameLabel', ...
         'Text', 'Output simulation name', 'FontWeight', 'bold', ...
         'Position', [300 10 145 22]);
@@ -94,7 +102,7 @@ function initControls(app)
     uispinner(app.RunStudy, 'Tag', 'BiocadMPIProcesses', ...
         'Limits', [1 8], 'Step', 1, 'RoundFractionalValues', 'on', ...
         'Value', 8, 'Position', [170 66 86 25], ...
-        'Tooltip', 'Parallel processes for SPICE. More processes may not be faster.');
+        'Tooltip', 'Xyce MPI processes for reduced and full circuits; independent of MATLAB workers.');
     uilabel(app.RunStudy, 'Tag', 'BiocadMPILimitLabel', ...
         'Text', 'Detecting WSL...', 'FontSize', 11, ...
         'WordWrap', 'on', 'Position', [170 35 185 29]);
@@ -116,6 +124,42 @@ function initControls(app)
         'Editable', 'off', 'FontSize', 12, ...
         'Position', [15 12 885 185], 'Value', {''});
     refreshLimit(app);
+    refreshWorkerLimit(app);
+end
+
+function initWorkerControls(app)
+    if ~isempty(findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers')), return; end
+    delete(findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerLimitLabel'));
+    delete(findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerTitle'));
+    capacity=biocadWorkerCapacity();
+    uilabel(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerTitle','Text','MATLAB workers','FontWeight','bold', ...
+        'Position',[430 98 120 22]);
+    uispinner(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers', ...
+        'Limits',[1 max(2,capacity.maximum)],'Value',capacity.maximum, ...
+        'Step',1,'RoundFractionalValues','on','Position',[430 70 95 25], ...
+        'Tooltip','Frequency solves: half the total RAM, 4 GiB per worker. Independent of Xyce MPI.');
+    uilabel(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerLimitLabel', ...
+        'Text','','FontSize',10,'WordWrap','on','Position',[430 36 120 32]);
+
+end
+
+function refreshWorkerLimit(app)
+    info=biocadWorkerCapacity();
+    setappdata(app.RunStudy,'BiocadWorkerInfo',info);
+    control=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
+    label=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerLimitLabel');
+    old=control.Value;
+    control.Limits=[1 max([2 old info.maximum])];
+    control.Value=min(info.maximum,max(1,round(old)));
+    control.Limits=[1 max(2,info.maximum)];
+    control.Enable='off';
+    label.Text=sprintf('Max %d | %.0f GiB RAM\nBudget %.0f GiB', ...
+        info.maximum,info.totalGiB,info.budgetBytes/1024^3);
+    if info.toolboxAvailable
+        if info.maximum>1 && strcmp(app.RunButton.Enable,'on'), control.Enable='on'; end
+    else
+        control.Value=1; label.Text='Parallel Computing Toolbox unavailable';
+    end
 end
 
 function setDefaultFrequencyDomain(app)
@@ -154,7 +198,7 @@ function refreshLimit(app)
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     label = findall(app.RunStudy, 'Tag', 'BiocadMPILimitLabel');
     hint = findall(app.STUDYTab, 'Tag', 'BiocadSpiceHint');
-    hint.Text = 'SPICE: adjustable parallel processing.';
+    hint.Text = 'Xyce processes and MATLAB workers are selected independently.';
     oldValue = spinner.Value;
     [available, maximum, diagnostic] = biocadMPILimit();
     setappdata(app.RunStudy, 'BiocadMPIInfo', ...
@@ -194,6 +238,8 @@ function executeStudy(app, nativeOnly)
     biocadElectrodeUI('busy', app, true);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     spinner.Enable = 'off';
+    workerControl=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
+    workerControl.Enable='off';
     guard = onCleanup(@() restoreControls(app, startDir));
     loading = uiprogressdlg(app.UIFigure, 'Title', 'Computing', ...
         'Message', 'Running study...', 'Indeterminate', 'on');
@@ -248,9 +294,28 @@ function lines = buildSummary(app, elapsed)
     if isfield(v, 'spice_profile')
         lines = [{['SPICE : ' v.spice_profile]}; lines];
     end
+    if isfield(v,'mpi_requested')
+        detail='';
+        if isfield(result.conf,'reducedCircuit') && result.conf.reducedCircuit
+            detail=' (reduced circuit)';
+        end
+        lines{end+1,1}=sprintf('Xyce processes: %d requested, %d used%s', ...
+            v.mpi_requested,v.mpi_processes,detail);
+    end
+    if isfield(result,'portModel') && isfield(result.portModel,'sweep')
+        r=result.portModel; s=r.sweep;
+        lines{end+1,1}=sprintf('MATLAB network solves: %.2f s / %d requested, %d workers used', ...
+            s.solveSeconds,s.requested,s.workers);
+        lines{end+1,1}=sprintf('MATLAB pool startup: %.2f s / sweep total: %.2f s',s.poolSeconds,s.totalSeconds);
+        lines{end+1,1}=sprintf('Memory budget (50%% total RAM): %.2f GiB / reserved per worker: %.2f GiB', ...
+            s.memoryBudgetBytes/1024^3,s.estimatedWorkerBytes/1024^3);
+        lines{end+1,1}=s.reason;
+        lines{end+1,1}=sprintf('RC reduction + verification: %.2f s',r.reductionSeconds);
+        lines{end+1,1}=sprintf('Netlist + field export: %.2f s',v.rc_export_seconds);
+    end
     if isfield(v, 'tlm_stages')
         s=v.tlm_stages;
-        lines{end+1,1}=sprintf('Setup: materials %.2f s / connectivity %.2f s / assembly %.2f s / netlist %.2f s', ...
+        lines{end+1,1}=sprintf('Setup: materials %.2f s / connectivity %.2f s / assembly %.2f s / network preparation total %.2f s', ...
             s.materials,s.connectivity,s.assembly,s.netlist);
     end
     if isfield(v, 'xyce_execution')
@@ -310,6 +375,7 @@ function restoreControls(app, startDir)
     biocadElectrodeUI('busy', app, false);
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
+    refreshWorkerLimit(app);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     info = getappdata(app.RunStudy, 'BiocadMPIInfo');
     if info.maximum > 1

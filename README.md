@@ -54,9 +54,20 @@ plans vérifiés gardent les éléments linéaires, exacts pour ce cas.
 Le réseau RC est réduit par projection passive. Sa réponse est contrôlée
 contre le réseau complet à **chaque fréquence demandée**, avec une tolérance
 relative de 0,05 %. Xyce résout ensuite le petit circuit RC équivalent avec
-un seul processus. Les réglages MPI restent utilisés pour les circuits complets.
+le nombre de processus MPI sélectionné dans Study (circuits réduits et complets).
 Les cartes de potentiel viennent du réseau spatial complet et sont conservées
 dans `*.fields.mat`, séparément des résultats Xyce du circuit réduit.
+
+Le sélecteur **MATLAB workers** est indépendant de **Parallel processes (SPICE)**.
+Il utilise Parallel Computing Toolbox pour distribuer les fréquences. Sa limite
+est la moitié de la RAM totale nominale, à raison de 4 Gio réservés par worker :
+16 Gio → 2 workers, 32 Gio → 4, 64 Gio → 8, dans la limite des cœurs CPU.
+La RAM visible par Windows est arrondie au Gio supérieur pour tenir compte de
+la mémoire réservée au matériel. Ce budget de planification n'est pas une
+limite mémoire imposée par le système d'exploitation à chaque processus.
+Sans toolbox, ou en cas d'échec du pool, le calcul reprend séquentiellement
+avec la raison affichée. Les temps de démarrage, résolutions, réduction et
+export sont distingués dans le rapport de fin d'étude.
 
 FEM et SPICE utilisent le même maillage et la même liste de fréquences.
 Un maillage invalide est raffiné avant le calcul ; le maillage FEM n'est plus
