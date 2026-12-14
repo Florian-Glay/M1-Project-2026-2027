@@ -15,6 +15,8 @@ mphstart(port);
 serverGuard=onCleanup(@() com.comsol.model.util.ModelUtil.disconnect()); %#ok<NASGU>
 if strcmp(whichModel,'TiC')
     file='26_04_02_TiC_elec.mph'; meshTag='mesh3'; studyTag='std3';
+elseif strcmp(whichModel,'Case4')
+    file='case_4_model.mph'; meshTag='mesh1'; studyTag='std1';
 else
     file='case_3_2_model.mph'; meshTag='mesh1'; studyTag='std1';
 end
@@ -24,6 +26,10 @@ if ~isempty(meshOverride), folder=[folder '_' meshOverride]; end
 if ~isfolder(folder), mkdir(folder); end
 totalTimer=tic;
 model=mphload(fullfile(root,'models',file));
+if strcmp(whichModel,'Case4')
+    addpath(fullfile(root,'tests'));
+    testDomainTerminalMaterials(model);
+end
 model.component('comp1').geom('geom1').run();
 fprintf('Loaded %s; building mesh level %d\n',file,level);
 for effectiveLevel=level:-1:1
