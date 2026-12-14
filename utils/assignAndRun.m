@@ -22,6 +22,7 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
     biocadMaterialUI('apply', app);
     global tlm;
     tlm.conf.mpiProcesses = biocadStudyUI('selection', app);
+    tlm.conf.matlabWorkers = biocadStudyUI('workerSelection', app);
     tlm.conf.elementOrder = 'auto';
     tlm.conf.reducedCircuit=false;
     if isfield(tlm,'portModel'), tlm=rmfield(tlm,'portModel'); end
