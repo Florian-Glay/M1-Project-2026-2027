@@ -111,7 +111,9 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     probeTags = {'pt3','pt4'};
     explicitProbes = isfield(tlm.conf,'probeTags');
     if explicitProbes, probeTags = tlm.conf.probeTags; end
-    if tlm.conf.points==4, probeTags={'pt3','pt4'}; explicitProbes=true; end
+    if tlm.conf.points==4 && (~explicitProbes || isempty(probeTags))
+        probeTags={'pt3','pt4'}; explicitProbes=true;
+    end
     if ~isempty(probeTags)
         assert(numel(probeTags)==2,'BIOCAD:Probes','Select exactly two probe points.');
         coords = [];
@@ -120,10 +122,19 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
                 coords(:,k)=double(model.component('comp1').geom('geom1').obj(char(probeTags{k})).getVertexCoord())*scale;
             end
         catch ME
-            if explicitProbes
-                error('BIOCAD:Probes','Cannot read the selected probes: %s',ME.message);
-            end
             coords=[];
+            terminalNodes = cell(1,2);
+            for k=1:2
+                [coords(:,k), terminalNodes{k}] = terminalProbeCoord(model, char(probeTags{k}), fem_mesh_p, fem_mesh_f, fem_mesh_f_entity);
+            end
+            if isempty(coords) || any(cellfun(@isempty, terminalNodes))
+                if explicitProbes
+                    error('BIOCAD:Probes','Cannot read the selected probes: %s',ME.message);
+                end
+                coords=[];
+            else
+                tlm.var.probeTerminalNodes = terminalNodes;
+            end
         end
         if ~isempty(coords)
             sourcePosition=fem_mesh_p(:,tlm.ind.pt.elec2);
@@ -158,6 +169,17 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     tlm.ind.floatingElectrodeNodes = readFloatingElectrodeNodes( ...
         model, fem_mesh_e, fem_mesh_t, fem_mesh_f, fem_mesh_f_entity);
 
+end
+
+function [coord, nodes] = terminalProbeCoord(model, tag, mesh_p, mesh_f, mesh_f_entity)
+    coord=[]; nodes=[];
+    try
+        feature=model.component('comp1').physics('ec').feature(tag);
+        info=mphgetselection(feature.selection());
+        nodes=findNodesForBoundaries(mesh_f, mesh_f_entity, info.entities, size(mesh_p,2));
+        coord=mean(double(mesh_p(:,nodes)),2);
+    catch
+    end
 end
 
     % --- FONCTION AUXILIAIRE DE RECHERCHE ---

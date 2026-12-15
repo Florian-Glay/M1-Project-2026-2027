@@ -62,6 +62,7 @@ function initTab(app)
 end
 
 function refreshModel(app)
+    biocadProbeUI('refreshPoints', app);
     tab = findTab(app);
     if isempty(tab), return; end
     ctx = getappdata(tab, 'BiocadElectrodeContext');

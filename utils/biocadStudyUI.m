@@ -11,9 +11,7 @@ function varargout = biocadStudyUI(action, app, varargin)
                 buildValidationTab(app);
             end
             biocadProbeUI('init', app);   % version 2: Probe impedance tab
-            % The generated mlapp used to force Resize='off' after startup.
-            % Install once more after that generated code has finished.
-            biocadResponsiveLayout('deferredInstall', app);
+            biocadResponsiveLayout('install', app);
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');

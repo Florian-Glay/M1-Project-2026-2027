@@ -10,16 +10,21 @@ function biocadResponsiveLayout(action, app)
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
             app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('resize', app);
-            biocadResponsiveLayout('resize', app);
         case 'deferredinstall'
             old = getappdata(app.UIFigure, 'BiocadResponsiveTimer');
             if ~isempty(old) && isvalid(old), stop(old); delete(old); end
-            timerObj = timer('ExecutionMode', 'singleShot', 'StartDelay', 0.25, ...
+            timerObj = timer('ExecutionMode', 'singleShot', 'StartDelay', 10.0, ...
                 'TimerFcn', @(~,~) biocadResponsiveLayout('install', app));
             setappdata(app.UIFigure, 'BiocadResponsiveTimer', timerObj);
             start(timerObj);
         case 'resize'
             if ~isvalid(app.UIFigure), return, end
+            if getappdata(app.UIFigure, 'BiocadResponsiveBusy'), return, end
+            setappdata(app.UIFigure, 'BiocadResponsiveBusy', true);
+            guard = onCleanup(@() setappdata(app.UIFigure, 'BiocadResponsiveBusy', false)); %#ok<NASGU>
+            resizeFcn = app.UIFigure.SizeChangedFcn;
+            app.UIFigure.SizeChangedFcn = [];
+            callbackGuard = onCleanup(@() restoreResizeCallback(app.UIFigure, resizeFcn)); %#ok<NASGU>
             state = getappdata(app.UIFigure, 'BiocadResponsiveLayout');
             if isempty(state), return, end
             root = app.UIFigure.Position;
@@ -28,22 +33,91 @@ function biocadResponsiveLayout(action, app)
             for k = 1:numel(state.items)
                 item = state.items(k);
                 if ~isvalid(item.handle) || ~isvalid(item.parent), continue, end
-                parentPos = item.parent.Position;
-                if numel(parentPos) < 4, continue, end
-                px = max(parentPos(3), 1) / item.parentSize(1);
-                py = max(parentPos(4), 1) / item.parentSize(2);
-                p = item.position;
-                p(1) = p(1) * px; p(2) = p(2) * py;
-                p(3) = max(1, p(3) * px); p(4) = max(1, p(4) * py);
-                try, item.handle.Position = p; catch, end
-                if item.hasFont
-                    try
-                        item.handle.FontSize = max(8, item.fontSize * min(px, py));
-                    catch
-                    end
+                if isa(item.handle, 'matlab.ui.container.Tab'), continue, end
+                p = item.position .* [sx sy sx sy];
+                if isa(item.handle, 'matlab.ui.control.Slider')
+                    p(4) = item.position(4);
+                elseif isLeafControl(item.handle)
+                    % Keep intrinsic control sizes. Scaling them is what
+                    % makes neighbouring legacy buttons overlap.
+                    p(3:4) = item.position(3:4);
                 end
+                try, item.handle.Position = p; catch, end
             end
+            % A few legacy panels use absolute positions internally.  Keep
+            % their important groups aligned after the generic scale pass.
+            applySemanticLayout(app);
     end
+end
+
+function applySemanticLayout(app)
+    % Study controls: two coherent rows, with MPI controls on the right.
+    try
+        panel = app.RunStudy;
+        w = panel.Position(3); h = panel.Position(4);
+        setPos(app.RunStudyLabel, [max(8,(min(w,220)-150)/2) h-30 150 22]);
+        setPos(app.FigCheckBox, [18 h-60 44 22]);
+        setPos(app.LogCheckBox, [108 h-60 44 22]);
+        setPos(app.PreviewallButton, [12 18 74 43]);
+        setPos(app.RunButton, [95 18 53 43]);
+        title = findall(panel, 'Tag', 'BiocadMPITitle');
+        spin = findall(panel, 'Tag', 'BiocadMPIProcesses');
+        lim = findall(panel, 'Tag', 'BiocadMPILimitLabel');
+        note = findall(panel, 'Tag', 'BiocadMPINote');
+        % The original panel is 366 px wide and its MPI column starts at
+        % 170 px.  Keep that minimum so the column remains inside the panel;
+        % on wider windows it moves towards the right edge.
+        x = max(170, w-195);
+        setPos(title, [x h-30 185 22]);
+        setPos(spin, [x h-60 95 25]);
+        setPos(lim, [x h-92 185 29]);
+        setPos(note, [x 5 185 30]);
+    catch
+    end
+
+    % Home page: centre the logo, diagnostics and store-directory group.
+    try
+        W = app.MainTabGroup.Position(3);
+        H = app.MainTabGroup.Position(4);
+        menu = app.ToolsPanel_Menu;
+        mp = menu.Position;
+        setPos(menu, [0 max(0,H-mp(4)) W mp(4)]);
+        logo = app.BiocadLogo;
+        lp = logo.Position;
+        setPos(logo, [(W-lp(3))/2 max(170,(H-lp(4))*0.42) lp(3:4)]);
+        env = findall(app.BiocadTab, 'Tag', 'BiocadEnvironmentPanel');
+        if ~isempty(env)
+            ep = env(1).Position;
+            setPos(env(1), [(W-ep(3))/2 max(35,(H-ep(4))*0.20) ep(3:4)]);
+        end
+        store = app.StoreDirectoryButtonGroup;
+        sp = store.Position;
+        setPos(store, [(W-sp(3))/2 20 sp(3:4)]);
+    catch
+    end
+end
+
+function setPos(h, p)
+    if isempty(h), return, end
+    for k = 1:numel(h)
+        if isvalid(h(k))
+            try, h(k).Position = p; catch, end
+        end
+    end
+end
+
+function tf = isLeafControl(h)
+    tf = isa(h, 'matlab.ui.control.Button') || ...
+         isa(h, 'matlab.ui.control.CheckBox') || ...
+         isa(h, 'matlab.ui.control.DropDown') || ...
+         isa(h, 'matlab.ui.control.EditField') || ...
+         isa(h, 'matlab.ui.control.ListBox') || ...
+         isa(h, 'matlab.ui.control.Label') || ...
+         isa(h, 'matlab.ui.control.Image');
+end
+
+function restoreResizeCallback(fig, callback)
+    if isvalid(fig), fig.SizeChangedFcn = callback; end
 end
 
 function state = captureTree(root)
@@ -61,7 +135,10 @@ function items = walk(parent, items)
     for k = 1:numel(children)
         h = children(k);
         if ~isvalid(h), continue, end
-        hasPosition = isprop(h, 'Position');
+        % Tab pages are sized by their parent tab group. Assigning their
+        % Position back causes MATLAB to restore the old tab-group size.
+        hasPosition = isprop(h, 'Position') && ...
+            ~isa(h, 'matlab.ui.container.Tab');
         if hasPosition
             try
                 p = h.Position;
@@ -76,8 +153,16 @@ function items = walk(parent, items)
             catch
             end
         end
-        if ~isa(h, 'matlab.ui.container.GridLayout')
+        if isLayoutContainer(h)
             items = walk(h, items);
         end
     end
+end
+
+function tf = isLayoutContainer(h)
+    tf = isa(h, 'matlab.ui.Figure') || ...
+         isa(h, 'matlab.ui.container.Panel') || ...
+         isa(h, 'matlab.ui.container.ButtonGroup') || ...
+         isa(h, 'matlab.ui.container.TabGroup') || ...
+         isa(h, 'matlab.ui.container.Tab');
 end
