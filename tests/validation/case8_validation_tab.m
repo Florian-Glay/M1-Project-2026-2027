@@ -1,4 +1,4 @@
-function case8_validation_tab(runCases)
+function case8_validation_tab(runCases, checkSaved)
 %CASE8_VALIDATION_TAB  Section 8: check the Validation tab, without clicking.
 %   case8_validation_tab                 shows every saved run in the tab
 %   case8_validation_tab({'case4','Coarse'; 'case1','Coarse'})
@@ -10,6 +10,7 @@ function case8_validation_tab(runCases)
 %   COMSOL LiveLink and Xyce (WSL), like the app.
 
     if nargin < 1, runCases = cell(0, 2); end
+    if nargin < 2, checkSaved=true; end
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     cd(root);
     addpath(fullfile(root, 'src'), fullfile(root, 'utils'), fullfile(root, 'tests', 'validation'));
@@ -39,6 +40,7 @@ function case8_validation_tab(runCases)
 
     log = {};
     cases = biocadValidationCases(root);
+    if ~checkSaved, cases=cases([]); end
     for c = 1:numel(cases)
         for m = 1:numel(cases(c).meshes)
             if ~hasRun(fullfile(root, cases(c).saved{m})), continue, end

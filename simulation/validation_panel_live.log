@@ -1,0 +1,9 @@
+Waiting...
+Waiting...
+Waiting...
+
+MATLAB is now connected to a COMSOL Multiphysics Server at localhost:2037
+
+Run the commands below to access the COMSOL ModelUtil commands:
+import com.comsol.model.util.*
+MATLAB 25.2.0.2998904 (R2025b), tabs: Biocad | File | Geometry & Mesh | Electrodes | Materials | Study | Simulation | Compare simulations | Validation | Probe impedance
