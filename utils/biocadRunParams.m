@@ -24,6 +24,11 @@ function p = biocadRunParams(app, tlm, folder)
         p.mesh_elements = tlm.var.study_mesh_elements;
     end
     p.electrodes  = tlm.conf.points;
+    if isfield(tlm.conf, 'probeTags') && numel(tlm.conf.probeTags) == 2
+        p.probe_tags = tlm.conf.probeTags;
+    elseif isfield(tlm, 'var') && isfield(tlm.var, 'probeTagSrc')
+        p.probe_tags = {tlm.var.probeTagSrc, tlm.var.probeTagRet};
+    end
 
     methods = {'SPICE'};
     if ismember(tlm.conf.calcul, [1 2]), methods{end+1} = 'FEM'; end
