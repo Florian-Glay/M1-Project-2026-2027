@@ -44,13 +44,62 @@ Dans l'onglet des matériaux, le milieu de culture est dans un panneau rose et l
 L'onglet `Comparison` compare les impédances SPICE/Xyce (`*.cir.FD.csv`), FEM (`*.fem`) et ANA (`*.ana`) d'un même dossier de simulation. Il charge automatiquement la dernière étude de la session lorsque l'onglet est ouvert. `Last simulation` recharge cette étude ; `Browse...` permet de choisir un autre dossier. Il faut au moins deux méthodes disponibles pour calculer les écarts. La référence et le seuil de divergence sont modifiables ; les exports sont enregistrés dans le sous-dossier `comparison/` du dossier choisi.
 
 
-### Xyce dans Study
+### Xyce et analyse 3D
 
-Study utilise uniquement **SPICE**, avec le solveur Xyce et le lancement MPI
-standard. Le nombre de processus reste configurable. Les optimisations de
-construction du circuit, d'assemblage P1 et d'export sont conservées, ainsi que
-le détail des temps TLM dans le bilan et dans `tlm_timing.json`.
+Les études 3D à deux électrodes utilisent les matériaux réellement affectés
+aux domaines COMSOL et conservent les électrodes flottantes équipotentielles.
+Les champs sont quadratiques pour les géométries générales ; les empilements
+plans vérifiés gardent les éléments linéaires, exacts pour ce cas.
 
-## A prévoir
+Le réseau RC est réduit par projection passive. Sa réponse est contrôlée
+contre le réseau complet à **chaque fréquence demandée**, avec une tolérance
+relative de 0,05 %. Xyce résout ensuite le petit circuit RC équivalent avec
+un seul processus. Les réglages MPI restent utilisés pour les circuits complets.
+Les cartes de potentiel viennent du réseau spatial complet et sont conservées
+dans `*.fields.mat`, séparément des résultats Xyce du circuit réduit.
 
-L'étude native du modèle TiC ne produit actuellement qu'un CSV FEM. Elle peut être affichée dans l'onglet FEM, mais une comparaison nécessite aussi une sortie SPICE ou ANA dans un format compatible.
+FEM et SPICE utilisent le même maillage et la même liste de fréquences.
+Un maillage invalide est raffiné avant le calcul ; le maillage FEM n'est plus
+reconstruit avec d'autres réglages avant SPICE. Les coûts FEM, réduction et
+Xyce sont enregistrés séparément.
+
+### ANA : deux méthodes explicitement distinguées
+
+- **Couches planes vérifiées** : formule analytique exacte des couches en
+  série, avec exclusion des domaines d'électrodes idéales.
+- **TiC et géométries générales** : réponse **semi-analytique modale RC**,
+  calculée par une somme de termes `r/(s+p)`. Elle partage la discrétisation
+  spatiale de SPICE ; FEM reste la référence indépendante. L'interface et
+  `*.ana_status.json` indiquent cette distinction.
+
+L'ancienne plaque homogène obtenue par moyenne des matériaux n'est plus
+utilisée comme référence ANA. L'accord entre méthodes ne constitue pas,
+à lui seul, une étude de convergence du maillage vers le milieu continu.
+
+### Vérification
+
+Depuis la racine du dépôt, sans serveur COMSOL :
+```matlab
+addpath('src','utils','tests');
+testReducedNetwork;
+testQuadraticAssembly;
+testAnalyticalIO;
+testNumerics;
+testAssemblyEquivalence;
+testStudyUI;
+testImpedancePlots;
+```
+Validation indépendante COMSOL/Xyce sur 73 fréquences (100 Hz à 10 GHz) :
+```matlab
+addpath('tests/validation');
+validateElectricalAgreement('TiC',9,9,2);
+```
+Le niveau demandé 9 est raffiné si COMSOL ne peut pas produire un maillage
+électrique valide. Les fichiers MPH d'origine ne sont pas sauvegardés.
+Pour rejouer le circuit corrigé sur le maillage et les matériaux archivés de
+Case 3.2, avec sa référence FEM déjà calculée :
+```matlab
+validateReducedSnapshot(fullfile(pwd,'simulation','validation', ...
+    'Case_3_2_level5_9ppd'),'Case_3_2');
+```
+Les sorties de validation sont distinctes des anciennes études utilisateur.

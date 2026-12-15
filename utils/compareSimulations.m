@@ -12,12 +12,15 @@ function res = compareSimulations(first, second, method, varargin)
         'loadWarnings', {{}});
     seed.raw.SIM1 = first.raw.(method);
     seed.raw.SIM2 = second.raw.(method);
+    seed.theory = struct();
+    if isfield(first, 'theory'), seed.theory.SIM1 = first.theory; end
+    if isfield(second, 'theory'), seed.theory.SIM2 = second.theory; end
     seed.available = {'SIM1','SIM2'};
-    seed.showReferenceError = true;
     a = seed.raw.SIM1.f; b = seed.raw.SIM2.f;
     if max(min(a),min(b)) >= min(max(a),max(b))
         error('BIOCAD:NoFrequencyOverlap', 'The simulations have no shared frequency interval.');
     end
     seed.loadWarnings = [first.loadWarnings second.loadWarnings];
-    res = CompareResults(seed, 'Methods', {'SIM1','SIM2'}, varargin{:});
+    res = CompareResults(seed, 'Methods', {'SIM1','SIM2'}, ...
+        'DifferenceMode', true, varargin{:});
 end

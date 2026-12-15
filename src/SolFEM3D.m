@@ -86,7 +86,7 @@ end
 % --- PREPARATION DES FREQUENCES ET RESOLUTION ---
 
 % We add the frequencies from the SPI file to the COMSOL study.
-freq_str = sprintf('%g ', tlm.sol.fre(:,2)); 
+freq_str = sprintf('%.17g ', tlm.sol.fre(:,2));
 model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
@@ -102,11 +102,24 @@ try
 catch
     tlm.var.fem_dof = NaN;
 end
-data = mpheval(model,'V');
+solverTags=string(model.study(tlm.conf.study_label).getSolverSequences('SolverSequence'));
+assert(numel(solverTags)==1,'BIOCAD:FEMDataset','Expected one solver sequence for the electrical study.');
+datasetTag='biocadElectrical';
+if any(string(model.result.dataset.tags())==datasetTag)
+    model.result.dataset.remove(datasetTag);
+end
+model.result.dataset.create(datasetTag,'Solution');
+model.result.dataset(datasetTag).set('solution',char(solverTags(1)));
+data = mpheval(model,'V','dataset',datasetTag,'solnum','all');
 
 % Extract the impedance Z
-Y_complex = mphglobal(model, tlm.conf.admitance);
-Z_complex = 1 ./ Y_complex;
+if isfield(tlm.conf,'currentExpression')
+    current=mphglobal(model,tlm.conf.currentExpression,'dataset',datasetTag,'solnum','all');
+    Z_complex=tlm.var.v0./current;
+else
+    Y_complex = mphglobal(model, tlm.conf.admitance,'dataset',datasetTag,'solnum','all');
+    Z_complex = 1 ./ Y_complex;
+end
 Z_complex = Z_complex(:); 
 
 % Prepare the results for the .fem file
@@ -191,4 +204,44 @@ fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', tlm.sol.val(:,[1, 2, 3, 7, 8])')
 
 fclose(fid);
 
+% Version 2: impedance between the two probes, written to probe\<name>.fem
+%   Z4 = Z2 * (V(probe+) - V(probe-)) / (V(elec2) - V(elec1))
+% using the potentials COMSOL computed at the nodes of pt1, pt2 and the probes
+% (independent of which terminal is at 1 V). The main .fem stays electrode Z.
+if isfield(tlm.conf,'fourPoint') && tlm.conf.fourPoint
+    nodeXYZ = data.p * tlm.var.scale;              % model units -> m
+    Vm1 = data.d1(:, localNearest(nodeXYZ, tlm.var.ptCoord.mesu1));
+    Vm2 = data.d1(:, localNearest(nodeXYZ, tlm.var.ptCoord.mesu2));
+    Z4 = Z_complex .* (Vm2(:) - Vm1(:)) ./ tlm.var.v0;
+    writeProbeBode(sprintf('%s.fem', tlm.conf.Name0), 'FEM', tlm.sol.fre(:,2), Z4, true);
+    fprintf('\n\t . FEM : impedance between the probes -> probe\\%s.fem', tlm.conf.Name0);
+end
+
 tlm.conf.Name=tlm.conf.Name0;
+
+function idx = localNearest(xyz, c)
+% Index of the evaluation point closest to c (both in metres).
+[d2, idx] = min(sum((xyz - c(:)).^2, 1));
+if d2 > (1e-6)^2
+    warning('BIOCAD:Probes', 'FEM: no node at (%g, %g, %g) m (distance %g m).', c(1), c(2), c(3), sqrt(d2));
+end
+
+function writeProbeBode(fileName, method, f, Z, withReIm)
+% Same format as the main .fem / .ana files, in the subfolder "probe".
+if ~isfolder('probe'), mkdir('probe'); end
+fid = fopen(fullfile('probe', fileName), 'w');
+if fid < 0
+    warning('BIOCAD:Probes', 'Cannot write probe\\%s', fileName);
+    return
+end
+fprintf(fid, '%s\n', fileName);
+fprintf(fid, '********************************************************************************\n');
+fprintf(fid, '*\n* Bode Diagram Calculated by %s - impedance between the two probes*\n', method);
+fprintf(fid, '********************************************************************************\n');
+fprintf(fid, '*\n* Values:\n');
+if withReIm
+    fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', [f(:), 20*log10(abs(Z(:))), angle(Z(:))*180/pi, real(Z(:)), imag(Z(:))]');
+else
+    fprintf(fid, '%.16g %.16g %.16g\n', [f(:), 20*log10(abs(Z(:))), angle(Z(:))*180/pi]');
+end
+fclose(fid);
