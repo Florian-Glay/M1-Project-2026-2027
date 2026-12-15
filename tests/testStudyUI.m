@@ -21,12 +21,13 @@ assert(biocadStudyUI('selection',app)==spinner.Value);
 workers=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
 capacity=biocadWorkerCapacity();
 assert(workers.Limits(2)==max(2,capacity.maximum));
+assert(strcmp(workers.Visible,'off') && workers.Value==1);
 mpiValue=spinner.Value;
 workers.Value=1;
 assert(biocadStudyUI('workerSelection',app)==1 && spinner.Value==mpiValue);
 if capacity.toolboxAvailable
     workers.Value=capacity.maximum;
-    assert(biocadStudyUI('workerSelection',app)==capacity.maximum);
+    assert(biocadStudyUI('workerSelection',app)==1);
 end
 for ram=[16 32 64]
     cap=biocadWorkerCapacity(ram*1024^3,32);

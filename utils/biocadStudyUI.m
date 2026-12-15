@@ -135,7 +135,7 @@ function initWorkerControls(app)
     uilabel(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerTitle','Text','MATLAB workers','FontWeight','bold', ...
         'Position',[430 98 120 22]);
     uispinner(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers', ...
-        'Limits',[1 max(2,capacity.maximum)],'Value',capacity.maximum, ...
+        'Limits',[1 max(2,capacity.maximum)],'Value',1, ...
         'Step',1,'RoundFractionalValues','on','Position',[430 70 95 25], ...
         'Tooltip','Frequency solves: half the total RAM, 4 GiB per worker. Independent of Xyce MPI.');
     uilabel(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerLimitLabel', ...
@@ -144,10 +144,15 @@ function initWorkerControls(app)
 end
 
 function refreshWorkerLimit(app)
+    % Temporarily hide MATLAB parallel selection and reset stale UI values.
+    for tag={'BiocadMATLABWorkers','BiocadWorkerTitle','BiocadWorkerLimitLabel'}
+        set(findall(app.ToolsPanel_Plot_STUDY,'Tag',tag{1}),'Visible','off');
+    end
     info=biocadWorkerCapacity();
     setappdata(app.RunStudy,'BiocadWorkerInfo',info);
     control=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
     label=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadWorkerLimitLabel');
+    control.Value=1;
     old=control.Value;
     control.Limits=[1 max([2 old info.maximum])];
     control.Value=min(info.maximum,max(1,round(old)));
@@ -198,7 +203,7 @@ function refreshLimit(app)
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     label = findall(app.RunStudy, 'Tag', 'BiocadMPILimitLabel');
     hint = findall(app.STUDYTab, 'Tag', 'BiocadSpiceHint');
-    hint.Text = 'Xyce processes and MATLAB workers are selected independently.';
+    hint.Text = 'Xyce processes can be selected below. MATLAB uses one worker.';
     oldValue = spinner.Value;
     [available, maximum, diagnostic] = biocadMPILimit();
     setappdata(app.RunStudy, 'BiocadMPIInfo', ...
