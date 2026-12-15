@@ -1,0 +1,13 @@
+{
+  "source": "synthetic result written by case6_comparison_check (Case 1 formula)",
+  "methods": [
+    "ANA"
+  ],
+  "freq_min_Hz": 1.0E+11,
+  "freq_max_Hz": 1.0E+12,
+  "points_per_decade": 7,
+  "culture_medium": {
+    "sigma_S_per_m": 1.5,
+    "eps_r": 80
+  }
+}
