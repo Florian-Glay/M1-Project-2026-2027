@@ -1,0 +1,10 @@
+Machine: 10 cores, 16 GiB RAM; BIOCAD allows 2 MATLAB worker(s) (half the RAM, 4 GiB each).
+BENCHMARK: 26943 unknowns, 46 frequencies, 2 workers requested
+Starting parallel pool (parpool) using the 'Processes' profile ...
+15-Dec-2026 18:29:56: Job Queued. Waiting for parallel pool job with ID 1 to start ...
+Connected to parallel pool with 2 workers.
+MATLAB frequency solves: 2 requested / 2 used; budget 8.0 GiB, 4.0 GiB per worker. Parallel frequency solves; 50% total RAM / 4 GiB per worker
+Parallel pool using the 'Processes' profile is shutting down.
+PARALLEL finished: 2 workers, 214.652 s including startup and reduction
+MATLAB frequency solves: 1 requested / 1 used; budget 8.0 GiB, 4.0 GiB per worker. Serial execution
+RESULT: serial 103.809s, parallel 214.652s; speedup 0.484x; impedance error 1.18e-13; field error 3.47e-14
