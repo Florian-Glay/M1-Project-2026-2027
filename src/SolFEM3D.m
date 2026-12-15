@@ -133,15 +133,13 @@ else
     Z_complex = 1 ./ Y_complex;
 end
 Z_complex = Z_complex(:); 
+terminalImpedance=Z_complex;
 if tlm.conf.points==4 && isfield(tlm.var,'probes') && ~isempty(tlm.var.probes)
     % Four-point impedance: probe voltage difference over the terminal
     % current, I = Y11 * V(terminal).
-    digits = regexp(tlm.conf.admitance, '\d+$', 'match', 'once');   % 'ec.Y11' -> '11'
-    V0 = mphglobal(model, ['ec.V0_' digits(1:end/2)]);
-    V0 = V0(1);
-    Vp = mphinterp(model, 'V', 'coord', [tlm.var.probes.high, tlm.var.probes.low], 'solnum', 'all');
+    Vp = mphinterp(model, 'V', 'coord', [tlm.var.probes.high, tlm.var.probes.low], 'dataset',datasetTag,'solnum', 'all');
     if size(Vp, 1) ~= numel(Z_complex), Vp = Vp.'; end
-    Z_complex = (Vp(:,1) - Vp(:,2)) ./ (Y_complex(:) * V0);
+    Z_complex = (Vp(:,1) - Vp(:,2)) .* terminalImpedance / tlm.var.v0;
 end
 
 % Prepare the results for the .fem file
@@ -234,7 +232,7 @@ if isfield(tlm.conf,'fourPoint') && tlm.conf.fourPoint
     nodeXYZ = data.p * tlm.var.scale;              % model units -> m
     Vm1 = data.d1(:, localNearest(nodeXYZ, tlm.var.ptCoord.mesu1));
     Vm2 = data.d1(:, localNearest(nodeXYZ, tlm.var.ptCoord.mesu2));
-    Z4 = Z_complex .* (Vm2(:) - Vm1(:)) ./ tlm.var.v0;
+    Z4 = terminalImpedance .* (Vm2(:) - Vm1(:)) ./ tlm.var.v0;
     writeProbeBode(sprintf('%s.fem', tlm.conf.Name0), 'FEM', tlm.sol.fre(:,2), Z4, true);
     fprintf('\n\t . FEM : impedance between the probes -> probe\\%s.fem', tlm.conf.Name0);
 end

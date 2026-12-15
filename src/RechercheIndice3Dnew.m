@@ -33,6 +33,8 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % On récupère les coordonnées une seule fois pour gagner en vitesse
     scale = tlm.var.scale;
     tlm.conf.fourPoint = false; % Recompute for this run, never reuse old probes.
+    tlm.ind = struct();
+    tlm.var.probes = [];
     selectedPair = isfield(tlm.conf, 'electrodeSelection') && ...
         isstruct(tlm.conf.electrodeSelection) && ...
         isfield(tlm.conf.electrodeSelection, 'sourceElectrode') && ...
@@ -64,34 +66,7 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     tlm.ind.pt.elec1 = find_node(coord_pt1); % Point sur l'électrode de masse
     tlm.ind.pt.elec2 = find_node(coord_pt2); % Point sur l'électrode terminale
 
-    % Four-point measurement (validation Case 3): two probe points pt3 and
-    % pt4 in the medium. Z4 = (V(probe near the source) - V(probe near the
-    % return)) / I. mesu2 is the probe nearer the source point (pt2, which
-    % carries Vin in the netlist), mesu1 the other one.
-    tlm.var.probes = [];
-    try
-        g = model.component('comp1').geom('geom1');
-        raw3 = g.obj('pt3').getVertexCoord();
-        raw4 = g.obj('pt4').getVertexCoord();
-    catch
-        raw3 = [];
-    end
-    if ~isempty(raw3)
-        c3 = raw3(:) * scale; c4 = raw4(:) * scale;
-        if norm(c3 - coord_pt2(:)) <= norm(c4 - coord_pt2(:))
-            near = raw3(:); far = raw4(:);
-        else
-            near = raw4(:); far = raw3(:);
-        end
-        tlm.ind.pt.mesu2 = find_node(near * scale);
-        tlm.ind.pt.mesu1 = find_node(far * scale);
-        % Model-unit coordinates for COMSOL (FEM) and spacing for ANA.
-        tlm.var.probes = struct('high', near, 'low', far, ...
-            'spacing', norm(near - far) * scale);
-        tlm.conf.points = 4;
-        fprintf('\n\t . Four-point measurement: probes %s m apart', num2str(tlm.var.probes.spacing));
-    end
-
+    end % Legacy point-based electrodes.
 
     % Resolve the COMSOL 3D selections and assign each domain its properties.
 
@@ -136,6 +111,7 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     probeTags = {'pt3','pt4'};
     explicitProbes = isfield(tlm.conf,'probeTags');
     if explicitProbes, probeTags = tlm.conf.probeTags; end
+    if tlm.conf.points==4, probeTags={'pt3','pt4'}; explicitProbes=true; end
     if ~isempty(probeTags)
         assert(numel(probeTags)==2,'BIOCAD:Probes','Select exactly two probe points.');
         coords = [];
@@ -160,6 +136,7 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
             tlm.var.probeTagSrc=char(probeTags{order(1)});
             tlm.var.probeTagRet=char(probeTags{order(2)});
             tlm.var.EcartementSonde=norm(probeSrc-probeRet);
+            tlm.var.probes=struct('high',probeSrc/scale,'low',probeRet/scale,'spacing',norm(probeSrc-probeRet));
             tlm.conf.fourPoint=true;
         end
     end

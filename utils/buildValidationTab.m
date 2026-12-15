@@ -187,12 +187,14 @@ function varargout = buildValidationTab(app, action, varargin)
             app.settings.workingDir = fullfile(root, 'simulation');
         end
         app.settings.srcDir = root;
+        biocadElectrodeUI('refresh', app);
         biocadMaterialUI('refresh', app);
         biocadGeometryUI('refresh', app);
         biocadGeometryUI('density', app, c.density(k));
         app.minFrequencyEditField.Value = c.freq(1); app.minFrequencyUnitDropDown.Value = 'Hz';
         app.maxFrequencyEditField.Value = c.freq(2); app.maxFrequencyUnitDropDown.Value = 'Hz';
-        app.intFrequencyEditField.Value = sqrt(c.freq(1) * c.freq(2));
+        frequencies=10.^(log10(c.freq(1))+(0:floor(c.pointsPerDecade*log10(c.freq(2)/c.freq(1))))/c.pointsPerDecade);
+        app.intFrequencyEditField.Value = frequencies(ceil(numel(frequencies)/2));
         app.intFrequencyUnitDropDown.Value = 'Hz';
         app.PointsperdecadeEditField.Value = c.pointsPerDecade;
         app.VoltageDropEditField.Value = c.voltage_mV; app.VoltageUnitDropDown.Value = 'mV';
@@ -200,6 +202,9 @@ function varargout = buildValidationTab(app, action, varargin)
         if chkFEM.Value, studies{end+1} = 'Finite Elements'; end
         if chkANA.Value, studies{end+1} = 'Analytical'; end
         app.StudiesListBox.Value = studies;
+        global tlm;
+        tlm.conf.validationFourPoint=strcmp(c.id,'case3');
+        measurementGuard=onCleanup(@clearValidationMeasurement);
         field = findall(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputName');
         field(1).Value = name;
         app.lastResultFolderName = '';
@@ -238,12 +243,12 @@ function varargout = buildValidationTab(app, action, varargin)
         z0 = res.data.(ref).Z(1);
         lines{end+1} = sprintf('%s at %s: Re(Z) = %.2f ohm, Im(Z) = %.2f ohm', ...
             ref, freqText(res.freq(1)), real(z0), imag(z0));
-        pass = true;
+        pass = numel(methods)>1 && ismember(c.reference,methods);
         for m = setdiff(methods, {ref}, 'stable')
             cm = res.cmp.(m{1});
             verdict = '';
             if ~isempty(c.threshold)
-                ok = cm.maxErrMag < c.threshold;
+                ok = cm.nValid>0 && isfinite(cm.maxErrMag) && cm.maxErrMag < c.threshold;
                 pass = pass && ok;
                 verdict = ternary(ok, '  PASS', '  FAIL');
             end
@@ -307,6 +312,13 @@ function tf = hasResults(folder)
 % A finished run holds at least one BIOCAD result file.
     tf = isfolder(folder) && (~isempty(dir(fullfile(folder, '*.fem'))) || ...
         ~isempty(dir(fullfile(folder, '*.cir.FD.csv'))) || ~isempty(dir(fullfile(folder, '*.ana'))));
+end
+
+function clearValidationMeasurement
+global tlm;
+if isstruct(tlm) && isfield(tlm,'conf') && isfield(tlm.conf,'validationFourPoint')
+    tlm.conf=rmfield(tlm.conf,'validationFourPoint');
+end
 end
 
 function n = countElectrodes(model)

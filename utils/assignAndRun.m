@@ -78,6 +78,13 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
         tlm.conf.electrodeSelection = runSelection;
         tlm.conf.sourceElectrode = runSelection.sourceElectrode;
         tlm.conf.returnElectrode = runSelection.returnElectrode;
+    else
+        stale=intersect(fieldnames(tlm.conf),{'electrodeSelection','sourceElectrode','returnElectrode'});
+        tlm.conf=rmfield(tlm.conf,stale);
+    end
+
+    if isfield(tlm.conf,'validationFourPoint') && tlm.conf.validationFourPoint
+        tlm.conf.points=4;
     end
 
     % 1. On récupère les valeurs et on les convertit en texte (string)
