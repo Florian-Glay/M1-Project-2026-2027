@@ -1,0 +1,16 @@
+{
+  "mesh_level": 4,
+  "mesh_density_name": "Fine",
+  "mesh_nodes": 16567,
+  "mesh_elements": 94506,
+  "mesh_seconds": 5.261139,
+  "fem_dof": 128957,
+  "fem_seconds_solver": 131.5797806,
+  "fem_p1_dof": 16567,
+  "fem_p1_seconds_solver": 30.4131415,
+  "spice_nodes": 16249,
+  "spice_resistors": 111575,
+  "spice_capacitors": 111575,
+  "spice_seconds_setup": 8.8777769,
+  "spice_seconds_xyce": 214.1775605
+}

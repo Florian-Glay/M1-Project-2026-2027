@@ -15,7 +15,10 @@ active=unique(nodeMap); active(active==ground)=[];
 G=G(active,active); C=C(active,active); port=double(active==source);
 fr=tlm.var.frequence;
 frequency=10.^(log10(fr.min)+(0:floor(fr.step*log10(fr.max/fr.min)+1e-10))/fr.step)';
-rom=reduceRCNetwork(G,C,port,frequency);
+requested=1;
+if isfield(tlm.conf,'matlabWorkers'), requested=tlm.conf.matlabWorkers; end
+rom=reduceRCNetwork(G,C,port,frequency,5e-4,requested);
+exportTimer=tic;
 fprintf('Certified RC reduction: %d nodes -> %d modes, %.3f s; max error %.6g%%.\n', ...
     rom.nodes,rom.order,rom.seconds,100*rom.maxRelativeError);
 
@@ -60,5 +63,7 @@ coordGuard=onCleanup(@() fclose(coord)); %#ok<NASGU>
 fprintf(coord,'%u\t%.16g\t%.16g\t%.16g\n',[(1:nn);fem_mesh_p]);
 tlm.conf.Resistor=numel(poles); tlm.conf.Capacitor=numel(poles);
 tlm.conf.reducedCircuit=true;
+clear guard coordGuard;
+tlm.var.rc_export_seconds=toc(exportTimer);
 tlm=rmfield(tlm,'bulk');
 end
