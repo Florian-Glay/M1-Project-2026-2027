@@ -24,6 +24,11 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
     tlm.conf.mpiProcesses = biocadStudyUI('selection', app);
     tlm.conf.matlabWorkers = biocadStudyUI('workerSelection', app);
     tlm.conf.elementOrder = 'auto';
+    % Benchmark and convergence scripts may force the SPICE element order
+    % (1 or 2), to compare with FEM at the same order.
+    if isfield(tlm.conf,'elementOrderOverride') && ~isempty(tlm.conf.elementOrderOverride)
+        tlm.conf.elementOrder = tlm.conf.elementOrderOverride;
+    end
     tlm.conf.reducedCircuit=false;
     if isfield(tlm,'portModel'), tlm=rmfield(tlm,'portModel'); end
     if isfield(tlm,'var')
