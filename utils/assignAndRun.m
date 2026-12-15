@@ -78,6 +78,13 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
         tlm.conf.electrodeSelection = runSelection;
         tlm.conf.sourceElectrode = runSelection.sourceElectrode;
         tlm.conf.returnElectrode = runSelection.returnElectrode;
+    else
+        stale=intersect(fieldnames(tlm.conf),{'electrodeSelection','sourceElectrode','returnElectrode'});
+        tlm.conf=rmfield(tlm.conf,stale);
+    end
+
+    if isfield(tlm.conf,'validationFourPoint') && tlm.conf.validationFourPoint
+        tlm.conf.points=4;
     end
 
     % 1. On récupère les valeurs et on les convertit en texte (string)
@@ -230,7 +237,10 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
     tlm = Postprocess(tlm,fil, app,model);
 
     app.tlm = tlm;
-    
+
+    % Keep the study settings with the results (read by the Comparison tabs).
+    biocadRunParams(app, tlm, fullfile(char(tlm.conf.store), char(tlm.conf.Name)));
+
     % logGuard closes the log on success or error.
     app.lastResultFolderName = tlm.conf.Name;
     cd(tlm.conf.src);
