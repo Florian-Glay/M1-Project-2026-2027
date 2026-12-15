@@ -12,6 +12,9 @@ function res = compareSimulations(first, second, method, varargin)
         'loadWarnings', {{}});
     seed.raw.SIM1 = first.raw.(method);
     seed.raw.SIM2 = second.raw.(method);
+    seed.theory = struct();
+    if isfield(first, 'theory'), seed.theory.SIM1 = first.theory; end
+    if isfield(second, 'theory'), seed.theory.SIM2 = second.theory; end
     seed.available = {'SIM1','SIM2'};
     % Name each curve after its simulation folder, and keep both runs'
     % study settings so the summary can list them and their differences.
@@ -28,7 +31,8 @@ function res = compareSimulations(first, second, method, varargin)
         error('BIOCAD:NoFrequencyOverlap', 'The simulations have no shared frequency interval.');
     end
     seed.loadWarnings = [prefixed('SIM1 ', first.loadWarnings), prefixed('SIM2 ', second.loadWarnings)];
-    res = CompareResults(seed, 'Methods', {'SIM1','SIM2'}, varargin{:});
+    res = CompareResults(seed, 'Methods', {'SIM1','SIM2'}, ...
+        'DifferenceMode', true, varargin{:});
 end
 
 function p = paramsOf(run)

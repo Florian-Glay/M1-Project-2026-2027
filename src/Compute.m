@@ -15,6 +15,14 @@
 
 function [tlm,model]=Compute(tlm,fil, model)
 
+% Catch missing or syntactically invalid solvers before mesh/SPICE work.
+if tlm.conf.calcul == 2 || tlm.conf.calcul == 3
+    nargin(sprintf('SolANA%dD', tlm.conf.dim));
+end
+if tlm.conf.calcul == 1 || tlm.conf.calcul == 2
+    nargin(sprintf('SolFEM%dD', tlm.conf.dim));
+end
+
 % Clear command window
 clc;
 
@@ -39,11 +47,13 @@ clear global fem_mesh_p;
 clear global fem_mesh_t;
 clear global fem_mesh_e;
 clear global fem_mesh_f;
+clear global fem_mesh_f_entity;
 
 global fem_mesh_p;
 global fem_mesh_t;
 global fem_mesh_e;
 global fem_mesh_f; % les faces du maillage (pour les conditions aux limites)
+global fem_mesh_f_entity; % domaine frontière COMSOL de chaque face
 
 [~, meshdata] = mphmeshstats(tlm.model, tlm.conf.mesh_label);
 
@@ -149,7 +159,38 @@ if (tlm.conf.dim==2)
 else
     fem_mesh_t(:,:)=model.component('comp1').mesh(tlm.conf.mesh_label).getElemEntity('tet');%store for each tetrahedron the domain (number) it belongs to
     fem_mesh_e(:,:)=model.component('comp1').mesh(tlm.conf.mesh_label).getElem('tet'); % nodes numbers (from 0) of the 4 nodes of the current elements
-    fem_mesh_f(:,:)=meshdata.elem{3};
+    % Keep the boundary triangles together with their COMSOL boundary
+    % entities.  A TiC electrode is often a boundary (face), not a 3D
+    % domain, so its mesh nodes must be recovered from this mapping.
+    fem_mesh_f = [];
+    fem_mesh_f_entity = [];
+    try
+        meshTypes = cellstr(string(meshdata.types));
+        faceType = find(strcmpi(meshTypes, 'tri'), 1, 'first');
+        if ~isempty(faceType)
+            fem_mesh_f = meshdata.elem{faceType};
+            fem_mesh_f_entity = meshdata.elementity{faceType};
+        end
+    catch
+        % Older LiveLink versions may not expose the type names.  The
+        % fallback below handles those versions.
+        fem_mesh_f = [];
+        fem_mesh_f_entity = [];
+    end
+    if isempty(fem_mesh_f) || isempty(fem_mesh_f_entity)
+        % Fallback for LiveLink versions that do not return the type list in
+        % the full mesh-data structure.
+        try
+            [~, boundaryData] = mphmeshstats(tlm.model, tlm.conf.mesh_label, 'type', 'tri');
+            fem_mesh_f = boundaryData.elem{1};
+            fem_mesh_f_entity = boundaryData.elementity{1};
+        catch
+            % Domain electrodes still work when boundary mesh data is not
+            % available; a face electrode will report a precise error later.
+            fem_mesh_f = [];
+            fem_mesh_f_entity = [];
+        end
+    end
 end
              
 % Search for the numbers of the points PT1, PT2, ... in the global mesh
@@ -162,6 +203,7 @@ if (tlm.conf.dim==2)
     [tlm,model]=RechercheIndice2D(tlm,model);
 else
     [tlm,model]=RechercheIndice3Dnew(tlm,model);
+    tlm=initializeMeshPlotGeometry(tlm,double(fem_mesh_p),double(fem_mesh_e)+1,double(fem_mesh_t));
 end
 
 % Set up the Spice Data Structure
@@ -250,10 +292,14 @@ if actual < requested
 end
 num_cores = num2str(actual);
 tlm.var.mpi_processes = actual;
+tlm.var.mpi_requested = requested;
 tlm.var.mpi_available = available;
 tlm.var.mpi_maximum = maximum;
 tlm.var.xyce_seconds = NaN;
 tlm.var.spice_profile = 'Xyce (default)';
+if isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit
+    tlm.var.spice_profile='Xyce (certified reduced RC)';
+end
 
 % 2. Le chemin de ton exécutable Xyce compilé sous Linux
 xyceLinuxPath = '/usr/local/xyce_mpi/bin/Xyce';
@@ -410,11 +456,12 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
         fprintf(fil,'\n ');
     end
     
-    Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-    fprintf('%s\n', Message);
-    if tlm.conf.log==1
-        fprintf(fil,'\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-        fprintf(fil,'\n ');
+    if tlm.conf.dim==2
+        Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D map of the Electric Potential''', tlm.conf.Name);
+        fprintf('%s\n',Message);
+        if tlm.conf.log==1, fprintf(fil,'%s\n',Message); end
+    elseif isfield(tlm.sol,'anaStatus')
+        fprintf('ANA status: %s\n',tlm.sol.anaStatus.reason);
     end
     
 elseif ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell>=2)
@@ -477,10 +524,23 @@ end
 stats = struct();
 stats.mesh_elements = tlm.var.study_mesh_elements;
 stats.mesh_nodes = tlm.var.study_mesh_nodes;
+if isfield(tlm.conf,'elementOrder'), stats.spice_element_order=tlm.conf.elementOrder; end
+stats.spice_nodes=size(fem_mesh_p,2);
 stats.spice_resistors = tlm.conf.Resistor;
 stats.spice_capacitors = tlm.conf.Capacitor;
 stats.spice_seconds_xyce = tlm.var.xyce_seconds;
 stats.spice_seconds_total = tlm.var.time_for_tlm;
+if isfield(tlm.var,'native_mesh_seconds'), stats.mesh_seconds=tlm.var.native_mesh_seconds; end
+if isfield(tlm,'portModel')
+    stats.reduced_order=tlm.portModel.order;
+    stats.reduction_seconds=tlm.portModel.seconds;
+    if isfield(tlm.portModel,'sweep')
+        stats.network_sweep=tlm.portModel.sweep;
+        stats.modal_reduction_seconds=tlm.portModel.reductionSeconds;
+        stats.netlist_field_export_seconds=tlm.var.rc_export_seconds;
+    end
+    stats.reduction_max_error_percent=100*tlm.portModel.maxRelativeError;
+end
 if isfield(tlm.var, 'time_for_fem')
     stats.fem_seconds_total = tlm.var.time_for_fem;
 end
