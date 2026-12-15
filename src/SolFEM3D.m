@@ -245,6 +245,7 @@ function idx = localNearest(xyz, c)
 if d2 > (1e-6)^2
     warning('BIOCAD:Probes', 'FEM: no node at (%g, %g, %g) m (distance %g m).', c(1), c(2), c(3), sqrt(d2));
 end
+end
 
 function writeProbeBode(fileName, method, f, Z, withReIm)
 % Same format as the main .fem / .ana files, in the subfolder "probe".
@@ -325,6 +326,5 @@ function seq = studySequences(model, studyTag)
             end
         end
     end
-end
 end
 end
