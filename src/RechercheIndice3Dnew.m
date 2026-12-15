@@ -133,8 +133,12 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
 
     % COMSOL's material selections are authoritative. Display names must
     % never turn insulating glass/PDMS into conductive culture medium.
+    tiedDomains=[];
+    if ~isfield(tlm.conf,'idealElectrodes') || tlm.conf.idealElectrodes
+        tiedDomains=[tlm.ind.dom.elec1(:);tlm.ind.dom.elec2(:)];
+    end
     [tlm.dom.sig, tlm.dom.eps, tlm.dom.materialTags] = ...
-        readComsolDomainMaterials(model, fem_mesh_t);
+        readComsolDomainMaterials(model, fem_mesh_t, tiedDomains);
     optional = {'DoubleLayer','DoubleLayer'; 'Matrix','MilOrgb'; ...
         'PDMS','PDMS'; 'Glass','Glass'; 'Plastic Cap','Plastic_Cap'};
     for k=1:size(optional,1)
