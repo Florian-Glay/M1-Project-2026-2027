@@ -1,0 +1,12 @@
+{
+  "total_seconds": 59.737295,
+  "fem_seconds": 3.9768969,
+  "xyce_seconds": 0.646876,
+  "mesh": "mesh1",
+  "requested_level": 6,
+  "effective_level": 6,
+  "max_complex_error_percent": 0.00010369753402937895,
+  "reduction_seconds": 31.05907,
+  "reduction_order": 2,
+  "reduction_max_error_percent": 2.7721679631962412E-12
+}
