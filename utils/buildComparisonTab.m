@@ -206,7 +206,9 @@ function success = loadFolder(ctx, folder)
     end
     ctx.refDrop.Items = res.available;
     % The analytical solution is the reference when it exists (validation).
-    if any(strcmp(res.available, 'ANA'))
+    if any(strcmp(res.available,'FEM')) && isfield(res,'analyticalKind') && contains(res.analyticalKind,'semi-analytical')
+        ctx.refDrop.Value='FEM';
+    elseif any(strcmp(res.available, 'ANA'))
         ctx.refDrop.Value = 'ANA';
     elseif any(strcmp(res.available, 'FEM'))
         ctx.refDrop.Value = 'FEM';
@@ -257,6 +259,9 @@ function runComparison(ctx)
     ctx.statusLabel.Text  = sprintf('%s compared with %s as reference.', ...
                                     strjoin(setdiff(res.methods, {res.reference}, 'stable'), ', '), ...
                                     res.reference);
+    if isfield(res,'analyticalKind') && contains(res.analyticalKind,'semi-analytical')
+        ctx.statusLabel.Text=[ctx.statusLabel.Text ' ANA is a semi-analytical RC model, sharing the SPICE discretization.'];
+    end
 end
 
 function onExport(ctx)

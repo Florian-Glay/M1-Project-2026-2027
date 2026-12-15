@@ -1,8 +1,16 @@
 function [tlm,model]=EcriNetList3Dnew(tlm,model)
 
-% Export the signed P1 bulk circuit, preserving every nodal AC output.
+% Export the signed Galerkin circuit, preserving every nodal AC output.
 % Initialization
 global fem_mesh_p;
+useReduction=~isfield(tlm.conf,'reduceCircuit') || tlm.conf.reduceCircuit;
+fourPoint = isfield(tlm.conf, 'fourPoint') && tlm.conf.fourPoint;
+% A driving-point ROM does not preserve the separate probe transfer output.
+if useReduction && tlm.conf.points==2 && ~fourPoint
+    tlm=writeReducedNetlist(tlm);
+    return
+end
+tlm.conf.reducedCircuit=false;
 
 tlm.conf.Resistor = 0;
 tlm.conf.Capacitor = 0;
@@ -48,6 +56,17 @@ end
 % I = V(return)/Rg. Keep the output columns compatible with Read3D.
 senseResistance = 50e-5;
 senseDB = 20*log10(senseResistance);
+hasFourPointNodes = isfield(tlm.ind, 'pt') && ...
+    isfield(tlm.ind.pt, 'mesu1') && isfield(tlm.ind.pt, 'mesu2') && ...
+    ~isempty(tlm.ind.pt.mesu1) && ~isempty(tlm.ind.pt.mesu2);
+if tlm.conf.points == 4 && ~hasFourPointNodes
+    % Imported TiC models expose only the selected source/return pair.  Do
+    % not dereference absent mesu1/mesu2 fields; fall back to the available
+    % two-point measurement before ANA/FEM use the same configuration.
+    warning('BIOCAD:TwoPointFallback', ...
+        'Four-point measurement requested without mesu1/mesu2 nodes; using two-point measurement.');
+    tlm.conf.points = 2;
+end
 if tlm.conf.points == 2
     fprintf(fid, '.PRINT AC FORMAT=CSV FREQ {VDB(%u,%u)-VDB(%u)+(%17.16e)} {VP(%u,%u)-VP(%u)}', ...
             tlm.ind.pt.elec2, tlm.ind.pt.elec1, tlm.ind.pt.elec1, ...
@@ -61,6 +80,20 @@ else
     error('Erreur : tlm.conf.points doit être égal à 2 ou 4.');
 end
 
+% Version 2: when fourPoint is requested via tlm.conf.probeTags (set by the
+% Probe impedance tab), two extra columns (dB, deg) are appended AFTER the
+% nodal voltages so readers using columns 1-4 are unaffected, while
+% utils/extractSpiceProbe can extract them into probe\\<name>.cir.FD.csv.
+fourPoint = isfield(tlm.conf, 'fourPoint') && tlm.conf.fourPoint;
+if fourPoint
+    if ~isfield(tlm.ind, 'pt') || ~isfield(tlm.ind.pt, 'mesu1') || ...
+            ~isfield(tlm.ind.pt, 'mesu2') || ...
+            isempty(tlm.ind.pt.mesu1) || isempty(tlm.ind.pt.mesu2)
+        error('BIOCAD:Probes', 'Four-point measurement requested but mesu1/mesu2 nodes are missing.');
+    end
+
+end
+
 % Ideal electrodes (same as the COMSOL "Domain Terminal"): every node of an
 % electrode domain is merged into the node where the source (or the return
 % resistor) is connected, so the whole electrode is one equipotential.
@@ -70,8 +103,19 @@ if isfield(tlm.bulk,'ties')
         nodeMap(tlm.bulk.ties(k).nodes)=tlm.bulk.ties(k).ref;
     end
 end
+if fourPoint
+    if nodeMap(tlm.ind.pt.mesu1) ~= tlm.ind.pt.mesu1 || ...
+            nodeMap(tlm.ind.pt.mesu2) ~= tlm.ind.pt.mesu2
+        error('BIOCAD:Probes', 'The probe points must lie in the medium, not inside an electrode.');
+    end
+end
 % One VM column per mesh node is kept (merged nodes report their electrode).
 fprintf(fid, ' VM(%u)', nodeMap);
+if fourPoint
+    fprintf(fid, ' {VDB(%u,%u)-VDB(%u)+(%17.16e)} {VP(%u,%u)-VP(%u)}', ...
+            tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, tlm.ind.pt.elec1, senseDB, ...
+            tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, tlm.ind.pt.elec1);
+end
 fprintf(fid, '\n');
                                                                                             
 fprintf(fid, 'Vin\t%u\t0\tDC 0 AC %f\n', tlm.ind.pt.elec2, tlm.var.v0); % Left outer electrode
