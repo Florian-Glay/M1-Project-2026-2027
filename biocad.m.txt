@@ -876,9 +876,10 @@ classdef biocad < matlab.apps.AppBase
             biocadEnvironmentUI(app);
             % Remove loading screen
             delete(app.LoadingPanel);
-            % Enable window resizing
-            app.UIFigure.Resize = 'off';
-            app.UIFigure.AutoResizeChildren = 'off';
+            % Enable responsive resizing. Legacy fixed-position controls are
+            % scaled by the shared layout manager; uigridlayout panels from
+            % utils keep their own responsive row/column rules.
+            biocadResponsiveLayout('install', app);
             % Set application title
             app.UIFigure.Name = 'BIOCAD';
 
