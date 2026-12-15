@@ -1,0 +1,8 @@
+
+	 . ANA: impedance between the probes (d = 0.0005 m) -> probe\reader_csv.ana[Warning: ANA unavailable: ANA requires full rectangular layers without holes. Compare SPICE with FEM.] 
+[> In SolANA3D (line 79)
+In testAnalyticalIO (line 94)] 
+PASS: SPI/CSV, exact layered ANA, ideal electrodes, rejection of nonplanar geometry.
+MATLAB frequency solves: 1 requested / 1 used; budget 16.0 GiB, 4.0 GiB per worker. Small network: serial execution
+MATLAB frequency solves: 1 requested / 1 used; budget 16.0 GiB, 4.0 GiB per worker. Small network: serial execution
+PASS: passive modal RC, exact two-branch impedance and zero-conductivity limit.
