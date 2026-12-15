@@ -1,0 +1,6 @@
+{
+  "available": true,
+  "method": "semi-analytical modal RC",
+  "reason": "Certified reduced spatial RC model; shares the SPICE discretization. Use FEM as the independent reference.",
+  "maxReductionErrorPercent": 0.00039950618687033739
+}
