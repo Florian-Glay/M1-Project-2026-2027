@@ -885,6 +885,13 @@ classdef biocad < matlab.apps.AppBase
 
             % Center application
             movegui(app.UIFigure, 'center');
+
+            % Final resize guard: App Designer can restore the generated
+            % value while rebuilding the app. Keep resizing enabled after
+            % every startup and refresh the responsive layout once.
+            app.UIFigure.Resize = 'on';
+            app.UIFigure.AutoResizeChildren = 'off';
+            biocadResponsiveLayout('install', app);
         end
 
         % Close request function: UIFigure

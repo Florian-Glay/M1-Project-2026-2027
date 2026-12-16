@@ -10,7 +10,16 @@ function biocadResponsiveLayout(action, app)
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
             setappdata(app.UIFigure, 'BiocadResponsivePending', false);
+            enableNativeMainTab(app);
             app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('resize', app);
+            try
+                oldListener = getappdata(app.UIFigure, 'BiocadResponsiveTabListener');
+                if ~isempty(oldListener) && isvalid(oldListener), delete(oldListener); end
+                listener = addlistener(app.MainTabGroup, 'SelectionChanged', ...
+                    @(~,~) biocadResponsiveLayout('resize', app));
+                setappdata(app.UIFigure, 'BiocadResponsiveTabListener', listener);
+            catch
+            end
         case 'deferredinstall'
             old = getappdata(app.UIFigure, 'BiocadResponsiveTimer');
             if ~isempty(old) && isvalid(old), stop(old); delete(old); end
@@ -32,9 +41,19 @@ function biocadResponsiveLayout(action, app)
             root = app.UIFigure.Position;
             sx = max(root(3), 1) / state.rootSize(1);
             sy = max(root(4), 1) / state.rootSize(2);
+            hasTabGroup = (isstruct(app) && isfield(app, 'MainTabGroup')) || ...
+                (~isstruct(app) && isprop(app, 'MainTabGroup'));
+            selectedTab = [];
+            if hasTabGroup, selectedTab = app.MainTabGroup.SelectedTab; end
             for k = 1:numel(state.items)
                 item = state.items(k);
                 if ~isvalid(item.handle) || ~isvalid(item.parent), continue, end
+                if ~isempty(item.tab) && ~isempty(selectedTab)
+                    if isvalid(item.tab) && ~isequal(item.tab, selectedTab)
+                        continue
+                    end
+                end
+                if hasTabGroup && isequal(item.handle, app.MainTabGroup), continue, end
                 if isa(item.handle, 'matlab.ui.container.Tab'), continue, end
                 p = item.position .* [sx sy sx sy];
                 if isa(item.handle, 'matlab.ui.control.Slider')
@@ -58,6 +77,22 @@ function biocadResponsiveLayout(action, app)
     end
 end
 
+function enableNativeMainTab(app)
+    % Let MATLAB stretch the top-level tab group natively.  This removes
+    % the largest visible lag; the detailed legacy controls are handled by
+    % the lightweight pass below.
+    try
+        group = app.MainTabGroup;
+        if ~isvalid(group) || ~strcmp(group.Units, 'pixels'), return, end
+        root = app.UIFigure.Position;
+        p = group.Position;
+        group.Units = 'normalized';
+        group.Position = [p(1)/max(root(3),1), p(2)/max(root(4),1), ...
+            p(3)/max(root(3),1), p(4)/max(root(4),1)];
+    catch
+    end
+end
+
 function finishResize(app)
     try
         fig = app.UIFigure;
@@ -66,7 +101,6 @@ function finishResize(app)
         setappdata(fig, 'BiocadResponsiveBusy', false);
         if pending
             setappdata(fig, 'BiocadResponsivePending', false);
-            drawnow limitrate;
             biocadResponsiveLayout('resize', app);
         end
     catch
@@ -100,8 +134,12 @@ function applySemanticLayout(app)
 
     % Home page: centre the logo, diagnostics and store-directory group.
     try
-        W = app.MainTabGroup.Position(3);
-        H = app.MainTabGroup.Position(4);
+        % Use the current figure size as the source of truth.  During a
+        % drag, MATLAB can update the tab group one event later; using its
+        % stale width is what shifted the logo to the left.
+        root = app.UIFigure.Position;
+        W = max(root(3)-1, 1);
+        H = max(root(4)-26, 1);
         menu = app.ToolsPanel_Menu;
         mp = menu.Position;
         setPos(menu, [0 max(0,H-mp(4)) W mp(4)]);
@@ -147,14 +185,15 @@ end
 function state = captureTree(root)
     state.rootSize = root.Position(3:4);
     state.items = struct('handle', {}, 'parent', {}, 'position', {}, ...
-        'parentSize', {}, 'hasFont', {}, 'fontSize', {});
-    state.items = walk(root, state.items);
+        'parentSize', {}, 'hasFont', {}, 'fontSize', {}, 'tab', {});
+    state.items = walk(root, state.items, []);
 end
 
-function items = walk(parent, items)
+function items = walk(parent, items, tabRoot)
     % A uigridlayout owns its children; resizing their Position would fight
     % the grid engine and is therefore deliberately skipped.
     if isa(parent, 'matlab.ui.container.GridLayout'), return, end
+    if isa(parent, 'matlab.ui.container.Tab'), tabRoot = parent; end
     try, children = parent.Children; catch, return, end
     for k = 1:numel(children)
         h = children(k);
@@ -172,13 +211,14 @@ function items = walk(parent, items)
                     if hasFont, fontSize = h.FontSize; end
                     items(end+1) = struct('handle', h, 'parent', parent, ...
                         'position', p, 'parentSize', parent.Position(3:4), ...
-                        'hasFont', hasFont && isscalar(fontSize), 'fontSize', fontSize); %#ok<AGROW>
+                        'hasFont', hasFont && isscalar(fontSize), 'fontSize', fontSize, ...
+                        'tab', tabRoot); %#ok<AGROW>
                 end
             catch
             end
         end
         if isLayoutContainer(h)
-            items = walk(h, items);
+            items = walk(h, items, tabRoot);
         end
     end
 end
