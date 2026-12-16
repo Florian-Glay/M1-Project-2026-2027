@@ -7,10 +7,13 @@ function biocadResponsiveLayout(action, app)
         case 'install'
             app.UIFigure.Resize = 'on';
             app.UIFigure.AutoResizeChildren = 'off';
+            % Normalize the main tab group before taking the reference
+            % snapshot.  Otherwise the first resize pass can use the
+            % pre-normalized pixel rectangle and leave nested views offset.
+            enableNativeMainTab(app);
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
             setappdata(app.UIFigure, 'BiocadResponsivePending', false);
-            enableNativeMainTab(app);
             app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('resize', app);
             try
                 oldListener = getappdata(app.UIFigure, 'BiocadResponsiveTabListener');
@@ -193,7 +196,13 @@ function items = walk(parent, items, tabRoot)
     % A uigridlayout owns its children; resizing their Position would fight
     % the grid engine and is therefore deliberately skipped.
     if isa(parent, 'matlab.ui.container.GridLayout'), return, end
-    if isa(parent, 'matlab.ui.container.Tab'), tabRoot = parent; end
+    % Keep the top-level MainTabGroup page as the ownership marker.  A
+    % simulation page contains a second tab group (SPICE/FEM/ANA); marking
+    % that inner page here used to make every nested axis skip the resize
+    % pass because it did not equal MainTabGroup.SelectedTab.
+    if isa(parent, 'matlab.ui.container.Tab') && isempty(tabRoot)
+        tabRoot = parent;
+    end
     try, children = parent.Children; catch, return, end
     for k = 1:numel(children)
         h = children(k);
