@@ -203,7 +203,8 @@ function varargout = buildValidationTab(app, action, varargin)
         if chkANA.Value, studies{end+1} = 'Analytical'; end
         app.StudiesListBox.Value = studies;
         global tlm;
-        tlm.conf.validationFourPoint=strcmp(c.id,'case3');
+        % Both Case 3 runs (with and without double layer) measure between the probes.
+        tlm.conf.validationFourPoint=ismember(c.id,{'case3','case3dl'});
         measurementGuard=onCleanup(@clearValidationMeasurement);
         field = findall(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputName');
         field(1).Value = name;

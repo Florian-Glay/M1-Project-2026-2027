@@ -1,0 +1,6 @@
+case,level,spice_order,fem_order,frequencies,mesh_nodes,mesh_elements,spice_unknowns,fem_dof,t_materials,t_connectivity,t_assembly,t_netlist_write,t_generation,t_matlab_sweep,t_xyce,t_spice_solve,t_spice_total,t_fem_total,t_fem_solve,t_fem_other,t_ana,t_postprocess,t_wall,err_spice,err_fem,sweep_workers,xyce_processes
+case4,8,1,1,46,73,220,73,NaN,0.250552,0.0001867,0.0375807,0.0156996,0.304019,0,0.7523714,0.7523714,1.4031257,NaN,NaN,NaN,NaN,4.7465148,6.1496405,NaN,NaN,NaN,8
+case4,7,1,1,46,178,620,178,NaN,0.320711,0.0008885,0.0419193,0.0223269,0.3858457,0,0.7523696,0.7523696,1.574449,NaN,NaN,NaN,NaN,4.8936525,6.4681015,NaN,NaN,NaN,8
+case4,6,1,1,46,311,1216,311,NaN,0.2572183,0.0008416,0.0393236,0.0237306,0.3211141,0,0.9509111,0.9509111,1.9269896,NaN,NaN,NaN,NaN,6.4818881,8.4088777,NaN,NaN,NaN,8
+case4,5,1,1,46,837,3843,837,NaN,0.2557174,0.0012046,0.0508913,0.0409716,0.3487849,0,1.8497331,1.8497331,2.6359196,NaN,NaN,NaN,NaN,5.5768203,8.2127399,NaN,NaN,NaN,8
+case4,4,1,1,46,3291,16722,3291,NaN,0.2047379,0.0015442,0.0566378,0.0811739,0.3440938,0,30.046155,30.046155,30.853488,NaN,NaN,NaN,NaN,6.0015787,36.8550667,NaN,NaN,NaN,8

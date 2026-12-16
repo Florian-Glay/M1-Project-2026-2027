@@ -15,6 +15,11 @@ active=unique(nodeMap); active(active==ground)=[];
 G=G(active,active); C=C(active,active); port=double(active==source);
 fr=tlm.var.frequence;
 frequency=10.^(log10(fr.min)+(0:floor(fr.step*log10(fr.max/fr.min)+1e-10))/fr.step)';
+% Benchmark only: keep the network so the parallel sweep can be timed alone.
+if isfield(tlm.conf,'benchmarkNetworkFile') && ~isempty(tlm.conf.benchmarkNetworkFile)
+    f=frequency; %#ok<NASGU>
+    save(tlm.conf.benchmarkNetworkFile,'G','C','port','f','-v7.3');
+end
 requested=1;
 if isfield(tlm.conf,'matlabWorkers'), requested=tlm.conf.matlabWorkers; end
 rom=reduceRCNetwork(G,C,port,frequency,5e-4,requested);
