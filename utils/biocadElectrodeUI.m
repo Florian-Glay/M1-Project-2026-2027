@@ -15,8 +15,15 @@ function varargout = biocadElectrodeUI(action, app, varargin)
 end
 
 function initTab(app)
-    if isempty(findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab'))
+    tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab');
+    if isempty(tab)
         tab = uitab(app.MainTabGroup, 'Title', 'Electrodes', 'Tag', 'BiocadElectrodeTab');
+    else
+        tab = tab(1);
+    end
+    % A tab may already be present in the .mlapp component tree.  Populate
+    % it only once; this keeps Design View and runtime on the same tab.
+    if ~isappdata(tab, 'BiocadElectrodeContext')
         layout = uigridlayout(tab, [1 2]);
         layout.ColumnWidth = {315, '1x'};
         layout.Padding = [8 8 8 8];
@@ -55,13 +62,12 @@ function initTab(app)
             'table', table, 'status', status, 'note', note, 'axes', ax);
         setappdata(tab, 'BiocadElectrodeContext', ctx);
         placeAfterGeometry(app, tab);
-    else
-        tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab');
     end
     refreshModel(app);
 end
 
 function refreshModel(app)
+    biocadProbeUI('refreshPoints', app);
     tab = findTab(app);
     if isempty(tab), return; end
     ctx = getappdata(tab, 'BiocadElectrodeContext');
@@ -92,23 +98,37 @@ function refreshModel(app)
             labels{k} = sprintf('%d - %s', k, electrodes(k).label);
             rows{k,1} = labels{k};
             rows{k,2} = electrodes(k).condition;
+            if electrodes(k).probeOnly
+                rows{k,2} = [rows{k,2} ' (probe only)'];
+            end
         end
-        ctx.source.Items = labels; ctx.source.ItemsData = ids;
-        ctx.returnDrop.Items = labels; ctx.returnDrop.ItemsData = ids;
-        sourceId = defaultRole(electrodes, 'source');
-        returnId = defaultRole(electrodes, 'return');
-        if sourceId == returnId && numel(ids) > 1, returnId = ids(find(ids ~= sourceId, 1)); end
+        % PU/pick-up terminals are voltage probes, not excitation terminals.
+        % Keep them visible in the inspection table but never offer them as
+        % source/return choices.  If a legacy model has only probe-labelled
+        % terminals, retain the old generic behaviour as a safe fallback.
+        driveIds = ids(~[electrodes.probeOnly]);
+        if numel(driveIds) < 2, driveIds = ids; end
+        driveElectrodes = electrodes(driveIds);
+        driveLabels = labels(driveIds);
+        ctx.source.Items = driveLabels; ctx.source.ItemsData = 1:numel(driveIds);
+        ctx.returnDrop.Items = driveLabels; ctx.returnDrop.ItemsData = 1:numel(driveIds);
+        sourceId = defaultRole(driveElectrodes, 'source');
+        returnId = defaultRole(driveElectrodes, 'return');
+        if sourceId == returnId && numel(driveIds) > 1, returnId = find((1:numel(driveIds)) ~= sourceId, 1); end
         ctx.source.Value = sourceId; ctx.returnDrop.Value = returnId;
-        ctx.source.Enable = onoff(numel(ids) >= 2);
-        ctx.returnDrop.Enable = onoff(numel(ids) >= 2);
+        ctx.source.Enable = onoff(numel(driveIds) >= 2);
+        ctx.returnDrop.Enable = onoff(numel(driveIds) >= 2);
         ctx.table.Data = rows;
-        ctx.status.Text = sprintf('%d electrode(s) detected. Default roles restored from the COMSOL model.', numel(electrodes));
-        config = makeConfig(electrodes, sourceId, returnId);
+        config = makeConfig(driveElectrodes, sourceId, returnId);
+        config.allElectrodes = electrodes;
+        config.probeElectrodes = electrodes([electrodes.probeOnly]);
         setappdata(tab, 'BiocadElectrodeConfig', config);
         applyPairToModel(model, config);
-        renderModel(ctx.axes, model, electrodes, sourceId, returnId);
-        ctx.note.Text = 'Source electrode: orange. Return / ground electrode: blue. Other faces remain wireframe.';
-        syncLegacyControls(app, sourceId, returnId, numel(electrodes));
+        renderModel(ctx.axes, model, driveElectrodes, sourceId, returnId);
+        ctx.status.Text = sprintf('%d electrode(s) detected; %d excitation electrode(s), %d PU probe(s).', ...
+            numel(electrodes), numel(driveIds), sum([electrodes.probeOnly]));
+        ctx.note.Text = 'CC/source: orange. CC/return: blue. PU electrodes are probe-only.';
+        syncLegacyControls(app, sourceId, returnId, numel(driveIds));
     catch ME
         resetControls(ctx);
         ctx.status.Text = ['Electrode inspection unavailable: ' ME.message];
@@ -205,7 +225,7 @@ function resetControls(ctx)
 end
 
 function electrodes = inspectElectrodes(model)
-    electrodes = struct('label', {}, 'condition', {}, 'type', {}, ...
+    electrodes = struct('label', {}, 'condition', {}, 'type', {}, 'probeOnly', {}, ...
         'entities', {}, 'domainEntities', {}, 'dimension', {}, 'physicsTag', {}, 'featureTag', {}, 'selectionObject', {});
     component = model.component('comp1');
     try, geometryElectrodes = inspectGeometrySelections(component, model); catch, geometryElectrodes = []; end
@@ -229,6 +249,7 @@ function electrodes = inspectElectrodes(model)
             end
             electrodes(end+1) = struct('label', label, ...
                 'condition', readCondition(feature, type), 'type', type, ...
+                'probeOnly', isProbeElectrode(label), ...
                 'entities', double(entities(:).'), 'domainEntities', double(domainEntities(:).'), 'dimension', dimension, ...
                 'physicsTag', physicsTags{p}, 'featureTag', tag, ...
                 'selectionObject', selectionObject); %#ok<AGROW>
@@ -240,7 +261,7 @@ function electrodes = inspectElectrodes(model)
 end
 
 function electrodes = inspectGeometrySelections(component, model)
-    electrodes = struct('label', {}, 'condition', {}, 'type', {}, ...
+    electrodes = struct('label', {}, 'condition', {}, 'type', {}, 'probeOnly', {}, ...
         'entities', {}, 'domainEntities', {}, 'dimension', {}, 'physicsTag', {}, 'featureTag', {}, 'selectionObject', {});
     tags = cellstr(string(component.selection.tags()));
     for k = 1:numel(tags)
@@ -263,7 +284,8 @@ function electrodes = inspectGeometrySelections(component, model)
             end
         end
         electrodes(end+1) = struct('label', label, 'condition', 'Geometry selection', ...
-            'type', 'Selection', 'entities', double(entities(:).'), 'domainEntities', double(domainEntities(:).'), 'dimension', dimension, ...
+            'type', 'Selection', 'probeOnly', isProbeElectrode(label), ...
+            'entities', double(entities(:).'), 'domainEntities', double(domainEntities(:).'), 'dimension', dimension, ...
             'physicsTag', '', 'featureTag', tag, 'selectionObject', sel); %#ok<AGROW>
     end
 end
@@ -300,6 +322,15 @@ function textValue = readCondition(feature, type)
     end
     if ~isempty(values), textValue = strjoin(values, '; '); end
     if contains(lower(type), 'ground'), textValue = [textValue ' (0 V)']; end
+end
+
+function tf = isProbeElectrode(label)
+    % PU/pick-up/probe names are model conventions used by the TiC files.
+    % Match PU as a token so unrelated labels such as "Input" are kept.
+    textValue = lower(char(label));
+    tf = ~isempty(regexp(textValue, '(^|[^a-z])pu([_\s\-]|[0-9]|$)', 'once')) || ...
+        contains(textValue, 'pick-up') || contains(textValue, 'pickup') || ...
+        contains(textValue, 'probe');
 end
 
 function value = defaultRole(electrodes, role)

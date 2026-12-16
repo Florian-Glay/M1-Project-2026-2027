@@ -1,2 +1,0 @@
-PASS: serial fallback and memory cap. Parallel execution not tested: Parallel Computing Toolbox unavailable
-PASS: MATLAB syntax.
