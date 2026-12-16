@@ -188,11 +188,27 @@ benchmark_biocad('From', 'simulation/Benchmark/case1_20261215_1456/results.mat')
 ```
 Results go to `simulation/Benchmark/` and `simulation/Convergence/`. The findings are explained in `docs/reports/REPORT_BENCHMARK_CONVERGENCE_CASE3DL.md`.
 
-## 8. Optional: a second Xyce build with SuperLU_DIST (solver benchmark)
+## 8. The solvers BIOCAD uses
+
+Each study can compute the impedance with three methods, on the same mesh and the same frequency list.
+
+| Method | Solver | Settings |
+|---|---|---|
+| **SPICE (TLM)** | BIOCAD turns the mesh into an RC circuit (`.cir` netlist) and Xyce solves it in WSL, with `mpirun` and the number of processes chosen in the Study tab. The circuit is first reduced (passive projection) and checked against the full one at every frequency (0.05 % tolerance). | Xyce's direct sparse solver **KLU** (`.OPTIONS LINSOL TYPE=KLU` and `LINSOL-AC TYPE=KLU`) for circuits up to 20,000 nodes and for high-contrast media such as the double layer (`src/highContrastMedia.m`). Larger circuits of similar media keep Xyce's default solver. Written by `src/EcriNetList3Dnew.m` and `src/writeReducedNetlist.m`. |
+| **FEM** | COMSOL (Electric Currents, frequency domain) through LiveLink. | Quadratic elements for general geometries, linear for verified flat layers. Direct solver for high-contrast media. |
+| **ANA** | MATLAB, no external solver. | Exact formula for flat layers in series (Cases 1 to 4). For the TiC chip and other general shapes, a semi-analytical modal RC response: it shares the SPICE mesh, so FEM stays the independent reference. |
+
+Results: SPICE in `<name>.cir.FD.csv`, FEM in `*.fem`, ANA in `*.ana`, in the study's `simulation/` folder. The Comparison tabs and the Validation tab compare them (error below 1 % = PASS).
+
+Why KLU: with MPI, Xyce switches to an iterative solver above about 10,000 unknowns, and that solver gives wrong results on high-contrast models. Section 9 describes a faster direct solver, SuperLU_DIST, that can replace KLU for the solver benchmark.
+
+## 9. Optional: a second Xyce build with SuperLU_DIST (solver benchmark)
 
 *Section written by Nadim (15 Dec 2026).*
 
-### 8.1 Overview
+<!-- TODO: add the team package scripts to the repository, a results table from benchmark_table.csv, and a test on Ubuntu 24.04 (SuperLU_DIST 8.2.1). -->
+
+### 9.1 Overview
 
 This adds a second Xyce 7.10 build, with the SuperLU_DIST parallel direct solver, next to the Xyce that BIOCAD already uses. It is exact (same impedance as KLU) and about 3× faster than KLU on large circuits.
 
@@ -200,7 +216,7 @@ This adds a second Xyce 7.10 build, with the SuperLU_DIST parallel direct solver
 - **What stays untouched:** the current Xyce (`/usr/local/xyce_mpi`) and its Trilinos. BIOCAD keeps working exactly as before. The **Run** button in the app still uses the standard Xyce. Only the solver benchmark uses the new build.
 - **Time:** about 45 minutes, most of it compiling Trilinos (about 25 min with 6 cores).
 
-### 8.2 Prerequisites
+### 9.2 Prerequisites
 
 - WSL 2 and the Ubuntu distribution used for BIOCAD (tested on Ubuntu 26.04 with GCC 15.2).
   Note: on Ubuntu 24.04, apt installs SuperLU_DIST 8.2.1, not 9. This setup and its patch were only tested with version 9, so on 24.04 check step 6 carefully (the library line will say `.so.8`).
@@ -208,9 +224,9 @@ This adds a second Xyce 7.10 build, with the SuperLU_DIST parallel direct solver
 - Open MPI in WSL (already there if `mpirun` works for BIOCAD).
 - At least 16 GB of RAM on the laptop, and about 10 GB of free disk space in WSL.
 - Internet access inside WSL (apt and GitHub).
-- The team package `BIOCAD_SuperLU_DIST_team_package.zip` (scripts listed in 8.5).
+- The team package `BIOCAD_SuperLU_DIST_team_package.zip` (scripts listed in 9.5).
 
-### 8.3 Installation steps
+### 9.3 Installation steps
 
 Run steps 1 and 7 in Windows PowerShell, the others in the Ubuntu terminal.
 
@@ -255,7 +271,7 @@ Run steps 1 and 7 in Windows PowerShell, the others in the Ubuntu terminal.
    wsl env OPENBLAS_NUM_THREADS=1 XYCE_SLUD_ROWPERM=NOROWPERM mpirun --mca osc ^ucx --use-hwthread-cpus -n 4 /usr/local/xyce_mpi_sludist/bin/Xyce "$(wsl wslpath -a 'C:\path\to\netlist.cir')"
    ```
 
-### 8.4 Using it: the solver benchmark
+### 9.4 Using it: the solver benchmark
 
 The benchmark runs with the BIOCAD version on Adel's branch. With BIOCAD open, type in MATLAB:
 ```matlab
@@ -276,7 +292,7 @@ Settings that matter:
 | `OPENBLAS_NUM_THREADS` | `1` | one thread per MPI process |
 | Source | `Iin` (1 kA) in parallel with 1 mΩ, instead of `Vin` | SuperLU_DIST cannot factorize an ideal voltage source |
 
-### 8.5 Files in the team package
+### 9.5 Files in the team package
 
 Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of Adel's branch folder. The models are already in the team's GitHub repository.
 
@@ -300,7 +316,7 @@ Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of Adel's b
 
 With the same models, mesh densities and these files, a teammate's run gives the same impedance and errors; times depend on the laptop's CPU and memory.
 
-### 8.6 Troubleshooting (SuperLU_DIST build)
+### 9.6 Troubleshooting (SuperLU_DIST build)
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -314,7 +330,7 @@ With the same models, mesh densities and these files, a teammate's run gives the
 | `No isotropic electrical volume material for mesh domains [1 3]` | electrodes without material in `case_3_1_model` / `case_4_model` | handled by the benchmark (adds a metal material in memory); in BIOCAD directly, add one in COMSOL |
 | A run hangs well past its time limit and its output file stops growing | the timeout stopped `mpirun` but an Xyce process from the previous run is still alive and holds memory and the output pipe | `wsl pkill -f "bin/Xyce"` (the benchmark scripts now do this before each run and after each time-out) |
 
-## 9. Common problems (standard install)
+## 10. Common problems (standard install)
 
 | Problem | What to do |
 |---|---|
