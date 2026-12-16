@@ -15,8 +15,15 @@ function varargout = biocadElectrodeUI(action, app, varargin)
 end
 
 function initTab(app)
-    if isempty(findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab'))
+    tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab');
+    if isempty(tab)
         tab = uitab(app.MainTabGroup, 'Title', 'Electrodes', 'Tag', 'BiocadElectrodeTab');
+    else
+        tab = tab(1);
+    end
+    % A tab may already be present in the .mlapp component tree.  Populate
+    % it only once; this keeps Design View and runtime on the same tab.
+    if ~isappdata(tab, 'BiocadElectrodeContext')
         layout = uigridlayout(tab, [1 2]);
         layout.ColumnWidth = {315, '1x'};
         layout.Padding = [8 8 8 8];
@@ -55,8 +62,6 @@ function initTab(app)
             'table', table, 'status', status, 'note', note, 'axes', ax);
         setappdata(tab, 'BiocadElectrodeContext', ctx);
         placeAfterGeometry(app, tab);
-    else
-        tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab');
     end
     refreshModel(app);
 end
