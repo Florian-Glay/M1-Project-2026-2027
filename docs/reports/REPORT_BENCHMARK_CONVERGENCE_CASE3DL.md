@@ -87,7 +87,11 @@ Main findings:
 ## 4. Full runs and saved results
 The full runs take time on our laptops:
 - **Benchmark**: about 2 to 3 hours for Case 1, then 5 to 18 minutes for each other case and for TiC.
-- **Convergence study**: about 1 hour, plus about 25 minutes for TiC with 4 electrodes and 20 minutes for Cases 2 and 3. They do not need to be run again. Their results are saved in the repository:
+- **Convergence study**: about 1 hour, plus about 25 minutes for TiC with 4 electrodes and 20 minutes for Cases 2 and 3.
+
+**Runs left out:** the largest meshes and orders were skipped because they would take hours, not because of RAM. The only exception is Case 1 P2 on mesh 2 (about 350,000 unknowns), which also needs more memory. Two TiC meshes failed in COMSOL because they are too coarse (2 electrodes mesh 8, 4 electrodes mesh 7).
+
+The full runs do not need to be run again. Their results are saved in the repository:
 - `simulation/Benchmark/case1_20261215_1456/`: `summary.md`, CSV tables, plots (`fem_vs_spice_P1/P2.png`, `spice_stages_P1/P2.png`), `parallel.txt`
 - `simulation/Benchmark/case2_…`, `case3_…`, `case3dl_…`, `case4_…`: same files, one folder per case
 - `simulation/Benchmark/tic_20261216_1544/`: `summary.md`, `runs.csv`, `scaling.csv`, `hot_lines.csv`, `benchmark_tic.png`
