@@ -1,7 +1,13 @@
 function buildSimulationComparisonTab(app)
 % Independent comparison workspace: two folders, one common solver.
-    if ~isempty(findall(app.MainTabGroup,'Tag','BiocadTwoSimulations')), return; end
-    tab = uitab(app.MainTabGroup,'Title','Compare simulations','Tag','BiocadTwoSimulations');
+    tab = findall(app.MainTabGroup,'Type','uitab','Tag','BiocadTwoSimulations');
+    if ~isempty(tab)
+        tab = tab(1);
+        if isappdata(tab, 'BiocadTwoSimulationsContext'), return; end
+    else
+        tab = uitab(app.MainTabGroup,'Title','Compare simulations','Tag','BiocadTwoSimulations');
+    end
+    tab.Title = 'Compare simulations';
     layout = uigridlayout(tab,[2 2]);
     layout.RowHeight = {92,'1x'};
     layout.ColumnWidth = {255,'1x'};
@@ -51,6 +57,9 @@ function buildSimulationComparisonTab(app)
         'ColumnName',{'Information','Value'}, ...
         'ColumnWidth',{150,'auto'}, ...
         'RowName',[]);
+    % Marker used to distinguish an empty static .mlapp tab from a fully
+    % hydrated comparison workspace on subsequent init calls.
+    setappdata(tab, 'BiocadTwoSimulationsContext', true);
     loaded = {[],[]}; result = [];
 
     function choose(index)

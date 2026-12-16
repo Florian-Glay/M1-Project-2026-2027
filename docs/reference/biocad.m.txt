@@ -877,7 +877,7 @@ classdef biocad < matlab.apps.AppBase
             % Remove loading screen
             delete(app.LoadingPanel);
             % Enable window resizing
-            app.UIFigure.Resize = 'off';
+            app.UIFigure.Resize = 'on';
             app.UIFigure.AutoResizeChildren = 'off';
             % Set application title
             app.UIFigure.Name = 'BIOCAD';
@@ -1281,7 +1281,7 @@ classdef biocad < matlab.apps.AppBase
             app.UIFigure = uifigure('Visible', 'off');
             app.UIFigure.Position = [200 150 927 725];
             app.UIFigure.Name = 'MATLAB App';
-            app.UIFigure.Resize = 'off';
+            app.UIFigure.Resize = 'on';
             app.UIFigure.CloseRequestFcn = createCallbackFcn(app, @UIFigureCloseRequest, true);
             app.UIFigure.HandleVisibility = 'callback';
 
