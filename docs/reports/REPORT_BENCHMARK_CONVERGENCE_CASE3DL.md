@@ -1,5 +1,5 @@
 # Report: Case 3 with double layer, benchmark and convergence study
-Sarah, 16 December 2026. Branch `Sarah-Branch`.
+Sarah, 16 December 2026 (updated with Cases 2, 3, 3 DL, 4 and the TiC chip). Branch `Sarah-Branch`.
 
 This report covers three items from Mr Senez's list:
 - Section 1: validation, 2 and 4 electrodes with a double layer.
@@ -43,6 +43,22 @@ Main findings:
 - **Parallel Computing Toolbox**: tested on the same 26,943-unknown network. Serial takes 104 s; 2 workers take 215 s, so it is slower. With 16 GB, BIOCAD allows only 2 workers, and starting the pool costs more than it saves.
 - Better way forward: fewer factorizations, for example a Krylov reduction with a few expansion points. This is not done yet; it is a proposal for `solveRCFrequencies.m` / `reduceRCNetwork.m`.
 
+**Other cases and the TiC chip** (P1, one folder each in `simulation/Benchmark/`):
+
+| Case | Finest mesh | Unknowns | Generation | SPICE total | FEM total |
+|---|---|---|---|---|---|
+| 2 double layer | 5 normal | 33,203 | 0.9 s | 17 s | 12 s |
+| 3 four-point | 4 fine | 4,467 | 0.2 s | 84 s | 4.0 s |
+| 3 DL four-point | 6 coarse | 18,622 | 0.7 s | 162 s | 9.3 s |
+| 4 layered | 3 finer | 11,031 | 0.4 s | 20 s | 9.7 s |
+| TiC, 2 el. | 4 fine | 15,859 | 2.0 s | 199 s (Xyce) | 11 s (P1), 42 s (P2) |
+| TiC, 4 el. | 4 fine | 16,567 | 2.1 s | 229 s (Xyce) | 11 s (P1), 46 s (P2) |
+
+- Two-electrode cases behave like Case 1.
+- **Four-electrode cases are slow in SPICE**: the reduced circuit does not keep the probe voltages, so the full circuit goes to Xyce, which is about 91 % of the run.
+- On TiC, Xyce grows like N^2.1 and takes 70 % of the run.
+- Generation stays at 2 s or less everywhere.
+
 ## 3. Convergence: mesh size and element order
 P1, P2 and P3 mean 4, 10 and 20 unknowns per tetrahedron (linear, quadratic and cubic potential).
 
@@ -59,7 +75,8 @@ Main findings:
 - **The element order matters much more than the mesh.** For about 40 s of computing, P1 gives about 4 %, P2 0.83 % and P3 0.54 %.
 - The observed rates are low (P1 1.1, P2 1.4, P3 2.5), because the field is singular at the electrode edges. It is better to refine the mesh locally there.
 - **BIOCAD's circuits are exact for their order**: SPICE P1 = FEM P1 to 1e-8 %, and SPICE P2 = FEM P2 to 0.07 % or better. This also validates the P2 circuit on TiC.
-- **Cases 1 and 4** are exact at every order and mesh, because the field is uniform. They validate the code but cannot show a convergence rate.
+- **TiC, 4 electrodes** (meshes 6 to 4): P1 2.4 to 5.3 %, P2 0.66 to 1.4 %, P3 0.10 to 0.30 %. The order still wins, but the error jumps with the mesh, because the small PU faces hold only a few nodes. Refine the mesh on the PU faces.
+- **Cases 1, 2, 3, 3 DL and 4** (2 and 4 electrodes, with and without double layer) are exact at every order and mesh: SPICE ≤ 7.6e-7 %, FEM ≤ 8.3e-4 % over 118 runs, because the field is uniform along the axis. They validate the code but cannot show a convergence rate.
 - **Hexahedra and prisms** (swept mesh) work in COMSOL on the Case 1 block and need fewer elements. They need an extrudable geometry and a new SPICE assembly routine, so they were not applied to TiC.
 
 **Recommendation:**
@@ -68,9 +85,13 @@ Main findings:
 - Planar test cases: keep P1, which is exact there.
 
 ## 4. Full runs and saved results
-The full runs take time on our laptops: **about 2 to 3 hours for the benchmark** and **about 1 hour for the convergence study**. They do not need to be run again. Their results are saved in the repository:
+The full runs take time on our laptops:
+- **Benchmark**: about 2 to 3 hours for Case 1, then 5 to 18 minutes for each other case and for TiC.
+- **Convergence study**: about 1 hour, plus about 25 minutes for TiC with 4 electrodes and 20 minutes for Cases 2 and 3. They do not need to be run again. Their results are saved in the repository:
 - `simulation/Benchmark/case1_20261215_1456/`: `summary.md`, CSV tables, plots (`fem_vs_spice_P1/P2.png`, `spice_stages_P1/P2.png`), `parallel.txt`
-- `simulation/Convergence/20261215_1743/`: `summary.md`, `convergence.csv`, plots (`convergence_tic.png`, `convergence_case1.png`, `convergence_case4.png`, `convergence_case1_block.png`)
+- `simulation/Benchmark/case2_…`, `case3_…`, `case3dl_…`, `case4_…`: same files, one folder per case
+- `simulation/Benchmark/tic_20261216_1544/`: `summary.md`, `runs.csv`, `scaling.csv`, `hot_lines.csv`, `benchmark_tic.png`
+- `simulation/Convergence/20261215_1743/`: `summary.md`, `convergence.csv`, one plot per case (`convergence_tic.png`, `convergence_tic_4pt.png`, `convergence_case1.png` to `convergence_case4.png`, `convergence_case3dl.png`, `convergence_case1_block.png`)
 
 ## 5. Quick tests (about 3 minutes each)
 In MATLAB, with the current folder set to `M1-Project-2026-2027`:
@@ -86,6 +107,9 @@ Other commands:
 benchmark_biocad                 % full benchmark (2 to 3 hours)
 convergence_biocad               % full convergence study (about 1 hour)
 benchmark_biocad('From', 'simulation/Benchmark/case1_20261215_1456/results.mat')  % redo the analysis of saved runs
+benchmark_biocad('Case', 'case3', 'Levels', [8 7 6], 'Orders', 1)   % another case: case2, case3, case3dl, case4
+benchmark_tic('Configs', {'2pt'}, 'Levels', [7 6])                % TiC chip benchmark, a few minutes
+convergence_biocad('Part', {'tic'}, 'Config', '4pt')               % TiC convergence with 4 electrodes
 ```
 Requirements:
 - COMSOL LiveLink and Xyce (WSL), as for the app.
@@ -97,5 +121,6 @@ Requirements:
 | `utils/buildValidationTab.m` | Case 3 DL four-point fix |
 | `tests/benchmark/biocadBenchRun.m` | one BIOCAD study without clicks: sizes, stage times, errors |
 | `tests/benchmark/benchmark_biocad.m` | benchmark, scaling fits, profiler, parallel check, plots |
-| `tests/benchmark/convergence_biocad.m` | convergence study (TiC, Cases 1 and 4, hexahedra and prisms) |
+| `tests/benchmark/benchmark_tic.m` | TiC chip benchmark (2 and 4 electrodes) |
+| `tests/benchmark/convergence_biocad.m` | convergence study (TiC 2 and 4 electrodes, Cases 1 to 4, hexahedra and prisms) |
 | `utils/assignAndRun.m`, `src/writeReducedNetlist.m` | two small optional hooks used by the scripts (force the element order, keep the RC network); the app behaves as before |

@@ -1,6 +1,6 @@
 # Convergence against mesh size and element order
 
-Levels: [8 7 6 5 4] (COMSOL sizes, 9 coarsest, 1 finest). FEM orders: [1 2 3]. SPICE orders: [1 2]. TiC configuration: 2pt.
+Levels: [7 6 5 4] (COMSOL sizes, 9 coarsest, 1 finest). FEM orders: [1 2 3]. SPICE orders: [1 2]. TiC configuration: 4pt.
 
 | Part | Method | Order | Element | Level | Nodes | DOF | Time (s) | Error (%) | Error at 10 kHz (%) | FEM/SPICE gap, same mesh (%) | Observed order |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -114,6 +114,79 @@ Levels: [8 7 6 5 4] (COMSOL sizes, 9 coarsest, 1 finest). FEM orders: [1 2 3]. S
 | case1_block | FEM | P2 | prism | 5 | 1404 | 8151 | 0.9 | 4.02e-06 | NaN | NaN | 2.41 |
 | case1_block | FEM | P1 | prism | 4 | 2688 | 2016 | 0.6 | 7.99e-09 | NaN | NaN | -0.00 |
 | case1_block | FEM | P2 | prism | 4 | 2688 | 14375 | 1.2 | 7.27e-06 | NaN | NaN | 2.41 |
+| case2 | FEM | P1 | tet | 9 | 1001 | 872 | 3.2 | 6.92e-08 | NaN | NaN | -3.06 |
+| case2 | SPICE | P1 | tet | 9 | 1001 | 1001 | 2.3 | 6.23e-07 | NaN | NaN | -0.09 |
+| case2 | FEM | P1 | tet | 8 | 3544 | 2975 | 8.3 | 3.94e-08 | NaN | NaN | -3.06 |
+| case2 | SPICE | P1 | tet | 8 | 3544 | 3544 | 2.1 | 6.23e-07 | NaN | NaN | -0.09 |
+| case2 | FEM | P1 | tet | 7 | 9413 | 7431 | 9.6 | 2.74e-07 | NaN | NaN | -3.06 |
+| case2 | SPICE | P1 | tet | 7 | 9413 | 9413 | 6.1 | 6.23e-07 | NaN | NaN | -0.09 |
+| case2 | FEM | P1 | tet | 6 | 18662 | 13891 | 12.6 | 6.96e-07 | NaN | NaN | -3.06 |
+| case2 | SPICE | P1 | tet | 6 | 18662 | 18662 | 11.1 | 6.36e-07 | NaN | NaN | -0.09 |
+| case2 | FEM | P1 | tet | 5 | 33203 | 23624 | 6.6 | 1.36e-06 | NaN | NaN | -3.06 |
+| case2 | SPICE | P1 | tet | 5 | 33203 | 33203 | 8.5 | 6.23e-07 | NaN | NaN | -0.09 |
+| case2 | FEM | P1 | tet | 4 | 52486 | 36665 | 10.9 | 1.55e-06 | NaN | NaN | -3.06 |
+| case2 | SPICE | P1 | tet | 4 | 52486 | 52486 | 18.0 | 7.61e-07 | NaN | NaN | -0.09 |
+| case2 | FEM | P2 | tet | 9 | 1001 | 5727 | 1.7 | 3.94e-08 | NaN | NaN | -0.00 |
+| case2 | SPICE | P2 | tet | 9 | 1001 | 7006 | 3.2 | 6.23e-07 | NaN | NaN | 0.00 |
+| case2 | FEM | P2 | tet | 8 | 3544 | 20373 | 15.8 | 3.94e-08 | NaN | NaN | -0.00 |
+| case2 | SPICE | P2 | tet | 8 | 3544 | 25939 | 22.0 | 6.23e-07 | NaN | NaN | 0.00 |
+| case2 | FEM | P3 | tet | 9 | 1001 | 18028 | 11.6 | 1.32e-07 | NaN | NaN | NaN |
+| case2 | SPICE | P2 | tet | 9 | 1001 | 7006 | 4.7 | 6.23e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P1 | tet | 9 | 47 | 28 | 4.2 | 3.94e-08 | NaN | NaN | 0.00 |
+| case3 | SPICE | P1 | tet | 9 | 47 | 47 | 2.5 | 5.43e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P1 | tet | 8 | 77 | 53 | 3.5 | 3.94e-08 | NaN | NaN | 0.00 |
+| case3 | SPICE | P1 | tet | 8 | 77 | 77 | 2.4 | 5.43e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P1 | tet | 7 | 150 | 109 | 0.9 | 3.94e-08 | NaN | NaN | 0.00 |
+| case3 | SPICE | P1 | tet | 7 | 150 | 150 | 1.4 | 5.43e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P1 | tet | 6 | 425 | 333 | 1.0 | 3.94e-08 | NaN | NaN | 0.00 |
+| case3 | SPICE | P1 | tet | 6 | 425 | 425 | 1.3 | 5.43e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P1 | tet | 5 | 1209 | 1041 | 1.2 | 3.94e-08 | NaN | NaN | 0.00 |
+| case3 | SPICE | P1 | tet | 5 | 1209 | 1209 | 3.0 | 5.43e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P1 | tet | 4 | 4467 | 3754 | 2.3 | 3.94e-08 | NaN | NaN | 0.00 |
+| case3 | SPICE | P1 | tet | 4 | 4467 | 4467 | 42.7 | 5.43e-07 | NaN | NaN | 0.00 |
+| case3 | FEM | P2 | tet | 9 | 47 | 127 | 3.3 | 6.5e-05 | NaN | NaN | -1.66 |
+| case3 | SPICE | P2 | tet | 9 | 47 | 235 | 2.1 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P2 | tet | 8 | 77 | 293 | 3.2 | 0.000251 | NaN | NaN | -1.66 |
+| case3 | SPICE | P2 | tet | 8 | 77 | 447 | 2.5 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P2 | tet | 7 | 150 | 650 | 4.2 | 0.000176 | NaN | NaN | -1.66 |
+| case3 | SPICE | P2 | tet | 7 | 150 | 923 | 3.5 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P2 | tet | 6 | 425 | 2212 | 5.4 | 0.000767 | NaN | NaN | -1.66 |
+| case3 | SPICE | P2 | tet | 6 | 425 | 2858 | 11.8 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P2 | tet | 5 | 1209 | 7470 | 3.6 | 0.000647 | NaN | NaN | -1.66 |
+| case3 | SPICE | P2 | tet | 5 | 1209 | 8694 | 248.2 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P3 | tet | 9 | 47 | 346 | 1.3 | 3.59e-05 | NaN | NaN | -2.63 |
+| case3 | SPICE | P2 | tet | 9 | 47 | 235 | 1.5 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P3 | tet | 8 | 77 | 865 | 1.4 | 2.88e-06 | NaN | NaN | -2.63 |
+| case3 | SPICE | P2 | tet | 8 | 77 | 447 | 1.5 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P3 | tet | 7 | 150 | 1977 | 1.9 | 2.61e-05 | NaN | NaN | -2.63 |
+| case3 | SPICE | P2 | tet | 7 | 150 | 923 | 2.0 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3 | FEM | P3 | tet | 6 | 425 | 7005 | 3.7 | 0.000258 | NaN | NaN | -2.63 |
+| case3 | SPICE | P2 | tet | 6 | 425 | 2858 | 12.1 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3dl | FEM | P1 | tet | 9 | 995 | 866 | 0.9 | 7.29e-08 | NaN | NaN | -2.67 |
+| case3dl | SPICE | P1 | tet | 9 | 995 | 995 | 1.9 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3dl | FEM | P1 | tet | 8 | 3531 | 2962 | 1.5 | 3.94e-08 | NaN | NaN | -2.67 |
+| case3dl | SPICE | P1 | tet | 8 | 3531 | 3531 | 5.2 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3dl | FEM | P1 | tet | 7 | 9423 | 7441 | 2.7 | 2.89e-07 | NaN | NaN | -2.67 |
+| case3dl | SPICE | P1 | tet | 7 | 9423 | 9423 | 22.6 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3dl | FEM | P1 | tet | 6 | 18622 | 13851 | 5.2 | 7.31e-07 | NaN | NaN | -2.67 |
+| case3dl | SPICE | P1 | tet | 6 | 18622 | 18622 | 93.3 | 5.43e-07 | NaN | NaN | -0.00 |
+| case3dl | FEM | P2 | tet | 9 | 995 | 5679 | 6.3 | 7.93e-09 | NaN | NaN | NaN |
+| case3dl | SPICE | P2 | tet | 9 | 995 | 6958 | 60.3 | 5.43e-07 | NaN | NaN | NaN |
+| tic_4pt | FEM | P1 | tet | 6 | 5638 | 5638 | 20.0 | 2.36 | 1.14 | NaN | -1.10 |
+| tic_4pt | FEM | P2 | tet | 6 | 5638 | 43192 | 47.4 | 0.663 | 0.419 | NaN | -0.37 |
+| tic_4pt | FEM | P3 | tet | 6 | 5638 | 143971 | 175.2 | 0.297 | 0.273 | NaN | 5.24 |
+| tic_4pt | SPICE | P1 | tet | 6 | 5638 | 5449 | 4.2 | 2.36 | 1.14 | 7.9e-09 | -1.09 |
+| tic_4pt | SPICE | P2 | tet | 6 | 5638 | 42539 | 105.4 | 0.663 | 0.419 | 0.051 | -0.37 |
+| tic_4pt | FEM | P1 | tet | 5 | 10126 | 10126 | 7.4 | 5.26 | 0.24 | NaN | -1.10 |
+| tic_4pt | FEM | P2 | tet | 5 | 10126 | 78436 | 26.0 | 1.41 | 0.0649 | NaN | -0.37 |
+| tic_4pt | FEM | P3 | tet | 5 | 10126 | 262212 | 119.9 | 0.104 | 0.0874 | NaN | 5.24 |
+| tic_4pt | SPICE | P1 | tet | 5 | 10126 | 9874 | 3.0 | 5.26 | 0.24 | 8.1e-09 | -1.09 |
+| tic_4pt | SPICE | P2 | tet | 5 | 10126 | 77551 | 113.5 | 1.41 | 0.0667 | 0.14 | -0.37 |
+| tic_4pt | FEM | P1 | tet | 4 | 16567 | 16567 | 10.6 | 3.39 | 0.139 | NaN | -1.10 |
+| tic_4pt | FEM | P2 | tet | 4 | 16567 | 128957 | 41.2 | 0.726 | 0.13 | NaN | -0.37 |
+| tic_4pt | FEM | P3 | tet | 4 | 16567 | 431677 | 243.0 | 0 | 0 | NaN | 5.24 |
+| tic_4pt | SPICE | P1 | tet | 4 | 16567 | 16248 | 7.1 | 3.39 | 0.139 | 8.7e-09 | -1.09 |
+| tic_4pt | SPICE | P2 | tet | 4 | 16567 | 127823 | 293.5 | 0.729 | 0.131 | 0.13 | -0.37 |
 
 Error: largest complex gap 100 |Z - Zref| / |Zref| over the frequencies; Zref is the exact solution (Cases 1, 4, block) or the reference run named in convergence.csv (TiC).
 Observed order: slope of log(error) against log(DOF^(1/3)), about the order in 1/h.

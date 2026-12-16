@@ -1,0 +1,19 @@
+order,function,line,code,largest_t,exponent,share
+1,solveRCFrequencies,85,"Y(:,k)=(G+1i*2*pi*f(k)*C)\b;",12.7285537375973,1.24321540965444,46.1136286805846
+1,biocadStudyUI>executeStudy,262,"fullfile(app.settings.workingDir, app.lastResultFolderName));",3.37524733648685,0.291285003115662,12.2280115705641
+1,biocadMPILimit,7,"[status, output] = system('wsl --exec nproc');",2.53920662744914,0.622967687245833,9.19916229096838
+1,biocadSimulationUI>loadPotentialMaps,243,"method, f(index));",1.6211186175245,0.456481523776721,5.873068026173
+1,Compute,332,"status = system(commande_xyce);",0.976395510554958,0.126040469725539,3.53733353744087
+1,Read3D,541,"Res1=griddata(tlm.var.X1,tlm.var.Y1,tlm.var.Z1,real(tlm.var.Volt1(:)),X1,Y1,Z1,'linear');",0.785559908492001,0.774130954633656,2.84596495983308
+1,biocadSimulationUI>drawPotentialMap,468,"V = griddata(x, y, z, values, X, Y, Z, 'linear');",0.702272907591658,0.953747461876618,2.54422872863083
+1,biocadSimulationUI>drawPotentialMap,461,"values = accumarray(pointIndex, values, [], @mean);",0.660200507136851,1.01328895327551,2.39180677305993
+1,buildComparisonTab>loadFolder,182,"drawnow",0.637597306892507,-0.00224997578921426,2.30991879076844
+1,biocadGeometryUI>renderModel,221,"mphmesh(model,tag,'parent',ax,'facealpha',0.65);",0.541596805854729,0.0205817912579543,1.9621234678065
+1,Read3D,161,"complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);",0.496981105372428,0.00335095347449507,1.80048752017421
+1,biocadGeometryUI>renderModel,218,"mphgeom(model,'geom1','parent',ax,'facemode','on','facealpha',0.35);",0.48321270522359,0.0163797402984591,1.75060668492159
+1,biocadSimulationUI>readNumericRows,444,"rows(end+1, 1:minimumColumns) = values(1:minimumColumns); %#ok<AGROW>",0.407326304403249,NaN,1.47568171060979
+1,Read3D,567,"cb=colorbar(ax); cb.Label.String='Potential (V)';",0.32294910349112,0.00474418009935405,1.16999584934214
+1,biocadSimulationUI>readNumericRows,442,"values = sscanf(strrep(strtrim(line), ',', ' '), '%f').';",0.25603220276774,0.99589374605856,0.927566019840084
+1,biocadPlotImpedance,78,"legend(axesList{k},'show','Location','best','Interpreter','none');",0.227115202455144,0.00136009974687403,0.822804093036676
+1,biocadSimulationUI>readNumericRows,440,"line = fgetl(fid);",0.207018402237895,1.04212351111203,0.749996419675582
+1,CalculRC3D,30,"double(fem_mesh_e)+1, double(fem_mesh_t), tlm.dom.sig, tlm.dom.eps);",0.206934302236986,0.690671944781233,0.749691738068079

@@ -16,8 +16,10 @@ function T = convergence_biocad(varargin)
 %   100 |Z - Zref| / |Zref| over the frequencies. The observed order of
 %   convergence is the slope of log(error) against log(DOF^(1/3)) ~ log(1/h).
 %
-%   Part 'analytical': Cases 1 and 4 through the full BIOCAD study
-%   (biocadBenchRun), every order, against the exact solution.
+%   Part 'analytical': validation cases with an exact solution ('Cases',
+%   default Cases 1 and 4; also 'case2', 'case3', 'case3dl') through the
+%   full BIOCAD study (biocadBenchRun), every order, against ANA. Runs
+%   larger than 'MaxCaseDof' unknowns are skipped.
 %
 %   Part 'hex': the Case 1 block meshed with hexahedra and prisms (swept
 %   mesh) instead of tetrahedra, FEM P1/P2, against the exact solution.
@@ -32,6 +34,8 @@ function T = convergence_biocad(varargin)
     addParameter(p, 'Config', '2pt');
     addParameter(p, 'MaxDof', 2.5e6);       % skip FEM runs above this size
     addParameter(p, 'Out', '');
+    addParameter(p, 'Cases', {'case1', 'case4'});   % 'analytical' part: validation case ids
+    addParameter(p, 'MaxCaseDof', 2e5);    % 'analytical' part: skip larger runs
     parse(p, varargin{:});
     o = p.Results;
     parts = cellstr(o.Part);
@@ -56,8 +60,8 @@ function T = convergence_biocad(varargin)
         T = readtable(old, 'TextType', 'char', 'Delimiter', ',');
         T = removevars(T, intersect('rate', T.Properties.VariableNames));
         rerun = {};
-        if any(strcmp(parts, 'tic')), rerun{end+1} = 'tic'; end
-        if any(strcmp(parts, 'analytical')), rerun = [rerun, {'case1', 'case4'}]; end
+        if any(strcmp(parts, 'tic')), rerun{end+1} = ticPart(o.Config); end
+        if any(strcmp(parts, 'analytical')), rerun = [rerun, cellstr(o.Cases)]; end
         if any(strcmp(parts, 'hex')), rerun{end+1} = 'case1_block'; end
         T(ismember(T.part, rerun), :) = [];
         T.key = cellstr(string(T.key)); T.key(strcmp(T.key, 'NaN') | strcmp(T.key, '<missing>')) = {''};
@@ -130,7 +134,7 @@ function T = ticConvergence(root, o, out)
                 [r, st] = runFem(model, freqs, fourPoint, ord);
                 key = sprintf('FEM_P%d_L%d', ord, lev);
                 Z.(key) = pick(r, fourPoint);
-                rows(end+1, :) = {'tic', 'FEM', ord, 'tet', lev, size(pts, 2), size(tets, 2), h, st.dof, st.seconds, key}; %#ok<AGROW>
+                rows(end+1, :) = {ticPart(o.Config), 'FEM', ord, 'tet', lev, size(pts, 2), size(tets, 2), h, st.dof, st.seconds, key}; %#ok<AGROW>
             catch ME
                 fprintf(2, 'FEM P%d level %d failed: %s\n', ord, lev, ME.message);
             end
@@ -140,13 +144,13 @@ function T = ticConvergence(root, o, out)
                 [r, st] = solveSpice(pts, tets, dom, sigma, epsr * 8.854187817e-12, faces, freqs, v0, fourPoint, ord);
                 key = sprintf('SPICE_P%d_L%d', ord, lev);
                 Z.(key) = pick(r, fourPoint);
-                rows(end+1, :) = {'tic', 'SPICE', ord, 'tet', lev, size(pts, 2), size(tets, 2), h, st.unknowns, st.seconds, key}; %#ok<AGROW>
+                rows(end+1, :) = {ticPart(o.Config), 'SPICE', ord, 'tet', lev, size(pts, 2), size(tets, 2), h, st.unknowns, st.seconds, key}; %#ok<AGROW>
                 fprintf('SPICE P%d: %d unknowns, assembly %.1f s, solve %.1f s\n', ord, st.unknowns, st.assembly, st.solve);
             catch ME
                 fprintf(2, 'SPICE P%d level %d failed: %s\n', ord, lev, ME.message);
             end
         end
-        save(fullfile(out, 'tic_impedances.mat'), 'Z', 'rows', 'freqs');
+        save(fullfile(out, [ticPart(o.Config) '_impedances.mat']), 'Z', 'rows', 'freqs');
     end
 
     T = cell2table(rows, 'VariableNames', {'part', 'method', 'order', 'element', 'level', ...
@@ -173,7 +177,13 @@ function T = ticConvergence(root, o, out)
             T.gap_fem_spice_pct(k) = max(100 * abs(Z.(T.key{k}) - Z.(twin)) ./ abs(Z.(twin)));
         end
     end
-    save(fullfile(out, 'tic_impedances.mat'), 'Z', 'T', 'freqs');
+    save(fullfile(out, [ticPart(o.Config) '_impedances.mat']), 'Z', 'T', 'freqs');
+end
+
+function name = ticPart(config)
+% 'tic' for 2 electrodes (Z), 'tic_4pt' for 4 electrodes (Z4).
+    name = 'tic';
+    if strcmp(config, '4pt'), name = 'tic_4pt'; end
 end
 
 function z = pick(r, fourPoint)
@@ -249,10 +259,16 @@ function T = analyticalConvergence(root, o)
     app.settings.workingDir = fullfile(tempdir, 'biocad_convergence_runs');
     if ~isfolder(app.settings.workingDir), mkdir(app.settings.workingDir); end
     rows = {};
-    for id = {'case1', 'case4'}
+    dofPerNode = [1 7.5 25];
+    for id = cellstr(o.Cases)
         c = cases(strcmp({cases.id}, id{1}));
+        nodes = meshNodes(root, c, o.Levels);
         for ord = o.FemOrders
             for lev = o.Levels(o.Levels >= 4)
+                if nodes(o.Levels == lev) * dofPerNode(ord) > o.MaxCaseDof
+                    fprintf('%s P%d level %d skipped (%d nodes)\n', c.id, ord, lev, nodes(o.Levels == lev));
+                    continue
+                end
                 try
                     r = biocadBenchRun(app, c, lev, struct('order', ord, 'ppd', 3, ...
                         'name', sprintf('Conv_%s_P%d_L%d', c.id, ord, lev)));
@@ -269,6 +285,20 @@ function T = analyticalConvergence(root, o)
     T = cell2table(rows, 'VariableNames', {'part', 'method', 'order', 'element', 'level', ...
         'mesh_nodes', 'mesh_elements', 'h_m', 'dof', 'seconds', 'key', 'error_pct', ...
         'error_lowf_pct', 'reference', 'gap_fem_spice_pct'});
+end
+
+function n = meshNodes(root, c, levels)
+% Mesh nodes of the case's model at each level (to skip runs too large).
+    model = mphload(fullfile(root, c.model), 'BiocadSize');
+    cleanup = onCleanup(@() com.comsol.model.util.ModelUtil.remove('BiocadSize'));
+    comp = model.component('comp1');
+    tag = char(comp.mesh.tags); tag = tag(1, :);
+    n = zeros(size(levels));
+    for k = 1:numel(levels)
+        biocadMeshSettings('build', comp, tag, levels(k));
+        n(k) = comp.mesh(tag).getNumVertex();
+    end
+    fprintf('%s mesh nodes per level %s: %s\n', c.id, mat2str(levels), mat2str(n));
 end
 
 % =========================================================================
