@@ -1,0 +1,3 @@
+case,level,spice_order,fem_order,frequencies,mesh_nodes,mesh_elements,spice_unknowns,fem_dof,t_materials,t_connectivity,t_assembly,t_netlist_write,t_generation,t_matlab_sweep,t_xyce,t_spice_solve,t_spice_total,t_fem_total,t_fem_solve,t_fem_other,t_ana,t_postprocess,t_wall,err_spice,err_fem,sweep_workers,xyce_processes
+case2,9,1,1,41,1001,4619,1001,NaN,0.2507891,0.0009227,0.0486822,0.0396149,0.3400089,0,1.5146615,1.5146615,2.2766155,NaN,NaN,NaN,NaN,5.2773958,7.5540113,NaN,NaN,NaN,8
+case2,8,1,1,41,3544,17920,3544,NaN,0.3012136,0.0009548,0.0577383,0.0716876,0.4315943,0,5.9059252,5.9059252,6.7229593,NaN,NaN,NaN,NaN,5.6431521,12.3661114,NaN,NaN,NaN,8
