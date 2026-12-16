@@ -246,9 +246,17 @@ function [points, unit] = listPoints(model)
             points(end + 1) = struct('tag', tag, 'coord', c(:)'); %#ok<AGROW>
         end
     end
-    % Some COMSOL models (TiC) implement sense probes as electric terminal
-    % features instead of geometry Point features.
-    if isempty(points)
+    % TiC (and similar models) create the four PU electrodes in a workplane
+    % Array.  They are 2-D geometry objects, not Point features, so enumerate
+    % the resulting objects and use their centres as probe locations.
+    puPoints = listPickupGeometryPoints(model);
+    if ~isempty(puPoints)
+        points = [points, puPoints];
+    end
+    % Some COMSOL models implement sense probes as electric terminal
+    % features instead of geometry objects.  Add those only when the PU
+    % geometry did not already provide the individual probes.
+    if isempty(puPoints)
         try
             ec = model.component('comp1').physics('ec');
             ft = ec.feature().tags();
@@ -259,6 +267,53 @@ function [points, unit] = listPoints(model)
                 points(end+1) = struct('tag', tag, 'coord', [NaN NaN NaN]); %#ok<AGROW>
             end
         catch
+        end
+    end
+end
+
+function points = listPickupGeometryPoints(model)
+% Return individual objects from workplanes labelled PU/pick-up/probe.
+% A TiC PU workplane contains arr1(1,1)..arr1(4,1), which must remain
+% separate so the user can choose any two of the four probes.
+    points = struct('tag', {}, 'coord', {});
+    geom = model.component('comp1').geom('geom1');
+    try, featureTags = cellstr(string(geom.feature.tags())); catch, return; end
+    for k = 1:numel(featureTags)
+        featureTag = featureTags{k};
+        try
+            feature = geom.feature(featureTag);
+            label = lower(char(feature.label()));
+            if ~(contains(label, 'pu') || contains(label, 'pick-up') || ...
+                    contains(label, 'pickup') || contains(label, 'probe'))
+                continue
+            end
+            sequence = feature.geom();
+            objectNames = cellstr(string(sequence.objectNames()));
+        catch
+            continue
+        end
+        for j = 1:numel(objectNames)
+            objectTag = objectNames{j};
+            try
+                bb = double(sequence.obj(objectTag).getBoundingBox());
+                if numel(bb) >= 6
+                    c = [mean(bb(1:2)), mean(bb(3:4)), mean(bb(5:6))];
+                elseif numel(bb) >= 4
+                    % Workplane objects expose a 2-D bounding box.  The
+                    % TiC PU workplane lies on z=0, so promote its centre
+                    % to a 3-D coordinate for the electrical mesh.
+                    c = [mean(bb(1:2)), mean(bb(3:4)), 0];
+                else
+                    continue
+                end
+                if any(~isfinite(c)), continue; end
+                tag = [featureTag '/' objectTag];
+                if ~any(strcmp({points.tag}, tag))
+                    points(end+1) = struct('tag', tag, 'coord', c); %#ok<AGROW>
+                end
+            catch
+                % Ignore workplane helper objects without a final bounding box.
+            end
         end
     end
 end

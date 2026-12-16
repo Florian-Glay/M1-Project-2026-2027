@@ -58,13 +58,15 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
     electrodeSelection = biocadElectrodeUI('selection', app);
     if ~isempty(electrodeSelection.source)
         % The advanced electrode panel currently defines the excitation
-        % pair only (source + return).  A four-point measurement also needs
-        % two explicitly defined voltage-probe nodes (mesu1/mesu2), which
-        % imported TiC models do not provide.  Use the physically correct
-        % two-point impedance in that situation instead of letting the
-        % netlist access nonexistent mesu fields.
-        if tlm.conf.dim == 3 && tlm.conf.points == 4
-            fprintf('\nTiC/3D electrode pair: no voltage-probe pair defined; using 2-point measurement.\n');
+        % pair only (source + return).  A four-point measurement needs two
+        % explicitly selected voltage probes. Keep four-point runs when the
+        % Probe impedance tab supplied them; use two-point only for legacy
+        % or automatic runs without a valid pair.
+        hasProbePair = isfield(tlm.conf, 'probeTags') && ...
+            numel(tlm.conf.probeTags) == 2 && ...
+            all(~cellfun(@isempty, tlm.conf.probeTags));
+        if tlm.conf.dim == 3 && tlm.conf.points == 4 && ~hasProbePair
+            fprintf('\n3D study: no voltage-probe pair defined; using 2-point measurement.\n');
             tlm.conf.points = 2;
         end
         % Keep the run configuration serializable: COMSOL selection handles

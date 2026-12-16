@@ -119,15 +119,28 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
         coords = [];
         try
             for k=1:2
-                coords(:,k)=double(model.component('comp1').geom('geom1').obj(char(probeTags{k})).getVertexCoord())*scale;
+                tag = char(probeTags{k});
+                coords(:,k)=resolveGeometryProbeCoord(model, tag)*scale;
             end
         catch ME
-            coords=[];
+            coords=zeros(3,2);
             terminalNodes = cell(1,2);
+            resolved = true;
             for k=1:2
-                [coords(:,k), terminalNodes{k}] = terminalProbeCoord(model, char(probeTags{k}), fem_mesh_p, fem_mesh_f, fem_mesh_f_entity);
+                tag = char(probeTags{k});
+                try
+                    coords(:,k)=resolveGeometryProbeCoord(model, tag)*scale;
+                    terminalNodes{k}=[];
+                catch
+                    [coord, terminalNodes{k}] = terminalProbeCoord(model, tag, fem_mesh_p, fem_mesh_f, fem_mesh_f_entity);
+                    if isempty(coord)
+                        resolved = false;
+                        break
+                    end
+                    coords(:,k)=coord;
+                end
             end
-            if isempty(coords) || any(cellfun(@isempty, terminalNodes))
+            if ~resolved
                 if explicitProbes
                     error('BIOCAD:Probes','Cannot read the selected probes: %s',ME.message);
                 end
@@ -179,6 +192,31 @@ function [coord, nodes] = terminalProbeCoord(model, tag, mesh_p, mesh_f, mesh_f_
         nodes=findNodesForBoundaries(mesh_f, mesh_f_entity, info.entities, size(mesh_p,2));
         coord=mean(double(mesh_p(:,nodes)),2);
     catch
+    end
+end
+
+function coord = resolveGeometryProbeCoord(model, tag)
+% Resolve a geometry Point or a workplane object encoded as feature/object.
+% Example: wp4/arr1(2,1) is one of the four TiC PU squares.
+    geom = model.component('comp1').geom('geom1');
+    if contains(tag, '/')
+        parts = strsplit(tag, '/');
+        if numel(parts) < 2, error('BIOCAD:ProbeGeometry','Invalid probe tag.'); end
+        sequence = geom.feature(parts{1}).geom();
+        bb = double(sequence.obj(strjoin(parts(2:end), '/')).getBoundingBox());
+        if numel(bb) >= 6
+            coord = [mean(bb(1:2)); mean(bb(3:4)); mean(bb(5:6))];
+        elseif numel(bb) >= 4
+            coord = [mean(bb(1:2)); mean(bb(3:4)); 0];
+        else
+            error('BIOCAD:ProbeGeometry','Invalid probe object.');
+        end
+    else
+        coord = double(geom.obj(tag).getVertexCoord());
+        coord = coord(:);
+    end
+    if numel(coord) ~= 3 || any(~isfinite(coord))
+        error('BIOCAD:ProbeGeometry','Invalid probe coordinates.');
     end
 end
 
