@@ -97,7 +97,7 @@ function R = benchmark_biocad(varargin)
                     a.spice_unknowns, a.t_spice_total, a.t_generation, a.t_spice_solve, a.t_fem_total);
                 if o.Profile
                     net = '';
-                    if level == min(o.Levels) && order == max(o.Orders)
+                    if o.Parallel && level == min(o.Levels) && order == max(o.Orders)
                         net = fullfile(out, 'benchmark_network.mat');   % largest circuit
                     end
                     b = biocadBenchRun(app, c, level, with(base, 'studies', {{}}, ...
