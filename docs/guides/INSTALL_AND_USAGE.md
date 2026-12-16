@@ -1,6 +1,6 @@
 # BIOCAD: installation and usage
 
-This guide explains how to install everything BIOCAD needs, start the app, run the Validation tab, and run the benchmark and convergence scripts. The full Xyce build, step by step, is in `docs/guides/EN_Xyce_MPI_BIOCAD_Installation_Guide.pdf` (French version: `FR_Guide_installation_Xyce_MPI_BIOCAD.pdf`). This page gives the short version.
+This guide explains how to install everything BIOCAD needs, start the app, run the Validation tab, run the benchmark and convergence scripts, and (optionally) install a second Xyce build with the SuperLU_DIST solver. The full Xyce build, step by step, is in `docs/guides/EN_Xyce_MPI_BIOCAD_Installation_Guide.pdf` (French version: `FR_Guide_installation_Xyce_MPI_BIOCAD.pdf`). This page gives the short version.
 
 ## 1. What you need
 
@@ -188,15 +188,133 @@ benchmark_biocad('From', 'simulation/Benchmark/case1_20261215_1456/results.mat')
 ```
 Results go to `simulation/Benchmark/` and `simulation/Convergence/`. The findings are explained in `docs/reports/REPORT_BENCHMARK_CONVERGENCE_CASE3DL.md`.
 
-## 8. Solvers
+## 8. Optional: a second Xyce build with SuperLU_DIST (solver benchmark)
 
-<!-- ====================================================================== -->
-<!-- PLACEHOLDER: this section is written by Nadim and will be merged here. -->
-<!-- ====================================================================== -->
+*Section written by Nadim (15 Dec 2026).*
 
-> **To be completed (Nadim).** This section will describe the solvers used by BIOCAD (SPICE / Xyce, FEM / COMSOL, ANA) and their settings.
+### 8.1 Overview
 
-## 9. Common problems
+This adds a second Xyce 7.10 build, with the SuperLU_DIST parallel direct solver, next to the Xyce that BIOCAD already uses. It is exact (same impedance as KLU) and about 3× faster than KLU on large circuits.
+
+- **What is installed:** Trilinos 16.1 in `/usr/local/trilinos_mpi_sludist` and Xyce 7.10 in `/usr/local/xyce_mpi_sludist`, inside WSL.
+- **What stays untouched:** the current Xyce (`/usr/local/xyce_mpi`) and its Trilinos. BIOCAD keeps working exactly as before. The **Run** button in the app still uses the standard Xyce. Only the solver benchmark uses the new build.
+- **Time:** about 45 minutes, most of it compiling Trilinos (about 25 min with 6 cores).
+
+### 8.2 Prerequisites
+
+- WSL 2 and the Ubuntu distribution used for BIOCAD (tested on Ubuntu 26.04 with GCC 15.2).
+  Note: on Ubuntu 24.04, apt installs SuperLU_DIST 8.2.1, not 9. This setup and its patch were only tested with version 9, so on 24.04 check step 6 carefully (the library line will say `.so.8`).
+- The standard BIOCAD Xyce already installed and working (section 3): `wsl /usr/local/xyce_mpi/bin/Xyce -v` prints `Xyce Release 7.10.0`.
+- Open MPI in WSL (already there if `mpirun` works for BIOCAD).
+- At least 16 GB of RAM on the laptop, and about 10 GB of free disk space in WSL.
+- Internet access inside WSL (apt and GitHub).
+- The team package `BIOCAD_SuperLU_DIST_team_package.zip` (scripts listed in 8.5).
+
+### 8.3 Installation steps
+
+Run steps 1 and 7 in Windows PowerShell, the others in the Ubuntu terminal.
+
+1. **Give WSL more memory.** Create `C:\Users\<you>\.wslconfig` (about 75 % of the laptop's RAM), then restart WSL:
+   ```ini
+   [wsl2]
+   memory=12GB
+   swap=8GB
+   ```
+   ```powershell
+   wsl --shutdown
+   ```
+2. **Install the libraries** (SuperLU_DIST 9, OpenBLAS, METIS, SuiteSparse):
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y libsuperlu-dist-dev libopenblas-dev libmetis-dev libsuitesparse-dev
+   ```
+3. **Keep the current Xyce on its original BLAS.** Installing OpenBLAS changes the system default; set it back so the existing BIOCAD Xyce is not affected:
+   ```bash
+   sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+   sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+   ```
+4. **Build Trilinos and Xyce with SuperLU_DIST.** Copy `build_xyce_sludist.sh` and `patch_rowperm.sh` into one folder, for example `~/sludist`, and run the build as root (about 40 min). The script installs its own extra packages (git, FFTW, PT-Scotch), downloads Trilinos 16.1 and Xyce 7.10 from GitHub, and writes its progress to `status.txt`. On a laptop with fewer than 8 cores, lower `JOBS=6` at the top of the script.
+   ```bash
+   cd ~/sludist
+   sudo bash build_xyce_sludist.sh
+   tail -f status.txt
+   ```
+   It ends with `DONE`. If it stops with `FAILED at stage: ...`, the last 60 lines of that stage's log are in `failure_tail.txt`.
+5. **Apply the BIOCAD patch** (about 1 min). Ubuntu's SuperLU_DIST lacks one row-ordering routine (MC64, removed for licence reasons) and crashes in two places with Trilinos' interface. The patch changes the default ordering, rebuilds and relinks:
+   ```bash
+   sudo bash patch_rowperm.sh
+   ```
+   It ends with `PATCH DONE`.
+6. **Check the new build.** The first command must print `Xyce Release 7.10.0`, the second a line with `libsuperlu_dist.so.9`:
+   ```bash
+   /usr/local/xyce_mpi_sludist/bin/Xyce -v
+   ldd /usr/local/xyce_mpi_sludist/bin/Xyce | grep superlu
+   ```
+7. **Test on a BIOCAD netlist** (from PowerShell, in a result folder). The netlist must use `.OPTIONS LINSOL TYPE=SUPERLUDIST` and `.OPTIONS LINSOL-AC TYPE=SUPERLUDIST`, and an `Iin` current source instead of `Vin` (the benchmark scripts do both automatically):
+   ```powershell
+   wsl env OPENBLAS_NUM_THREADS=1 XYCE_SLUD_ROWPERM=NOROWPERM mpirun --mca osc ^ucx --use-hwthread-cpus -n 4 /usr/local/xyce_mpi_sludist/bin/Xyce "$(wsl wslpath -a 'C:\path\to\netlist.cir')"
+   ```
+
+### 8.4 Using it: the solver benchmark
+
+The benchmark runs with the BIOCAD version on Adel's branch. With BIOCAD open, type in MATLAB:
+```matlab
+a = findall(0,'Type','figure','Name','BIOCAD'); a = a(1).RunningAppInstance;
+run_solver_benchmark
+```
+It loads each case in the open BIOCAD window, runs it, then solves each netlist again with KLU, SuperLU_DIST and GMRES. Results go to `simulation\Bench_<case>_mesh<n>`, and the table to `simulation\Benchmark_solvers\benchmark_table.csv` (`python3 utils/aggregate_bench.py simulation` in WSL rebuilds it). Leave MATLAB and BIOCAD alone while it runs: a click on a Browse button pauses it.
+
+Settings that matter:
+
+| Setting | Value | Why |
+|---|---|---|
+| Executable | `/usr/local/xyce_mpi_sludist/bin/Xyce` | the second build |
+| Netlist options | `.OPTIONS LINSOL TYPE=SUPERLUDIST` and `.OPTIONS LINSOL-AC TYPE=SUPERLUDIST` | DC and AC solves |
+| Processes | `mpirun -n 4` | fastest in our tests; 8 was slower |
+| `XYCE_SLUD_ROWPERM` | `NOROWPERM` | the default ordering needs an MPI feature that crashes in WSL |
+| `--mca osc ^ucx` | on | avoids an MPI abort at the end of the run |
+| `OPENBLAS_NUM_THREADS` | `1` | one thread per MPI process |
+| Source | `Iin` (1 kA) in parallel with 1 mΩ, instead of `Vin` | SuperLU_DIST cannot factorize an ideal voltage source |
+
+### 8.5 Files in the team package
+
+Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of Adel's branch folder. The models are already in the team's GitHub repository.
+
+| File in the zip | What it is | Where it goes |
+|---|---|---|
+| `install/build_xyce_sludist.sh` | builds Trilinos 16.1 + Xyce 7.10 with SuperLU_DIST | any WSL folder (step 4) |
+| `install/patch_rowperm.sh` | BIOCAD patch for Ubuntu's SuperLU_DIST 9 | same folder (step 5) |
+| `install/wslconfig_example.txt` | WSL memory settings | `C:\Users\<you>\.wslconfig` (step 1) |
+| `biocad/src/Compute.m` | Adel's `Compute.m` + an optional solver override used only by the benchmark | `src/` of Adel's branch |
+| `biocad/run_solver_benchmark.m` | starts the benchmark | root of Adel's branch |
+| `biocad/utils/biocadBenchSolvers.m` | the three solver settings | `utils/` |
+| `biocad/utils/biocadRunSolverBench.m` | runs one netlist with every solver | `utils/` |
+| `biocad/utils/biocadBenchmarkBatch.m` | drives BIOCAD case by case | `utils/` |
+| `biocad/utils/benchshim/uigetfile.m` | loads a model without the file dialog | `utils/benchshim/` |
+| `biocad/utils/aggregate_bench.py` | builds the results table | `utils/` |
+| `results/benchmark_table.csv` | our results, to compare with yours | for reference |
+| `README.txt` | this list | |
+| `biocad/run_klu_mesh3.m` | extra pass: KLU on mesh 3 of Cases 1 to 4 (20-min cap per run) | root of Adel's branch |
+| `biocad/run_tic5_rerun.m` | rerun of TiC mesh 5 with longer limits (KLU 4 h, GMRES 1 h) | root of Adel's branch |
+| `biocad/Watch_TiC_mesh5_progress.bat` + `watch_tic5_progress.sh` | live progress window for that rerun (double-click the .bat) | root of Adel's branch |
+
+With the same models, mesh densities and these files, a teammate's run gives the same impedance and errors; times depend on the laptop's CPU and memory.
+
+### 8.6 Troubleshooting (SuperLU_DIST build)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `At column N pivotL() encounters zero diagonal` | ideal voltage source `Vin` in the netlist | replace it by `Iin` (1/1 mΩ A) + `Rs` 1 mΩ; the benchmark scripts do it |
+| `MPI_ERR_WIN: invalid window` or `OSC UCX component ... failed` | the default row ordering (HWPM) needs MPI one-sided windows | set `XYCE_SLUD_ROWPERM=NOROWPERM` and add `--mca osc ^ucx` |
+| Crash at the end of the run, after the results | legacy SuperLU_DIST cleanup in Trilinos | `patch_rowperm.sh` not applied: run step 5 |
+| Wrong or crashing results from the 2nd frequency on | symbolic-factorization reuse fails with SuperLU_DIST 9 | same: `patch_rowperm.sh` disables it |
+| The existing BIOCAD Xyce is suddenly slower or different | OpenBLAS became the system BLAS | redo step 3 |
+| Build stops at "find SuperLU_DIST" or "find ParMETIS" | step 2 skipped | run step 2, then step 4 again |
+| Benchmark stuck on one case | a "Select a simulation result folder" window is open in MATLAB | click Cancel (repeat if several are open) and leave BIOCAD alone |
+| `No isotropic electrical volume material for mesh domains [1 3]` | electrodes without material in `case_3_1_model` / `case_4_model` | handled by the benchmark (adds a metal material in memory); in BIOCAD directly, add one in COMSOL |
+| A run hangs well past its time limit and its output file stops growing | the timeout stopped `mpirun` but an Xyce process from the previous run is still alive and holds memory and the output pipe | `wsl pkill -f "bin/Xyce"` (the benchmark scripts now do this before each run and after each time-out) |
+
+## 9. Common problems (standard install)
 
 | Problem | What to do |
 |---|---|
