@@ -9,6 +9,7 @@ function biocadResponsiveLayout(action, app)
             app.UIFigure.AutoResizeChildren = 'off';
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
+            setappdata(app.UIFigure, 'BiocadResponsivePending', false);
             app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('resize', app);
         case 'deferredinstall'
             old = getappdata(app.UIFigure, 'BiocadResponsiveTimer');
@@ -19,12 +20,13 @@ function biocadResponsiveLayout(action, app)
             start(timerObj);
         case 'resize'
             if ~isvalid(app.UIFigure), return, end
-            if getappdata(app.UIFigure, 'BiocadResponsiveBusy'), return, end
+            if getappdata(app.UIFigure, 'BiocadResponsiveBusy')
+                setappdata(app.UIFigure, 'BiocadResponsivePending', true);
+                return
+            end
             setappdata(app.UIFigure, 'BiocadResponsiveBusy', true);
-            guard = onCleanup(@() setappdata(app.UIFigure, 'BiocadResponsiveBusy', false)); %#ok<NASGU>
-            resizeFcn = app.UIFigure.SizeChangedFcn;
-            app.UIFigure.SizeChangedFcn = [];
-            callbackGuard = onCleanup(@() restoreResizeCallback(app.UIFigure, resizeFcn)); %#ok<NASGU>
+            setappdata(app.UIFigure, 'BiocadResponsivePending', false);
+            guard = onCleanup(@() finishResize(app)); %#ok<NASGU>
             state = getappdata(app.UIFigure, 'BiocadResponsiveLayout');
             if isempty(state), return, end
             root = app.UIFigure.Position;
@@ -42,11 +44,32 @@ function biocadResponsiveLayout(action, app)
                     % makes neighbouring legacy buttons overlap.
                     p(3:4) = item.position(3:4);
                 end
-                try, item.handle.Position = p; catch, end
+                try
+                    oldPosition = item.handle.Position;
+                    if max(abs(oldPosition-p)) > 0.25
+                        item.handle.Position = p;
+                    end
+                catch
+                end
             end
             % A few legacy panels use absolute positions internally.  Keep
             % their important groups aligned after the generic scale pass.
             applySemanticLayout(app);
+    end
+end
+
+function finishResize(app)
+    try
+        fig = app.UIFigure;
+        if ~isvalid(fig), return, end
+        pending = logical(getappdata(fig, 'BiocadResponsivePending'));
+        setappdata(fig, 'BiocadResponsiveBusy', false);
+        if pending
+            setappdata(fig, 'BiocadResponsivePending', false);
+            drawnow limitrate;
+            biocadResponsiveLayout('resize', app);
+        end
+    catch
     end
 end
 
@@ -101,7 +124,12 @@ function setPos(h, p)
     if isempty(h), return, end
     for k = 1:numel(h)
         if isvalid(h(k))
-            try, h(k).Position = p; catch, end
+            try
+                if max(abs(h(k).Position-p)) > 0.25
+                    h(k).Position = p;
+                end
+            catch
+            end
         end
     end
 end
@@ -114,10 +142,6 @@ function tf = isLeafControl(h)
          isa(h, 'matlab.ui.control.ListBox') || ...
          isa(h, 'matlab.ui.control.Label') || ...
          isa(h, 'matlab.ui.control.Image');
-end
-
-function restoreResizeCallback(fig, callback)
-    if isvalid(fig), fig.SizeChangedFcn = callback; end
 end
 
 function state = captureTree(root)
