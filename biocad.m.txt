@@ -245,6 +245,11 @@ classdef biocad < matlab.apps.AppBase
         ToolsPanel_Plot_ANA             matlab.ui.container.Panel
         FILELabel_Plot_ANA              matlab.ui.control.Label
         SaveAllFiguresButton_ANA        matlab.ui.control.Button
+        ElectrodesTab                   matlab.ui.container.Tab
+        SimulationTab                   matlab.ui.container.Tab
+        CompareSimulationsTab           matlab.ui.container.Tab
+        ValidationTab                   matlab.ui.container.Tab
+        ProbeImpedanceTab               matlab.ui.container.Tab
         ContextMenu                     matlab.ui.container.ContextMenu
         OpeninexternalfigureMenu        matlab.ui.container.Menu
         ContextMenu2                    matlab.ui.container.ContextMenu
@@ -2714,6 +2719,50 @@ classdef biocad < matlab.apps.AppBase
             ylabel(app.UIAxes_PotentialMapfmax_ANA, 'Y coordinate   (microns)')
             zlabel(app.UIAxes_PotentialMapfmax_ANA, 'Potential Difference   (V)')
             app.UIAxes_PotentialMapfmax_ANA.Position = [96 46 738 508];
+
+            % Keep the static App Designer tabs and runtime construction in
+            % sync.  App Designer can provide an existing tab while previewing;
+            % normal execution starts with only the legacy result tabs.
+            existing = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadElectrodeTab');
+            if isempty(existing)
+                app.ElectrodesTab = uitab(app.MainTabGroup);
+                app.ElectrodesTab.Title = 'Electrodes';
+                app.ElectrodesTab.Tag = 'BiocadElectrodeTab';
+            else
+                app.ElectrodesTab = existing(1);
+            end
+            existing = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadSimulationTab');
+            if isempty(existing)
+                app.SimulationTab = uitab(app.MainTabGroup);
+                app.SimulationTab.Title = 'Simulation';
+                app.SimulationTab.Tag = 'BiocadSimulationTab';
+            else
+                app.SimulationTab = existing(1);
+            end
+            existing = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadTwoSimulations');
+            if isempty(existing)
+                app.CompareSimulationsTab = uitab(app.MainTabGroup);
+                app.CompareSimulationsTab.Title = 'Compare simulations';
+                app.CompareSimulationsTab.Tag = 'BiocadTwoSimulations';
+            else
+                app.CompareSimulationsTab = existing(1);
+            end
+            existing = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadValidationTab');
+            if isempty(existing)
+                app.ValidationTab = uitab(app.MainTabGroup);
+                app.ValidationTab.Title = 'Validation';
+                app.ValidationTab.Tag = 'BiocadValidationTab';
+            else
+                app.ValidationTab = existing(1);
+            end
+            existing = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadProbeTab');
+            if isempty(existing)
+                app.ProbeImpedanceTab = uitab(app.MainTabGroup);
+                app.ProbeImpedanceTab.Title = 'Probe impedance';
+                app.ProbeImpedanceTab.Tag = 'BiocadProbeTab';
+            else
+                app.ProbeImpedanceTab = existing(1);
+            end
 
             % Create CopyrightsLabel
             app.CopyrightsLabel = uilabel(app.UIFigure);

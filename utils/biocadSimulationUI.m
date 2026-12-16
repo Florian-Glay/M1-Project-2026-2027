@@ -13,8 +13,12 @@ function varargout = biocadSimulationUI(action, app, varargin)
 end
 
 function buildSimulationTab(app)
-    if ~isempty(findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadSimulationTab'))
-        return
+    simulationTab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadSimulationTab');
+    if ~isempty(simulationTab)
+        simulationTab = simulationTab(1);
+        if isappdata(simulationTab, 'BiocadSimulationContext')
+            return
+        end
     end
 
     comparisonTab = findall(app.MainTabGroup, 'Type', 'uitab', ...
@@ -23,8 +27,13 @@ function buildSimulationTab(app)
         error('BIOCAD:SimulationUI', 'Comparison tab must be created before Simulation.');
     end
 
-    simulationTab = uitab(app.MainTabGroup, 'Tag', 'BiocadSimulationTab', ...
-        'Title', 'Simulation', 'BackgroundColor', [0.9412 0.9412 0.9412]);
+    if isempty(simulationTab)
+        simulationTab = uitab(app.MainTabGroup, 'Tag', 'BiocadSimulationTab', ...
+            'Title', 'Simulation', 'BackgroundColor', [0.9412 0.9412 0.9412]);
+    else
+        simulationTab.Title = 'Simulation';
+        simulationTab.BackgroundColor = [0.9412 0.9412 0.9412];
+    end
     header = uipanel(simulationTab, 'BorderType', 'none', ...
         'Position', [2 610 926 60], 'BackgroundColor', [0.902 0.902 0.902]);
     uilabel(header, 'Text', 'Simulation folder', 'FontWeight', 'bold', ...
