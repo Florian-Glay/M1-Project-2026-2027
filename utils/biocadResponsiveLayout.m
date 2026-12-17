@@ -93,6 +93,10 @@ function biocadResponsiveLayout(action, app)
             % of visible corrective movement.
             applyItems(app, state.items, activeItems, sx, sy, hasTabGroup);
             applySemanticLayout(app, selectedTab);
+            try
+                biocadSweepUI('layout', app);
+            catch
+            end
             % Paint the active page before hidden-page work is allowed to
             % run; otherwise the user sees the resize in several stages.
             drawnow nocallbacks
