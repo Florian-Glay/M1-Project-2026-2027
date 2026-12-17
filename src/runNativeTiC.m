@@ -53,11 +53,6 @@ function result = runNativeTiC(app)
 
     fprintf('[BIOCAD] Building electrical mesh...\n');
     meshTime = tic;
-<<<<<<< HEAD
-    biocadMeshSettings('build', model, 'mesh3', app.MeshdensitySlider.Value);
-    fprintf('[BIOCAD] Mesh completed in %.2f seconds\n', ...
-        toc(meshTime));    
-=======
     requestedMeshLevel = app.MeshdensitySlider.Value;
     model.component('comp1').geom('geom1').run();
     % Use one mesh for every method. Refine only when a mesh is invalid.
@@ -88,7 +83,6 @@ function result = runNativeTiC(app)
     step.mesh('geom1',meshTag);
     result.meshSeconds=toc(meshTime);
     fprintf('[BIOCAD] Mesh completed in %.2f seconds\n',result.meshSeconds);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     fprintf('[BIOCAD] Running electrical study...\n');    
     studyTime = tic;   
     try
@@ -156,12 +150,9 @@ function result = runNativeTiC(app)
         'int',app.intFrequencyEditField.Value*units.(app.intFrequencyUnitDropDown.Value));
     biocadPlotImpedance(app,'FEM',f,Z,studyFrequency);
     title(app.UIAxes_Nyquist_FEM,'TiC FEM - Input impedance');
-<<<<<<< HEAD
-=======
     result.frequency = f;
     result.impedance = Z;
     result.studyFrequency = studyFrequency;
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     if isfolder(app.settings.workingDir)
         T = table(f,real(Z),imag(Z),abs(Z),angle(Z)*180/pi, ...
             'VariableNames',{'Frequency_Hz','ReZ_ohm','ImZ_ohm','AbsZ_ohm','Phase_deg'});

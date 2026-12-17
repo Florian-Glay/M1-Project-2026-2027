@@ -100,10 +100,7 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
 
     % 2. On les assemble avec des crochets (méthode la plus rapide en MATLAB)
     tlm.conf.mesh_label = biocadGeometryUI('selection', app);
-<<<<<<< HEAD
-=======
     if ~isempty(solvedMeshTag), tlm.conf.mesh_label=solvedMeshTag; end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     tlm.conf.study_label = ['std', study_val];
     tlm.conf.admitance = ['ec.Y', term_val, term_val];
         
@@ -228,13 +225,9 @@ function assignAndRun(app, solvedMeshTag, nativeFEM)
     end
     
     % Adapt model mesh density based on user input
-<<<<<<< HEAD
-    biocadGeometryUI('run', app);
-=======
     if isempty(solvedMeshTag)
         biocadGeometryUI('run', app);
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     
     %tlm.model = app.loadedModel.model;
     

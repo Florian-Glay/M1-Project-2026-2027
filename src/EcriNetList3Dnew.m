@@ -46,17 +46,12 @@ fprintf(fid, '.AC DEC %f %f %f\n', tlm.var.frequence.step, tlm.var.frequence.min
 % Direct sparse solver (KLU) for the DC operating point and the AC sweep.
 % Xyce otherwise switches to an iterative solver above ~10k unknowns in MPI
 % runs, which does not converge for high-contrast layers (double layer).
-<<<<<<< HEAD
-fprintf(fid, '.OPTIONS LINSOL TYPE=KLU\n');
-fprintf(fid, '.OPTIONS LINSOL-AC TYPE=KLU\n');
-=======
 % Its memory grows fast with the mesh, though: a large model whose media have
 % similar properties keeps Xyce's default solver, which is accurate there.
 if size(fem_mesh_p,2) <= 20000 || highContrastMedia(tlm)
     fprintf(fid, '.OPTIONS LINSOL TYPE=KLU\n');
     fprintf(fid, '.OPTIONS LINSOL-AC TYPE=KLU\n');
 end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 
 % I = V(return)/Rg. Keep the output columns compatible with Read3D.
 senseResistance = 50e-5;
@@ -85,8 +80,6 @@ else
     error('Erreur : tlm.conf.points doit être égal à 2 ou 4.');
 end
 
-<<<<<<< HEAD
-=======
 % Version 2: when fourPoint is requested via tlm.conf.probeTags (set by the
 % Probe impedance tab), two extra columns (dB, deg) are appended AFTER the
 % nodal voltages so readers using columns 1-4 are unaffected, while
@@ -101,7 +94,6 @@ if fourPoint
 
 end
 
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 % Ideal electrodes (same as the COMSOL "Domain Terminal"): every node of an
 % electrode domain is merged into the node where the source (or the return
 % resistor) is connected, so the whole electrode is one equipotential.
@@ -111,10 +103,6 @@ if isfield(tlm.bulk,'ties')
         nodeMap(tlm.bulk.ties(k).nodes)=tlm.bulk.ties(k).ref;
     end
 end
-<<<<<<< HEAD
-% One VM column per mesh node is kept (merged nodes report their electrode).
-fprintf(fid, ' VM(%u)', nodeMap);
-=======
 if fourPoint
     if nodeMap(tlm.ind.pt.mesu1) ~= tlm.ind.pt.mesu1 || ...
             nodeMap(tlm.ind.pt.mesu2) ~= tlm.ind.pt.mesu2
@@ -128,7 +116,6 @@ if fourPoint
             tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, tlm.ind.pt.elec1, senseDB, ...
             tlm.ind.pt.mesu2, tlm.ind.pt.mesu1, tlm.ind.pt.elec1);
 end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 fprintf(fid, '\n');
                                                                                             
 fprintf(fid, 'Vin\t%u\t0\tDC 0 AC %f\n', tlm.ind.pt.elec2, tlm.var.v0); % Left outer electrode

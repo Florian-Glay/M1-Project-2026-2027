@@ -192,114 +192,6 @@ if ~FEM
     biocadPlotImpedance(app,'FEM',values(:,1),Z,tlm.var.frequence);
 end
 
-<<<<<<< HEAD
-if fid>=0       % The file exists
-    
-    tlineref='* Values:'; 
-
-    i=0;
-
-    while ~feof(fid)
-        tlineread = fgetl(fid);
-        C = strcmp(tlineref,tlineread);  
-        if C==1
-            imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
-
-            while i<(imul*tlm.var.frequence.step+1)
-
-                tlineread = fgetl(fid);
-               % disp(tlineread);
-               % disp(i);
-                tlm.sol.fem(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
-                i=i+1;
-            end
-            break
-        end
-    end
-
-    fclose(fid);
-    
-    tlm.sol.val=zeros(1,8);         % Empty the array
-    
-    imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
-
-    for ii=1:1:(imul*tlm.var.frequence.step+1)
-        tlm.sol.val(ii,7)=real(10^(tlm.sol.fem(ii,2)/20)*exp(1i*tlm.sol.fem(ii,3)*pi/180));
-        tlm.sol.val(ii,8)=imag(10^(tlm.sol.fem(ii,2)/20)*exp(1i*tlm.sol.fem(ii,3)*pi/180));
-    end
-
-% Plot the Bode diagramm for the FEM Calculation
-
-    biocadPlotImpedance(app,'FEM',tlm.sol.fem(:,1), ...
-        complex(tlm.sol.val(:,7),tlm.sol.val(:,8)),tlm.var.frequence);
-
-    fprintf('\n\t\t . The FEM File has been exploited\n');
-    FEM=0;
-    
-else
-    
-    fprintf('\n\t\t . The FEM File does not exist in the current result directory\n');
-    FEM=1;
-    
-end
-
-% Read the ANA results in the xx.ana file
-    
-fprintf('\n\t * Analytical Simulations\n');
-    
-if tlm.conf.log==1
-    fprintf(fil,'\n\t * Analytical Simulations');
-    fprintf(fil,'\n '); 
-end
-
-name1=sprintf('%s.ana',tlm.conf.Name);     % Name of the file 
-fid=fopen(name1, 'r');                     % Open the File
-
-if fid>=0       % The file exists
-
-    tlineref='* Values:'; 
-
-    i=0;
-
-    while ~feof(fid)
-        tlineread = fgetl(fid);
-        C = strcmp(tlineref,tlineread);  
-        if C==1
-            imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
-            while i<(imul*tlm.var.frequence.step+1)
-                tlineread = fgetl(fid);
-%               disp(tlineread);
-                tlm.sol.ana(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
-                i=i+1;
-            end
-            break
-        end
-    end
-
-    fclose(fid);
-    
-    tlm.sol.val=zeros(1,8);         % Empty the array
-    
-    imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
-    for ii=1:1:(imul*tlm.var.frequence.step+1)
-        tlm.sol.val(ii,7)=real(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
-        tlm.sol.val(ii,8)=imag(10^(tlm.sol.ana(ii,2)/20)*exp(1i*tlm.sol.ana(ii,3)*pi/180));
-    end
-
-    biocadPlotImpedance(app,'ANA',tlm.sol.ana(:,1), ...
-        complex(tlm.sol.val(:,7),tlm.sol.val(:,8)),tlm.var.frequence);
-
-    fprintf('\n\t\t . The ANA data has been exploited\n');
-    ANA=0;
-    
-else
-    
-    fprintf('\n\t\t . The ANA File does not exist in the current result directory\n');
-    ANA=1;
-    
-end
-    
-=======
 tlm.sol.ana=readBodeResults(sprintf('%s.ana',tlm.conf.Name));
 ANA=isempty(tlm.sol.ana);
 if ~ANA
@@ -314,7 +206,6 @@ else
     fprintf('\nANA: no valid analytical result for this geometry.\n');
 end
 
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 SPI=1; %for debug purpose vsnz 11/10/2024
 
 if SPI==0 && FEM==0

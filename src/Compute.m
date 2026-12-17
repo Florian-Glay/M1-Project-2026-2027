@@ -456,20 +456,12 @@ if ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell<=1)
         fprintf(fil,'\n ');
     end
     
-<<<<<<< HEAD
-    Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-    fprintf('%s\n', Message);
-    if tlm.conf.log==1
-        fprintf(fil,'\n\t * Generate ascii file (%s_XX.ana_cou): ''2D/3D map of the Electric Potential''', tlm.conf.Name);
-        fprintf(fil,'\n ');
-=======
     if tlm.conf.dim==2
         Message=sprintf('\n\t * Generate ascii file (%s_XX.ana_cou): ''2D map of the Electric Potential''', tlm.conf.Name);
         fprintf('%s\n',Message);
         if tlm.conf.log==1, fprintf(fil,'%s\n',Message); end
     elseif isfield(tlm.sol,'anaStatus')
         fprintf('ANA status: %s\n',tlm.sol.anaStatus.reason);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     end
     
 elseif ((tlm.conf.calcul==2 || tlm.conf.calcul==3) && tlm.conf.Cell>=2)
@@ -532,17 +524,12 @@ end
 stats = struct();
 stats.mesh_elements = tlm.var.study_mesh_elements;
 stats.mesh_nodes = tlm.var.study_mesh_nodes;
-<<<<<<< HEAD
-=======
 if isfield(tlm.conf,'elementOrder'), stats.spice_element_order=tlm.conf.elementOrder; end
 stats.spice_nodes=size(fem_mesh_p,2);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 stats.spice_resistors = tlm.conf.Resistor;
 stats.spice_capacitors = tlm.conf.Capacitor;
 stats.spice_seconds_xyce = tlm.var.xyce_seconds;
 stats.spice_seconds_total = tlm.var.time_for_tlm;
-<<<<<<< HEAD
-=======
 if isfield(tlm.var,'native_mesh_seconds'), stats.mesh_seconds=tlm.var.native_mesh_seconds; end
 if isfield(tlm,'portModel')
     stats.reduced_order=tlm.portModel.order;
@@ -554,7 +541,6 @@ if isfield(tlm,'portModel')
     end
     stats.reduction_max_error_percent=100*tlm.portModel.maxRelativeError;
 end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 if isfield(tlm.var, 'time_for_fem')
     stats.fem_seconds_total = tlm.var.time_for_fem;
 end

@@ -107,43 +107,6 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
         end
     end
 
-<<<<<<< HEAD
-    regions = {
-        tlm.ind.dom.MilOrga, 'MilOrga';
-        tlm.ind.dom.elec1,   'electrode';
-        tlm.ind.dom.elec2,   'electrode'
-    };
-    optional = {
-        'DoubleLayer', 'DoubleLayer';
-        'Matrix',      'MilOrgb';
-        'PDMS',        'PDMS';
-        'Glass',       'Glass';
-        'Plastic Cap', 'Plastic_Cap';
-        'Double_layer', 'DoubleLayer'
-    };
-    for k = 1:size(optional, 1)
-        domains = getDomainsByLabel(model, optional{k, 1}, false);
-        if ~isempty(domains)
-            if ~isfield(tlm.var.sig, optional{k, 2}) || ...
-                    ~isfield(tlm.var.eps, optional{k, 2})
-                % No BIOCAD GUI field for this region (e.g. Double_layer):
-                % use the COMSOL material so FEM and SPICE share parameters.
-                [sigMat, epsMat] = getMaterialProps(model, optional{k, 1}, tlm.var.eps0);
-                if isempty(sigMat)
-                    error('Parametres electriques manquants pour "%s".', optional{k, 1});
-                end
-                tlm.var.sigComsol.(optional{k, 2}) = sigMat;
-                if sigMat <= 0
-                    % A purely capacitive layer leaves no DC path, which makes
-                    % the SPICE operating point singular. Negligible leakage.
-                    sigMat = 1e-9;
-                    fprintf('\n\t ! sigma("%s") = 0 -> 1e-9 S/m pour SPICE (DC path)', optional{k, 1});
-                end
-                tlm.var.sig.(optional{k, 2}) = sigMat;
-                tlm.var.eps.(optional{k, 2}) = epsMat;
-                fprintf('\n\t . %s : sigma = %g S/m, epsr = %g (materiau COMSOL)', ...
-                    optional{k, 1}, sigMat, epsMat / tlm.var.eps0);
-=======
     % Resolve optional probes after the actual source/return nodes are known.
     probeTags = {'pt3','pt4'};
     explicitProbes = isfield(tlm.conf,'probeTags');
@@ -158,7 +121,6 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
             for k=1:2
                 tag = char(probeTags{k});
                 coords(:,k)=resolveGeometryProbeCoord(model, tag)*scale;
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
             end
         catch ME
             coords=zeros(3,2);
@@ -366,13 +328,6 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     end
     % Geometry-generated selections are not always exposed by
     % component.selection.tags(). The material carries the same domain set.
-<<<<<<< HEAD
-    if ~found && any(strcmpi(targetLabel, {'Matrix', 'Double_layer'}))
-        materialTags = string(component.material.tags());
-        for i = 1:numel(materialTags)
-            material = component.material(char(materialTags(i)));
-            if strcmpi(strtrim(char(material.label())), targetLabel)
-=======
     % This also supports imported models whose medium is stored only as a
     % material selection (as in several TiC files).
     if ~found
@@ -380,7 +335,6 @@ function domains = getDomainsByLabel(model, targetLabel, required)
         for i = 1:numel(materialTags)
             material = component.material(char(materialTags(i)));
             if strcmp(canonicalLabel(char(material.label())), canonicalLabel(targetLabel))
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
                 info = mphgetselection(material.selection);
                 if info.dimension ~= 3
                     error('Le materiau "%s" doit couvrir des domaines 3D.', targetLabel);
@@ -404,37 +358,9 @@ function domains = getDomainsByLabel(model, targetLabel, required)
     fprintf('%d ', domains);
 end
 
-<<<<<<< HEAD
-function [sig, eps] = getMaterialProps(model, label, eps0)
-% Read conductivity and relative permittivity of a COMSOL material by label.
-    sig = []; eps = [];
-    component = model.component('comp1');
-    materialTags = string(component.material.tags());
-    for i = 1:numel(materialTags)
-        material = component.material(char(materialTags(i)));
-        if strcmpi(strtrim(char(material.label())), label)
-            pg = material.propertyGroup('def');
-            sExpr = string(pg.getStringArray('electricconductivity'));
-            eExpr = string(pg.getStringArray('relpermittivity'));
-            sig = evalComsolExpr(model, sExpr(1));
-            eps = evalComsolExpr(model, eExpr(1)) * eps0;
-            return;
-        end
-    end
-end
-
-function v = evalComsolExpr(model, expr)
-    expr = char(expr);
-    try
-        v = double(mphevaluate(model, expr));
-    catch
-        v = double(model.param.evaluate(expr));
-    end
-=======
 function value = canonicalLabel(value)
     value=lower(regexprep(char(value),'[^a-zA-Z0-9]',''));
     if any(strcmp(value,{'culturemedium','milorga','milorg'})), value='medium'; end
     if startsWith(value,'pdms'), value='pdms'; end
     if startsWith(value,'glass'), value='glass'; end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 end

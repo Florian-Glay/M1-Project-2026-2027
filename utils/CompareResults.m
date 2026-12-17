@@ -26,14 +26,11 @@ function res = CompareResults(src, varargin)
             opt.PhaseThreshold = src.phaseThreshold;
         end
         if any(strcmp(p.UsingDefaults, 'Measure')) && isfield(src, 'measure'), opt.Measure = src.measure; end
-<<<<<<< HEAD
-=======
         if any(strcmp(p.UsingDefaults, 'View')) && isfield(src, 'view'), opt.View = src.view; end
     end
     opt.View = lower(char(opt.View));
     if ~any(strcmp(opt.View, {'bode', 'nyquist'}))
         error('CompareResults:badView', 'View must be ''bode'' or ''nyquist''.');
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     end
 
     opt.Methods   = upper(cellstr(opt.Methods));
@@ -324,10 +321,7 @@ function res = computeComparison(res, opt)
     res.threshold = opt.Threshold;
     res.phaseThreshold = opt.PhaseThreshold;
     res.measure   = opt.Measure;
-<<<<<<< HEAD
-=======
     res.view      = opt.View;
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     res.warnings  = res.loadWarnings;
 
     avail = fieldnames(res.raw)';
@@ -497,10 +491,6 @@ function L = buildSummary(res)
     f = res.freq;
     L = {};
     L{end+1} = sprintf('Simulation: %s', res.name);
-<<<<<<< HEAD
-    L{end+1} = sprintf('Phase error threshold: %g deg', res.phaseThreshold);
-    L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on the %s', res.reference, res.threshold, measureName(res));
-=======
     if isfield(res, 'differenceMode') && res.differenceMode
         L{end+1} = sprintf('Phase difference threshold: %g deg', res.phaseThreshold);
         L{end+1} = sprintf('Reference: %s   |   Amplitude difference threshold: %g dB', res.reference, res.threshold);
@@ -508,7 +498,6 @@ function L = buildSummary(res)
         L{end+1} = sprintf('Phase error threshold: %g deg', res.phaseThreshold);
         L{end+1} = sprintf('Reference: %s   |   Divergence threshold: %g %% on the %s', res.reference, res.threshold, measureName(res));
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     L{end+1} = sprintf('Frequency range: %s to %s (%d points)', fmtFreq(f(1)), fmtFreq(f(end)), numel(f));
     L{end+1} = 'Cutoff frequencies:';
     for k = 1:numel(res.methods)
@@ -650,17 +639,11 @@ function h = buildHtmlSummary(res)
 
     h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><style>' css '</style></head><body>' ...
          sprintf('<div class="small">Reference: <b>%s</b> | accepted gap: %g %% | %s to %s</div>', ...
-<<<<<<< HEAD
-                 htmlEsc(res.reference), thr, fmtFreq(f(1)), fmtFreq(f(end))) ...
-         sprintf('<table><tr><th>Method</th><th>Mean %s</th><th>Worst gap</th>', htmlEsc(measureName(res))) ...
-         '<th>Points in gap</th><th>Phase</th><th>Result</th></tr>' rows '</table>'];
-=======
                  htmlEsc(seriesLabel(res, res.reference)), thr, fmtFreq(f(1)), fmtFreq(f(end))) ...
          sprintf('<table><tr><th>Method</th><th>Mean %s</th><th>Worst gap</th>', htmlEsc(measureName(res))) ...
          '<th>Points in gap</th><th>Phase</th><th>Result</th></tr>' rows '</table>' ...
          '<div class="small"><b>Cutoff frequencies</b></div>' ...
          '<table><tr><th>Method</th><th>Detected</th><th>Theoretical</th></tr>' cutoffRows '</table>'];
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     if ~isempty(tip)
         h = [h '<div class="small">' tip '</div>'];
     end
@@ -777,14 +760,6 @@ function drawComparison(res, ax)
     hLine = []; errLabels = {};
     for k = 1:numel(ms)
         m = ms{k};
-<<<<<<< HEAD
-        style = '-'; label = m;
-        if strcmp(m, ref)
-            if ~showReference, continue, end
-            errorValues = zeros(size(f)); style = '--'; label = [m ' (ref, 0 %)'];
-        else
-            errorValues = max(errOf(res.cmp.(m)), lo);
-=======
         style = '-'; label = seriesLabel(res, m);
         if strcmp(m, ref)
             if ~showReference, continue, end
@@ -795,7 +770,6 @@ function drawComparison(res, ax)
             errorValues = errOf(res.cmp.(m));
             low = isfinite(errorValues) & errorValues < lo;
             errorValues(low) = lo;
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         end
         hLine(end+1) = plot(ax.Err, f, errorValues, style, ...
                             'Color', methodColor(m), 'LineWidth', 1.5);
@@ -814,9 +788,6 @@ function drawComparison(res, ax)
     if showReference
         set(ax.Err,'YScale','linear'); ylim(ax.Err,[-0.05*hi hi]);
     end
-<<<<<<< HEAD
-    for a = {ax.Mag, ax.Phase, ax.Err}
-=======
     axList = {ax.Phase, ax.Err};
     if nyquist
         set(ax.Mag, 'XScale', 'linear', 'YScale', 'linear', 'XLimMode', 'auto', 'YLimMode', 'auto');
@@ -832,17 +803,11 @@ function drawComparison(res, ax)
         ylabel(ax.Mag, '|Z| (dB re 1 ohm)');
     end
     for a = axList
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         xlim(a{1}, [f(1) f(end)]);
         grid(a{1}, 'on');
     end
 
-<<<<<<< HEAD
-    ylabel(ax.Mag,   '|Z| (dB)');
-    ylabel(ax.Phase, 'Phase (deg)');
-=======
     ylabel(ax.Phase, 'Phase of Z (deg)');
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     % Keep vertical labels compact: the comparison tab stacks four axes and
     % long rotated labels can otherwise overlap the neighbouring plot.
     ylabel(ax.Err,   sprintf('Error vs %s (%%)', ref), 'FontSize', 9);
@@ -881,17 +846,10 @@ function drawComparison(res, ax)
         phaseLines = gobjects(0); phaseLabels = {};
         for k = 1:numel(ms)
             m = ms{k};
-<<<<<<< HEAD
-            style = '-'; label = m;
-            if strcmp(m, ref)
-                if ~showReference, continue, end
-                phaseValues = zeros(size(f)); style = '--'; label = [m ' (ref, 0 deg)'];
-=======
             style = '-'; label = seriesLabel(res, m);
             if strcmp(m, ref)
                 if ~showReference, continue, end
                 phaseValues = zeros(size(f)); style = '--'; label = [label ' (ref, 0 deg)'];
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
             else
                 phaseValues = abs(res.cmp.(m).errPhaseDeg);
             end
@@ -918,8 +876,6 @@ function drawComparison(res, ax)
 
 end
 
-<<<<<<< HEAD
-=======
 function drawDifferencePanels(res, ax, labels)
 % Display signed amplitude and phase differences relative to the reference.
     f = res.freq;
@@ -1225,18 +1181,14 @@ function t = valueText(s, n)
     end
 end
 
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 function e = errOf(c)
     if isfield(c, 'errSelPct'), e = c.errSelPct(:); else, e = abs(c.errMagPct(:)); end
 end
 
-<<<<<<< HEAD
-=======
 function value = ternary(condition, whenTrue, whenFalse)
     if condition, value = whenTrue; else, value = whenFalse; end
 end
 
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 function files = exportComparison(res, formats, outDir)
 
     if ~exist(outDir, 'dir'), mkdir(outDir); end

@@ -86,11 +86,7 @@ end
 % --- PREPARATION DES FREQUENCES ET RESOLUTION ---
 
 % We add the frequencies from the SPI file to the COMSOL study.
-<<<<<<< HEAD
-freq_str = sprintf('%g ', tlm.sol.fre(:,2)); 
-=======
 freq_str = sprintf('%.17g ', tlm.sol.fre(:,2));
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
@@ -118,9 +114,6 @@ try
 catch
     tlm.var.fem_dof = NaN;
 end
-<<<<<<< HEAD
-data = mpheval(model,'V');
-=======
 solverTags=string(model.study(tlm.conf.study_label).getSolverSequences('SolverSequence'));
 assert(numel(solverTags)==1,'BIOCAD:FEMDataset','Expected one solver sequence for the electrical study.');
 datasetTag='biocadElectrical';
@@ -130,7 +123,6 @@ end
 model.result.dataset.create(datasetTag,'Solution');
 model.result.dataset(datasetTag).set('solution',char(solverTags(1)));
 data = mpheval(model,'V','dataset',datasetTag,'solnum','all');
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 
 % Extract the impedance Z
 if isfield(tlm.conf,'currentExpression')
@@ -232,9 +224,6 @@ fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', tlm.sol.val(:,[1, 2, 3, 7, 8])')
 
 fclose(fid);
 
-<<<<<<< HEAD
-tlm.conf.Name=tlm.conf.Name0;
-=======
 % Version 2: impedance between the two probes, written to probe\<name>.fem
 %   Z4 = Z2 * (V(probe+) - V(probe-)) / (V(elec2) - V(elec1))
 % using the potentials COMSOL computed at the nodes of pt1, pt2 and the probes
@@ -339,4 +328,3 @@ function seq = studySequences(model, studyTag)
     end
 end
 end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2

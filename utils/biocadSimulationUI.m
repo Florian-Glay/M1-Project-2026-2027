@@ -13,17 +13,12 @@ function varargout = biocadSimulationUI(action, app, varargin)
 end
 
 function buildSimulationTab(app)
-<<<<<<< HEAD
-    if ~isempty(findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadSimulationTab'))
-        return
-=======
     simulationTab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadSimulationTab');
     if ~isempty(simulationTab)
         simulationTab = simulationTab(1);
         if isappdata(simulationTab, 'BiocadSimulationContext')
             return
         end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     end
 
     comparisonTab = findall(app.MainTabGroup, 'Type', 'uitab', ...
@@ -32,10 +27,6 @@ function buildSimulationTab(app)
         error('BIOCAD:SimulationUI', 'Comparison tab must be created before Simulation.');
     end
 
-<<<<<<< HEAD
-    simulationTab = uitab(app.MainTabGroup, 'Tag', 'BiocadSimulationTab', ...
-        'Title', 'Simulation', 'BackgroundColor', [0.9412 0.9412 0.9412]);
-=======
     if isempty(simulationTab)
         simulationTab = uitab(app.MainTabGroup, 'Tag', 'BiocadSimulationTab', ...
             'Title', 'Simulation', 'BackgroundColor', [0.9412 0.9412 0.9412]);
@@ -43,7 +34,6 @@ function buildSimulationTab(app)
         simulationTab.Title = 'Simulation';
         simulationTab.BackgroundColor = [0.9412 0.9412 0.9412];
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     header = uipanel(simulationTab, 'BorderType', 'none', ...
         'Position', [2 610 926 60], 'BackgroundColor', [0.902 0.902 0.902]);
     uilabel(header, 'Text', 'Simulation folder', 'FontWeight', 'bold', ...
@@ -166,25 +156,16 @@ function success = loadSimulation(app, folder)
 
     % Clear every result pane before reading the new simulation.
     biocadClearStudyResults(app);
-<<<<<<< HEAD
-    dlg = uiprogressdlg(app.UIFigure, 'Title', 'Loading simulation', ...
-        'Message', 'Reading SPICE, FEM and ANA results...', 'Indeterminate', 'on');
-=======
     dlg = [];
     if strcmp(app.UIFigure.Visible, 'on')
         dlg = uiprogressdlg(app.UIFigure, 'Title', 'Loading simulation', ...
             'Message', 'Reading SPICE, FEM and ANA results...', 'Indeterminate', 'on');
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     guard = onCleanup(@() closeDialog(dlg));
     drawnow;
     try
         res = CompareResults(folder, 'LoadOnly', true);
-<<<<<<< HEAD
-        markers = markerFrequencies(res);
-=======
         markers = markerFrequencies(res,folder);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         methods = fieldnames(res.raw)';
         for k = 1:numel(methods)
             m = methods{k};
@@ -201,15 +182,11 @@ function success = loadSimulation(app, folder)
     catch ME
         ctx.statusLabel.Text = 'Simulation load failed.';
         setappdata(app.UIFigure, 'BiocadSimulationContext', ctx);
-<<<<<<< HEAD
-        uialert(app.UIFigure, ME.message, 'Simulation');
-=======
         if strcmp(app.UIFigure.Visible,'on')
             uialert(app.UIFigure, ME.message, 'Simulation');
         else
             rethrow(ME);
         end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     end
 end
 
@@ -220,14 +197,6 @@ function syncStudyResult(app, folder)
     ctx.pathLabel.Text = char(folder);
     ctx.statusLabel.Text = 'Study completed and loaded in the current Simulation view.';
     setappdata(app.UIFigure, 'BiocadSimulationContext', ctx);
-<<<<<<< HEAD
-    % The impedance panes were already rendered by Postprocess. Only refresh
-    % the comparison pane here so potential maps are not cleared/reloaded.
-    buildComparisonTab(app, 'load', folder);
-end
-
-function markers = markerFrequencies(res)
-=======
     % Use the same map provenance and rendering after Run and after Browse.
     res = CompareResults(folder, 'LoadOnly', true);
     loadPotentialMaps(app, folder, res.name, markerFrequencies(res,folder));
@@ -235,7 +204,6 @@ function markers = markerFrequencies(res)
 end
 
 function markers = markerFrequencies(res,folder)
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     allF = [];
     methods = fieldnames(res.raw)';
     for k = 1:numel(methods)
@@ -243,8 +211,6 @@ function markers = markerFrequencies(res,folder)
     end
     allF = sort(unique(allF));
     markers = struct('min', allF(1), 'int', allF(ceil(numel(allF)/2)), 'max', allF(end));
-<<<<<<< HEAD
-=======
     fieldFile=fullfile(folder,[res.name '.fields.mat']);
     if isfile(fieldFile)
         metadata=whos('-file',fieldFile);
@@ -253,25 +219,16 @@ function markers = markerFrequencies(res,folder)
             markers=saved.studyFrequency;
         end
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 end
 
 function loadPotentialMaps(app, folder, name, markers)
 % Load the saved potential maps when a result folder is imported directly.
 % Postprocess already creates these maps after Run; this covers the folder
-<<<<<<< HEAD
-% import path, which only has access to the exported *_cou files.
-=======
 % import path reads reconstructed RC fields as well as legacy exports.
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     roles = {'min', 'int', 'max'};
     requested = [markers.min, markers.int, markers.max];
     methods = {'SPICE', 'FEM', 'ANA'};
     extensions = {'.spi_cou', '.fem_cou', '.ana_cou'};
-<<<<<<< HEAD
-    for m = 1:numel(methods)
-        method = methods{m};
-=======
     statusFile = fullfile(folder, [name '.ana_status.json']);
     anaStatus = [];
     if isfile(statusFile), anaStatus = jsondecode(fileread(statusFile)); end
@@ -316,7 +273,6 @@ function loadPotentialMaps(app, folder, name, markers)
             end
             continue
         end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         files = dir(fullfile(folder, [name '_*Hz' extensions{m}]));
         if isempty(files) && strcmp(method, 'ANA')
             base = dir(fullfile(folder, [name extensions{m}]));
@@ -351,13 +307,9 @@ function loadPotentialMaps(app, folder, name, markers)
                 [x, y, z, values] = readPotentialMap(method, filePath, folder, name, requested(k));
                 if isempty(values), continue; end
                 ax = potentialMapAxes(app, method, roles{k});
-<<<<<<< HEAD
-                drawPotentialMap(ax, x, y, z, values, method, requested(k));
-=======
                 actualFrequency=fileFrequencies(fileIndex);
                 if ~isfinite(actualFrequency), actualFrequency=headerFrequencies(fileIndex); end
                 drawPotentialMap(ax, x, y, z, values, method, actualFrequency);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
             catch ME
                 warning('BIOCAD:SimulationMapImport', ...
                     'Could not load %s map %s: %s', method, files(fileIndex).name, ME.message);
@@ -509,8 +461,6 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
     good = isfinite(x) & isfinite(y) & isfinite(z) & isfinite(values);
     x=x(good); y=y(good); z=z(good); values=real(values(good));
     if numel(x) < 4, return; end
-<<<<<<< HEAD
-=======
     % COMSOL/Xyce exports can contain several rows for the same spatial
     % point (for example one row per element or per terminal result). Passing
     % these duplicates directly to griddata produces one warning per map and
@@ -519,7 +469,6 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
     if size(points, 1) < 4, return; end
     values = accumarray(pointIndex, values, [], @mean);
     x = points(:, 1); y = points(:, 2); z = points(:, 3);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     xGrid = linspace(min(x), max(x), 100);
     yGrid = linspace(min(y), max(y), 100);
     zSlice = min(z) + 0.25 * (max(z) - min(z));
@@ -527,11 +476,6 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
     Z = repmat(zSlice, size(X));
     V = griddata(x, y, z, values, X, Y, Z, 'linear');
     if all(isnan(V), 'all')
-<<<<<<< HEAD
-        V = griddata(x, y, values, X, Y, 'natural');
-    end
-    cla(ax); colormap(ax, hot(256));
-=======
         [xy, ~, xyIndex] = unique([x y], 'rows');
         if size(xy, 1) >= 3
             xyValues = accumarray(xyIndex, values, [], @mean);
@@ -543,16 +487,11 @@ function drawPotentialMap(ax, x, y, z, values, method, frequency)
     ax.XScale='linear'; ax.YScale='linear'; ax.ZScale='linear';
     ax.CLimMode='auto';
     ax.DataAspectRatioMode='auto'; ax.PlotBoxAspectRatioMode='auto';
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     surf('Parent', ax, 'XData', X, 'YData', Y, 'ZData', V, 'EdgeColor', 'none');
     shading(ax, 'interp'); view(ax, [40 50]); axis(ax, 'tight');
     cb = colorbar(ax); cb.Label.String = 'Potential (V)';
     title(ax, sprintf('%s potential map at %.4g Hz', method, frequency), 'Interpreter', 'none');
-<<<<<<< HEAD
-    xlabel(ax, 'X coordinate'); ylabel(ax, 'Y coordinate'); zlabel(ax, 'Potential (V)');
-=======
     xlabel(ax, 'X coordinate (m)'); ylabel(ax, 'Y coordinate (m)'); zlabel(ax, '|V| (V)');
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 end
 
 function closeDialog(dialog)

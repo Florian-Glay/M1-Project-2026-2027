@@ -3,10 +3,6 @@ function varargout = biocadGeometryUI(action, app, varargin)
     switch action
         case 'init'
             initControls(app);
-<<<<<<< HEAD
-        case 'refresh'
-            refreshModel(app);
-=======
             if hasAppField(app, 'MainTabGroup')
                 biocadElectrodeUI('init', app);
             end
@@ -15,7 +11,6 @@ function varargout = biocadGeometryUI(action, app, varargin)
             if hasAppField(app, 'MainTabGroup')
                 biocadElectrodeUI('refresh', app);
             end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         case 'density'
             value = round(varargin{1});
             validateattributes(value, {'numeric'}, {'scalar','>=',1,'<=',9});
@@ -250,10 +245,7 @@ end
 function value=onoff(flag)
     if flag, value='on'; else, value='off'; end
 end
-<<<<<<< HEAD
-=======
 
 function value=hasAppField(app,name)
     value=(isstruct(app) && isfield(app,name)) || (isobject(app) && isprop(app,name));
 end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2

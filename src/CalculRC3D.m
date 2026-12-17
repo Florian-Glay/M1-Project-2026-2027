@@ -35,11 +35,7 @@ function [tlm,model]=CalculRC3D(tlm,model)
     idx=sub2ind(size(G),a,b);
     tlm.bulk=struct('nodes',[a,b],'conductance',full(-G(idx)), ...
         'capacitance',full(-C(idx)));
-<<<<<<< HEAD
-    tlm.conf.bulkP1 = true;
-=======
     tlm.conf.bulkP1 = tlm.conf.elementOrder==1;
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 
     % Ideal electrodes (same as the COMSOL "Domain Terminal"): every mesh
     % node of an electrode domain is held at the electrode potential.
@@ -49,8 +45,6 @@ function [tlm,model]=CalculRC3D(tlm,model)
     % The electrode's own R/C elements are kept: they carry no current once
     % both ends are tied, and they keep every node connected for Xyce.
     tlm.bulk.ties = electrodeTies(tlm, double(fem_mesh_e)+1, double(fem_mesh_t));
-<<<<<<< HEAD
-=======
     % A material-free terminal is valid only if all its vertices are tied.
     if isfield(tlm.dom,'materialTags')
         idealDomains=find(startsWith(tlm.dom.materialTags,'ideal-terminal:'));
@@ -91,7 +85,6 @@ function [tlm,model]=CalculRC3D(tlm,model)
             end
         end
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 end
 
 function ties = electrodeTies(tlm, elements, domains)
@@ -113,11 +106,6 @@ function ties = electrodeTies(tlm, elements, domains)
     if isfield(tlm.ind.pt, 'elec2'), refs(end+1) = tlm.ind.pt.elec2; end
     for k = 1:numel(doms)
         if ~isfield(tlm.ind.dom, doms{k}), continue, end
-<<<<<<< HEAD
-        tets = ismember(domains(:), tlm.ind.dom.(doms{k}));
-        if ~any(tets), continue, end
-        nodes = unique(elements(:, tets));
-=======
         nodes = [];
         if isfield(tlm.ind, 'electrodeNodes') && ...
                 isfield(tlm.ind.electrodeNodes, doms{k}) && ...
@@ -128,7 +116,6 @@ function ties = electrodeTies(tlm, elements, domains)
             if ~any(tets), continue, end
             nodes = unique(elements(:, tets));
         end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         ref = refs(ismember(refs, nodes));
         if numel(ref) ~= 1
             warning('BIOCAD:ElectrodeNode', ...

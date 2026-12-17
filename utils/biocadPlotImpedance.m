@@ -57,8 +57,6 @@ function biocadPlotImpedance(app, method, f, Z, studyFrequency)
         addFrequencyAnnotation(axesList{3},real(Z(index)),-imag(Z(index)),labels{k}, ...
             directions(k,:),['BiocadFrequency_' roles{k}],~duplicate);
     end
-<<<<<<< HEAD
-=======
     cutoffFrequencies = estimateCutoffFrequencies(f,Z);
     cutoffDirections = [1 -1; -1 1; 1 1; -1 -1];
     for k=1:numel(cutoffFrequencies)
@@ -75,7 +73,6 @@ function biocadPlotImpedance(app, method, f, Z, studyFrequency)
         addFrequencyAnnotation(axesList{3},real(Z(index)),-imag(Z(index)),label, ...
             direction,['BiocadCutoff_' method '_nyquist_' num2str(k)],true);
     end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     for k=1:3
         hold(axesList{k},'off');
         legend(axesList{k},'show','Location','best','Interpreter','none');
@@ -133,8 +130,6 @@ function value=formatHz(f)
     end
     value=sprintf('%.4g %s',f/scale,unit);
 end
-<<<<<<< HEAD
-=======
 
 function cutoffs=estimateCutoffFrequencies(f,Z)
 % Estimate one or more transition frequencies from phase/magnitude slopes.
@@ -179,4 +174,3 @@ function peaks=localPeaks(x,slope,minimumStrength)
         peaks(end+1,:)=[0.5*(x(i)+x(i+1)),smoothSlope(i)]; %#ok<AGROW>
     end
 end
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2

@@ -8,14 +8,10 @@ function varargout = biocadStudyUI(action, app, varargin)
             if hasResultTabs(app)
                 biocadSimulationUI('init', app);
                 buildSimulationComparisonTab(app);
-<<<<<<< HEAD
-            end
-=======
                 buildValidationTab(app);
             end
             biocadProbeUI('init', app);   % version 2: Probe impedance tab
             biocadResponsiveLayout('install', app);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
@@ -96,11 +92,7 @@ function initControls(app)
     app.StudiesListBox.Position = [264 65 150 54];
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadSpiceHint', ...
         'Text', '', 'WordWrap', 'on', 'FontSize', 11, ...
-<<<<<<< HEAD
-        'Position', [26 6 500 52]);
-=======
         'Position', [26 6 260 52]);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     uilabel(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputNameLabel', ...
         'Text', 'Output simulation name', 'FontWeight', 'bold', ...
         'Position', [300 10 145 22]);
@@ -250,16 +242,11 @@ function executeStudy(app, nativeOnly)
     app.RunButton.Enable = 'off';
     app.PreviewallButton.Enable = 'off';
     biocadGeometryUI('busy', app, true);
-<<<<<<< HEAD
-    spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
-    spinner.Enable = 'off';
-=======
     biocadElectrodeUI('busy', app, true);
     spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
     spinner.Enable = 'off';
     workerControl=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
     workerControl.Enable='off';
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     guard = onCleanup(@() restoreControls(app, startDir));
     loading = uiprogressdlg(app.UIFigure, 'Title', 'Computing', ...
         'Message', 'Running study...', 'Indeterminate', 'on');
@@ -272,16 +259,10 @@ function executeStudy(app, nativeOnly)
             biocadSimulationUI('studyComplete', app, nativeResult.resultFolder);
         else
             assignAndRun(app);
-<<<<<<< HEAD
-            lines = buildSummary(app, toc(timerTotal));
-=======
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
             biocadSimulationUI('studyComplete', app, ...
                 fullfile(app.settings.workingDir, app.lastResultFolderName));
         end
         try
-<<<<<<< HEAD
-=======
             if nativeOnly
                 probeFolder=nativeResult.resultFolder;
             else
@@ -292,7 +273,6 @@ function executeStudy(app, nativeOnly)
             warning('BIOCAD:ProbeUI', '%s', MEprobe.message);
         end
         try
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
             biocadGeometryUI('preview', app);
         catch MEplot
             warning('BIOCAD:GeometryPreview', '%s', MEplot.message);
@@ -355,12 +335,9 @@ function lines = buildSummary(app, elapsed)
         if isfield(v, 'fem_dof')
             lines{end+1,1} = sprintf('FEM degrees of freedom: %d', v.fem_dof);
         end
-<<<<<<< HEAD
-=======
     end
     if isfield(v, 'native_mesh_seconds')
         lines{end+1,1} = sprintf('COMSOL meshing: %.2f s', v.native_mesh_seconds);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     end
     if ismember(result.conf.calcul, [2 3]) && result.conf.Cell <= 1 && isfield(v, 'time_for_ana')
         lines{end+1,1} = sprintf('Analytical method: %.2f s', v.time_for_ana);
@@ -402,10 +379,7 @@ function restoreControls(app, startDir)
         return
     end
     biocadGeometryUI('busy', app, false);
-<<<<<<< HEAD
-=======
     biocadElectrodeUI('busy', app, false);
->>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     app.RunButton.Enable = 'on';
     app.PreviewallButton.Enable = 'on';
     refreshWorkerLimit(app);
