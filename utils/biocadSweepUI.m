@@ -13,10 +13,31 @@ function varargout = biocadSweepUI(action, app, varargin)
             buildTab(app);
         case 'refresh'
             refreshParameters(app);
+        case 'layout'
+            layoutTab(app);
         case 'parse'
             varargout{1} = parseValues(varargin{1});
         otherwise
             error('BIOCAD:SweepUI', 'Unknown sweep UI action "%s".', action);
+    end
+end
+
+function layoutTab(app)
+%LAYOUTTAB Adapt the sweep tab to the available window size.
+    tab = findall(app.MainTabGroup, 'Tag', 'BiocadSweepTab');
+    if isempty(tab) || ~isvalid(tab(1)), return, end
+    h = getappdata(tab(1), 'BiocadSweep');
+    if ~isfield(h, 'main') || ~isvalid(h.main), return, end
+    try
+        w = max(1, h.main.Position(3));
+        height = max(1, h.main.Position(4));
+        h.main.ColumnWidth = {min(380, max(280, round(0.24 * w))), '1x'};
+        if isfield(h, 'right') && isvalid(h.right)
+            tableHeight = min(220, max(120, round(0.18 * height)));
+            h.right.RowHeight = {'1x', '1x', tableHeight};
+        end
+    catch
+        % MATLAB may be between two tab-group resize passes.
     end
 end
 
@@ -101,6 +122,8 @@ function buildTab(app)
     h.axPh = uiaxes(right);
     h.table = uitable(right, 'RowName', [], ...
         'CellSelectionCallback', @(~, event) highlightRun(app, event));
+    h.main = main;
+    h.right = right;
     title(h.axMag, 'Impedance magnitude'); ylabel(h.axMag, '|Z| (\Omega)');
     title(h.axPh, 'Impedance phase'); ylabel(h.axPh, 'Phase (deg)');
     xlabel(h.axPh, 'Frequency (Hz)');
