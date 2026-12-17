@@ -44,10 +44,10 @@ if fid>=0       % The file exists
             imul=log10(tlm.var.frequence.max)-log10(tlm.var.frequence.min);
             while i<(tlm.var.frequence.step*imul+1)
                     tlineread = fgetl(fid);
-                    tlm.sol.fre(i+1,:)=str2num(tlineread);
-                    tlineread = fgetl(fid);
-                    tlineread = fgetl(fid);
-                    tlineread = fgetl(fid);
+                    tlm.sol.fre(i+1,:)=sscanf(strrep(tlineread, ',', ' '), '%f').';
+                    fgetl(fid); % Skip this record; advancing the file is required.
+                    fgetl(fid); % Skip this record; advancing the file is required.
+                    fgetl(fid); % Skip this record; advancing the file is required.
                     i=i+1;
             end
             break
@@ -86,9 +86,22 @@ end
 % --- PREPARATION DES FREQUENCES ET RESOLUTION ---
 
 % We add the frequencies from the SPI file to the COMSOL study.
-freq_str = sprintf('%g ', tlm.sol.fre(:,2)); 
+freq_str = sprintf('%.17g ', tlm.sol.fre(:,2));
+model.study(tlm.conf.study_label).feature('freq').mesh('geom1',tlm.conf.mesh_label);
 model.study(tlm.conf.study_label).feature('freq').set('plist', freq_str);
 model.study(tlm.conf.study_label).feature('freq').set('preusesol', 'no');
+% Direct linear solver, as for Xyce (KLU). COMSOL's default sequence for
+% Electric Currents uses an iterative solver (BiCGStab), whose tolerance is
+% too loose when a thin, high-permittivity double layer touches an
+% electrode: at high frequency the layer carries a voltage drop of about
+% 1e-5 V0, and the terminal current (ec.Y11) read through it was up to
+% 10 % wrong above 10 MHz (validation Case 2). The fields in the medium
+% were right. With the direct solver, FEM matches the exact solution.
+% Other models keep COMSOL's default: it is accurate there, and much faster
+% on a fine mesh.
+if highContrastMedia(tlm)
+    useDirectSolver(model, tlm.conf.study_label);
+end
 
 % Run the COMSOL study to compute the solution at the specified frequencies.
 femSolveTimer = tic;
@@ -101,12 +114,33 @@ try
 catch
     tlm.var.fem_dof = NaN;
 end
-data = mpheval(model,'V');
+solverTags=string(model.study(tlm.conf.study_label).getSolverSequences('SolverSequence'));
+assert(numel(solverTags)==1,'BIOCAD:FEMDataset','Expected one solver sequence for the electrical study.');
+datasetTag='biocadElectrical';
+if any(string(model.result.dataset.tags())==datasetTag)
+    model.result.dataset.remove(datasetTag);
+end
+model.result.dataset.create(datasetTag,'Solution');
+model.result.dataset(datasetTag).set('solution',char(solverTags(1)));
+data = mpheval(model,'V','dataset',datasetTag,'solnum','all');
 
 % Extract the impedance Z
-Y_complex = mphglobal(model, tlm.conf.admitance);
-Z_complex = 1 ./ Y_complex;
+if isfield(tlm.conf,'currentExpression')
+    current=mphglobal(model,tlm.conf.currentExpression,'dataset',datasetTag,'solnum','all');
+    Z_complex=tlm.var.v0./current;
+else
+    Y_complex = mphglobal(model, tlm.conf.admitance,'dataset',datasetTag,'solnum','all');
+    Z_complex = 1 ./ Y_complex;
+end
 Z_complex = Z_complex(:); 
+terminalImpedance=Z_complex;
+if tlm.conf.points==4 && isfield(tlm.var,'probes') && ~isempty(tlm.var.probes)
+    % Four-point impedance: probe voltage difference over the terminal
+    % current, I = Y11 * V(terminal).
+    Vp = mphinterp(model, 'V', 'coord', [tlm.var.probes.high, tlm.var.probes.low], 'dataset',datasetTag,'solnum', 'all');
+    if size(Vp, 1) ~= numel(Z_complex), Vp = Vp.'; end
+    Z_complex = (Vp(:,1) - Vp(:,2)) .* terminalImpedance / tlm.var.v0;
+end
 
 % Prepare the results for the .fem file
 freqs = tlm.sol.fre(:,2);
@@ -190,4 +224,107 @@ fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', tlm.sol.val(:,[1, 2, 3, 7, 8])')
 
 fclose(fid);
 
+% Version 2: impedance between the two probes, written to probe\<name>.fem
+%   Z4 = Z2 * (V(probe+) - V(probe-)) / (V(elec2) - V(elec1))
+% using the potentials COMSOL computed at the nodes of pt1, pt2 and the probes
+% (independent of which terminal is at 1 V). The main .fem stays electrode Z.
+if isfield(tlm.conf,'fourPoint') && tlm.conf.fourPoint
+    nodeXYZ = data.p * tlm.var.scale;              % model units -> m
+    Vm1 = data.d1(:, localNearest(nodeXYZ, tlm.var.ptCoord.mesu1));
+    Vm2 = data.d1(:, localNearest(nodeXYZ, tlm.var.ptCoord.mesu2));
+    Z4 = terminalImpedance .* (Vm2(:) - Vm1(:)) ./ tlm.var.v0;
+    writeProbeBode(sprintf('%s.fem', tlm.conf.Name0), 'FEM', tlm.sol.fre(:,2), Z4, true);
+    fprintf('\n\t . FEM : impedance between the probes -> probe\\%s.fem', tlm.conf.Name0);
+end
+
 tlm.conf.Name=tlm.conf.Name0;
+
+function idx = localNearest(xyz, c)
+% Index of the evaluation point closest to c (both in metres).
+[d2, idx] = min(sum((xyz - c(:)).^2, 1));
+if d2 > (1e-6)^2
+    warning('BIOCAD:Probes', 'FEM: no node at (%g, %g, %g) m (distance %g m).', c(1), c(2), c(3), sqrt(d2));
+end
+end
+
+function writeProbeBode(fileName, method, f, Z, withReIm)
+% Same format as the main .fem / .ana files, in the subfolder "probe".
+if ~isfolder('probe'), mkdir('probe'); end
+fid = fopen(fullfile('probe', fileName), 'w');
+if fid < 0
+    warning('BIOCAD:Probes', 'Cannot write probe\\%s', fileName);
+    return
+end
+fprintf(fid, '%s\n', fileName);
+fprintf(fid, '********************************************************************************\n');
+fprintf(fid, '*\n* Bode Diagram Calculated by %s - impedance between the two probes*\n', method);
+fprintf(fid, '********************************************************************************\n');
+fprintf(fid, '*\n* Values:\n');
+if withReIm
+    fprintf(fid, '%.16g %.16g %.16g %.16g %.16g\n', [f(:), 20*log10(abs(Z(:))), angle(Z(:))*180/pi, real(Z(:)), imag(Z(:))]');
+else
+    fprintf(fid, '%.16g %.16g %.16g\n', [f(:), 20*log10(abs(Z(:))), angle(Z(:))*180/pi]');
+end
+fclose(fid);
+end
+
+function useDirectSolver(model, studyTag)
+% Point every Fully Coupled / Segregated step of the study's solver
+% sequence to its Direct solver. The sequence is created if the model has
+% none yet; a model without a Direct node is left as it is.
+    study = model.study(studyTag);
+    seq = studySequences(model, studyTag);
+    if isempty(seq)
+        study.createAutoSequences('sol');
+        seq = studySequences(model, studyTag);
+    end
+    for k = 1:numel(seq)
+        sol = model.sol(seq{k});
+        steps = cell(sol.feature.tags);
+        for j = 1:numel(steps)
+            step = sol.feature(steps{j});
+            try
+                subs = cell(step.feature.tags);
+            catch
+                continue
+            end
+            direct = '';
+            for i = 1:numel(subs)
+                if strcmp(char(step.feature(subs{i}).getType), 'Direct')
+                    direct = subs{i};
+                    break
+                end
+            end
+            if isempty(direct), continue, end
+            for i = 1:numel(subs)
+                type = char(step.feature(subs{i}).getType);
+                if any(strcmp(type, {'FullyCoupled', 'Segregated'}))
+                    step.feature(subs{i}).set('linsolver', direct);
+                elseif strcmp(type, 'Iterative')
+                    step.feature(subs{i}).active(false);
+                end
+            end
+            step.feature(direct).active(true);
+        end
+    end
+end
+
+function seq = studySequences(model, studyTag)
+% Solver sequences whose Compile Equations step belongs to the study.
+% (getSolverSequences returns nothing for a sequence that was created but
+% not yet run.)
+    seq = {};
+    tags = cell(model.sol.tags);
+    for k = 1:numel(tags)
+        steps = cell(model.sol(tags{k}).feature.tags);
+        for j = 1:numel(steps)
+            step = model.sol(tags{k}).feature(steps{j});
+            if strcmp(char(step.getType), 'StudyStep') && ...
+                    strcmp(char(step.getString('study')), studyTag)
+                seq{end+1} = tags{k}; %#ok<AGROW>
+                break
+            end
+        end
+    end
+end
+end

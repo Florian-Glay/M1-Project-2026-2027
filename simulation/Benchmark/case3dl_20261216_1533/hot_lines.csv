@@ -1,0 +1,18 @@
+order,function,line,code,largest_t,exponent,share
+1,Compute,332,"status = system(commande_xyce);",164.830664374917,1.5970864144231,91.7219158723542
+1,biocadStudyUI>executeStudy,262,"fullfile(app.settings.workingDir, app.lastResultFolderName));",4.17072550695626,0.393837056696261,2.32084809902603
+1,biocadMPILimit,7,"[status, output] = system('wsl --exec nproc');",2.54996270425303,0.805345234285464,1.4189560269268
+1,biocadSimulationUI>loadPotentialMaps,277,"numel(x), requested(k));",1.18516190197671,0.974558483757296,0.659496949068711
+1,CompareResults>readSpiceCsv,252,"ln = fgetl(fid);",0.927259001546554,0.988929652909438,0.515983918734229
+1,biocadSimulationUI>readCsvPotential,419,"line = fgetl(fid);",0.904925101509304,1.04391447306237,0.503555963607755
+1,buildComparisonTab>loadFolder,182,"drawnow",0.66997140111743,0.0229512485329144,0.372813279150547
+1,Read3D,144,"xyceData=readmatrix(xyceCsvName);",0.648412001081472,0.292233934108532,0.36081630344305
+1,biocadGeometryUI>renderModel,221,"mphmesh(model,tag,'parent',ax,'facealpha',0.65);",0.551765500920277,0.00496180353342399,0.307036248677393
+1,Read3D,161,"complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);",0.489795500816919,0.0110284154777256,0.272552330544531
+1,Read3D,541,"Res1=griddata(tlm.var.X1,tlm.var.Y1,tlm.var.Z1,real(tlm.var.Volt1(:)),X1,Y1,Z1,'linear');",0.487181400812559,NaN,0.271097684580498
+1,biocadGeometryUI>renderModel,218,"mphgeom(model,'geom1','parent',ax,'facemode','on','facealpha',0.35);",0.454479800758017,-0.00762784004872693,0.25290050373148
+1,biocadSimulationUI>drawPotentialMap,461,"values = accumarray(pointIndex, values, [], @mean);",0.386164700644075,0.987499912060059,0.214885781839624
+1,biocadSimulationUI>drawPotentialMap,468,"V = griddata(x, y, z, values, X, Y, Z, 'linear');",0.383346200639375,0.897837475685942,0.213317395148362
+1,biocadProbeUI>extractSpiceProbe,303,"ln = fgetl(fin);",0.334282800557543,1.05921930884475,0.186015502798517
+1,biocadSimulationUI>readCsvPotential,421,"row = sscanf(strrep(line, ',', ' '), '%f').';",0.261470400436101,NaN,0.14549820667689
+1,biocadPlotImpedance,78,"legend(axesList{k},'show','Location','best','Interpreter','none');",0.245418600409328,0.0116301709924093,0.136565998235949

@@ -1,4 +1,17 @@
-function buildComparisonTab(app)
+function buildComparisonTab(app, action, varargin)
+
+    if nargin >= 2 && strcmp(action, 'load')
+        comparisonTab = findall(app.MainTabGroup, 'Type', 'uitab', ...
+            'Tag', 'BiocadComparisonTab');
+        if isempty(comparisonTab)
+            return
+        end
+        ctx = getappdata(comparisonTab(1), 'BiocadComparisonContext');
+        if ~isempty(ctx) && ~isempty(varargin)
+            loadFolder(ctx, varargin{1});
+        end
+        return
+    end
 
     TAB_TITLE = 'Comparison';
     METHODS   = {'SPICE', 'FEM', 'ANA'};
@@ -11,91 +24,110 @@ function buildComparisonTab(app)
         end
     end
 
-    tab = uitab(app.MainTabGroup);
+    tab = uitab(app.MainTabGroup, 'Tag', 'BiocadComparisonTab');
     tab.Title = TAB_TITLE;
     tab.BackgroundColor = [0.9412 0.9412 0.9412];
     tab.UserData = struct('res', [], 'loadedFolder', '', 'lastAutoLoaded', '');
 
     pnl = uipanel(tab);
     pnl.Title = 'Comparison settings';
-    pnl.Position = [8 8 255 660];
+    pnl.Position = [8 8 255 590];
 
-    uilabel(pnl, 'Text', 'Simulation folder', 'FontWeight', 'bold', ...
-            'Position', [10 600 235 22]);
-    pathLabel = uilabel(pnl, 'Text', 'No folder loaded', 'WordWrap', 'on', ...
+    uilabel(pnl, 'Tag', 'BiocadComparisonFolderTitle', ...
+            'Text', 'Simulation folder', 'FontWeight', 'bold', ...
+            'Position', [10 600 235 22], 'Visible', 'off');
+    pathLabel = uilabel(pnl, 'Tag', 'BiocadComparisonPathLabel', ...
+            'Text', 'No folder loaded', 'WordWrap', 'on', ...
             'FontColor', [0.4 0.4 0.4], 'VerticalAlignment', 'top', ...
-            'Position', [10 535 235 62]);
-    lastBtn   = uibutton(pnl, 'push', 'Text', 'Last simulation', ...
-            'Position', [10 505 112 24]);
-    browseBtn = uibutton(pnl, 'push', 'Text', 'Browse...', ...
-            'Position', [133 505 112 24]);
+            'Position', [10 470 235 55], 'Visible', 'off');
+    lastBtn   = uibutton(pnl, 'push', 'Tag', 'BiocadComparisonLastButton', 'Text', 'Last simulation', ...
+            'Position', [10 440 112 24], 'Visible', 'off');
+    browseBtn = uibutton(pnl, 'push', 'Tag', 'BiocadComparisonBrowseButton', 'Text', 'Browse...', ...
+            'Position', [133 440 112 24], 'Visible', 'off');
 
     uilabel(pnl, 'Text', 'Methods to compare', 'FontWeight', 'bold', ...
-            'Position', [10 465 235 22]);
+            'Position', [10 535 235 22]);
     chk = struct();
     for k = 1:numel(METHODS)
         chk.(METHODS{k}) = uicheckbox(pnl, 'Text', METHODS{k}, 'Value', false, ...
-            'Enable', 'off', 'Position', [15 465 - 25 * k 220 22]);
+            'Enable', 'off', 'Position', [15 535 - 25 * k 220 22]);
     end
 
     uilabel(pnl, 'Text', 'Reference method (ANA = analytical)', 'FontWeight', 'bold', ...
-            'Position', [10 360 235 22]);
+            'Position', [10 420 235 22]);
     refDrop = uidropdown(pnl, 'Items', {'ANA'}, 'Value', 'ANA', ...
-            'Position', [10 335 235 22]);
+            'Position', [10 395 235 22]);
 
     uilabel(pnl, 'Text', 'Error measure', 'FontWeight', 'bold', ...
-            'Position', [10 305 235 22]);
+            'Position', [10 365 235 22]);
     measDrop = uidropdown(pnl, ...
             'Items', {'Complex: 100|Z-Zref|/|Zref|', 'Magnitude only: |Z|'}, ...
             'ItemsData', {'complex', 'magnitude'}, 'Value', 'complex', ...
             'Tooltip', 'Complex error = validation document definition (modulus and phase together)', ...
-            'Position', [10 282 235 22]);
+            'Position', [10 342 235 22]);
 
     uilabel(pnl, 'Text', 'Divergence threshold (%)', 'FontWeight', 'bold', ...
-            'Position', [10 252 235 22]);
+            'Position', [10 312 235 22]);
     thrEdit = uieditfield(pnl, 'numeric', 'Value', 1, ...
             'Limits', [0 Inf], 'LowerLimitInclusive', 'off', ...
-            'Position', [10 229 235 22]);
+            'Position', [10 289 235 22]);
+
+    uilabel(pnl, 'Text', 'Phase error threshold (deg)', 'FontWeight', 'bold', ...
+            'Position', [10 260 235 22]);
+    phaseThrEdit = uieditfield(pnl, 'numeric', 'Value', 5, ...
+            'Limits', [0 180], 'LowerLimitInclusive', 'off', ...
+            'Position', [10 237 235 22]);
 
     uilabel(pnl, 'Text', 'Export formats', 'FontWeight', 'bold', ...
-            'Position', [10 200 235 22]);
+            'Position', [10 210 235 22]);
     fmtList = uilistbox(pnl, 'Items', FORMATS, 'Multiselect', 'on', ...
-            'Value', {'csv', 'png'}, 'Position', [10 140 235 58]);
+            'Value', {'csv', 'png'}, 'Position', [10 150 235 58]);
     exportBtn = uibutton(pnl, 'push', 'Text', 'Export', 'Enable', 'off', ...
-            'Position', [10 105 235 28]);
+            'Position', [10 118 235 26]);
+
+    uilabel(pnl, 'Text', 'Top plot', 'FontWeight', 'bold', ...
+            'Position', [10 88 235 22]);
+    viewDrop = uidropdown(pnl, ...
+            'Items', {'Bode: |Z| (dB re 1 ohm)', 'Nyquist: -Im(Z) vs Re(Z)'}, ...
+            'ItemsData', {'bode', 'nyquist'}, 'Value', 'bode', ...
+            'Position', [10 64 235 22]);
 
     statusLabel = uilabel(pnl, 'Text', 'Run a simulation, then open this tab, or use "Browse...".', ...
             'WordWrap', 'on', 'VerticalAlignment', 'top', ...
-            'FontColor', [0.4 0.4 0.4], 'Position', [10 10 235 85]);
+            'FontColor', [0.4 0.4 0.4], 'Position', [10 6 235 52]);
 
-    axMag   = uiaxes(tab, 'Position', [275 505 645 162]);
-    axPhase = uiaxes(tab, 'Position', [275 340 645 162]);
-    axErr   = uiaxes(tab, 'Position', [275 175 645 162]);
+    axMag   = uiaxes(tab, 'Position', [275 455 645 100]);
+    axPhase = uiaxes(tab, 'Position', [275 350 645 100]);
+    axErr   = uiaxes(tab, 'Position', [275 245 645 100]);
     title(axMag,   'Bode diagram : Magnitude');
     title(axPhase, 'Bode diagram : Phase');
+    axPhaseErr = uiaxes(tab, 'Position', [275 140 645 100]);
     title(axErr,   'Deviation from the reference');
 
     try
-        summaryArea = uihtml(tab, 'Position', [275 3 645 170]);
+        summaryArea = uihtml(tab, 'Position', [275 3 645 125]);
         summaryArea.HTMLSource = messageHtml({'Load a simulation to see the comparison.'});
     catch
         summaryArea = uitextarea(tab, 'Editable', 'off', 'Value', {''}, ...
-                'FontName', 'Courier New', 'Position', [275 8 645 160]);
+                'FontName', 'Courier New', 'Position', [275 8 645 115]);
     end
 
     ctx = struct('app', app, 'tab', tab, 'title', TAB_TITLE, 'methods', {METHODS}, ...
-                 'chk', chk, 'refDrop', refDrop, 'measDrop', measDrop, 'thrEdit', thrEdit, ...
+                 'chk', chk, 'refDrop', refDrop,'measDrop', measDrop, 'thrEdit', thrEdit, 'phaseThrEdit', phaseThrEdit, 'viewDrop', viewDrop, ...
                  'fmtList', fmtList, 'exportBtn', exportBtn, ...
                  'pathLabel', pathLabel, 'statusLabel', statusLabel, ...
                  'summaryArea', summaryArea, ...
-                 'axs', struct('Mag', axMag, 'Phase', axPhase, 'Err', axErr));
+                 'axs', struct('Mag', axMag, 'Phase', axPhase, 'Err', axErr, 'PhaseErr', axPhaseErr));
+    setappdata(tab, 'BiocadComparisonContext', ctx);
 
     lastBtn.ButtonPushedFcn   = @(~, ~) onLast(ctx);
     browseBtn.ButtonPushedFcn = @(~, ~) onBrowse(ctx);
     exportBtn.ButtonPushedFcn = @(~, ~) onExport(ctx);
     refDrop.ValueChangedFcn   = @(~, ~) runComparison(ctx);
     thrEdit.ValueChangedFcn   = @(~, ~) runComparison(ctx);
+    phaseThrEdit.ValueChangedFcn = @(~, ~) runComparison(ctx);
     measDrop.ValueChangedFcn  = @(~, ~) runComparison(ctx);
+    viewDrop.ValueChangedFcn  = @(~, ~) runComparison(ctx);
     for k = 1:numel(METHODS)
         chk.(METHODS{k}).ValueChangedFcn = @(~, ~) runComparison(ctx);
     end
@@ -174,7 +206,9 @@ function success = loadFolder(ctx, folder)
     end
     ctx.refDrop.Items = res.available;
     % The analytical solution is the reference when it exists (validation).
-    if any(strcmp(res.available, 'ANA'))
+    if any(strcmp(res.available,'FEM')) && isfield(res,'analyticalKind') && contains(res.analyticalKind,'semi-analytical')
+        ctx.refDrop.Value='FEM';
+    elseif any(strcmp(res.available, 'ANA'))
         ctx.refDrop.Value = 'ANA';
     elseif any(strcmp(res.available, 'FEM'))
         ctx.refDrop.Value = 'FEM';
@@ -190,16 +224,15 @@ function runComparison(ctx)
     res = st.res;
     if isempty(res), return, end
 
-    sel = {};
+    selected = false(size(ctx.methods));
     for k = 1:numel(ctx.methods)
         m = ctx.methods{k};
-        if ctx.chk.(m).Value && any(strcmp(res.available, m))
-            sel{end+1} = m;
-        end
+        selected(k) = ctx.chk.(m).Value && any(strcmp(res.available, m));
     end
+    sel = ctx.methods(selected);
 
     if numel(sel) < 2
-        cla(ctx.axs.Mag); cla(ctx.axs.Phase); cla(ctx.axs.Err);
+        cla(ctx.axs.Mag); cla(ctx.axs.Phase); cla(ctx.axs.Err); cla(ctx.axs.PhaseErr);
         ctx.exportBtn.Enable = 'off';
         setSummary(ctx, [{sprintf('Simulation: %s', res.name)}; {''}; ...
                 {'Two methods with a result file are needed to compare.'}; ...
@@ -210,8 +243,9 @@ function runComparison(ctx)
 
     try
         res = CompareResults(res, 'Methods', sel, 'Reference', ctx.refDrop.Value, ...
-                             'Threshold', ctx.thrEdit.Value, 'Measure', ctx.measDrop.Value, ...
-                             'Axes', ctx.axs);
+                             'Threshold', ctx.thrEdit.Value, 'PhaseThreshold', ...
+                             ctx.phaseThrEdit.Value, 'Measure', ctx.measDrop.Value, ...
+                             'View', ctx.viewDrop.Value, 'Axes', ctx.axs);
     catch err
         uialert(ctx.app.UIFigure, err.message, ctx.title);
         return
@@ -225,6 +259,9 @@ function runComparison(ctx)
     ctx.statusLabel.Text  = sprintf('%s compared with %s as reference.', ...
                                     strjoin(setdiff(res.methods, {res.reference}, 'stable'), ', '), ...
                                     res.reference);
+    if isfield(res,'analyticalKind') && contains(res.analyticalKind,'semi-analytical')
+        ctx.statusLabel.Text=[ctx.statusLabel.Text ' ANA is a semi-analytical RC model, sharing the SPICE discretization.'];
+    end
 end
 
 function onExport(ctx)
@@ -287,13 +324,14 @@ end
 
 function h = messageHtml(lines)
 
-    body = '';
+    parts = cell(1, numel(lines));
     for k = 1:numel(lines)
         t = lines{k};
         t = strrep(t, '&', '&amp;'); t = strrep(t, '<', '&lt;'); t = strrep(t, '>', '&gt;');
         if isempty(t), t = '&nbsp;'; end
-        body = [body '<div>' t '</div>'];
+        parts{k} = ['<div>' t '</div>'];
     end
+    body = [parts{:}];
     h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><style>' ...
          'body{margin:0;padding:8px 10px;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;color:#555}' ...
          '</style></head><body>' body '</body></html>'];
