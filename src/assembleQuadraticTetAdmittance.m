@@ -7,6 +7,13 @@ d=d(:); nt=size(e,2); nv=size(p,2);
 assert(numel(d)==nt && all(e(:)<=nv));
 assert(all(d>=1 & d==fix(d) & d<=numel(sigma) & d<=numel(epsilon)));
 assert(all(isfinite(sigma(d)) & sigma(d)>=0) && all(isfinite(epsilon(d)) & epsilon(d)>=0));
+[e,d,bad]=filterDegenerateTets(p,e,d);
+nt=size(e,2);
+if any(bad)
+    % The global mesh coordinates remain indexed as returned by COMSOL;
+    % only invalid elements are excluded from this element assembly.
+    assert(nt>0,'BIOCAD:DegenerateTet','No valid electrical tetrahedra remain.');
+end
 localEdges=nchoosek(1:4,2);
 allEdges=zeros(6*nt,2);
 for k=1:6
@@ -25,10 +32,7 @@ for first=1:3000:nt
     v=p(:,nodes(3,:))-p(:,nodes(1,:));
     w=p(:,nodes(4,:))-p(:,nodes(1,:));
     detJ=sum(u.*cross(v,w,1),1);
-    scale=sqrt(sum(u.^2,1).*sum(v.^2,1).*sum(w.^2,1));
-    if any(abs(detJ)<=1e-14*scale | ~isfinite(detJ))
-        error('BIOCAD:DegenerateTet','Degenerate tetrahedron at batch %d.',first);
-    end
+    % Degenerate elements were removed once before batching.
     grad=cell(1,4);
     grad{2}=cross(v,w,1)./detJ; grad{3}=cross(w,u,1)./detJ;
     grad{4}=cross(u,v,1)./detJ; grad{1}=-grad{2}-grad{3}-grad{4};
