@@ -271,11 +271,21 @@ function applySemanticLayout(app, selectedTab)
       try
         panel = app.RunStudy;
         w = panel.Position(3); h = panel.Position(4);
-        setPos(app.RunStudyLabel, [max(8,(min(w,220)-150)/2) h-30 150 22]);
-        setPos(app.FigCheckBox, [18 h-60 44 22]);
-        setPos(app.LogCheckBox, [108 h-60 44 22]);
-        setPos(app.PreviewallButton, [12 18 74 43]);
-        setPos(app.RunButton, [95 18 53 43]);
+        % Keep the checkboxes and their buttons on the same two columns.
+        % Previously their x positions differed, which made Preview/Run
+        % look shifted relative to Fig/Log after resizing.
+        leftX = 18;
+        rightX = 108;
+        previewW = 74;
+        runW = 53;
+        groupRight = rightX + runW;
+        titleW = 150;
+        titleX = max(8, (leftX + groupRight - titleW) / 2);
+        setPos(app.RunStudyLabel, [titleX h-30 titleW 22]);
+        setPos(app.FigCheckBox, [leftX h-60 44 22]);
+        setPos(app.LogCheckBox, [rightX h-60 44 22]);
+        setPos(app.PreviewallButton, [leftX 18 previewW 43]);
+        setPos(app.RunButton, [rightX 18 runW 43]);
         title = findall(panel, 'Tag', 'BiocadMPITitle');
         spin = findall(panel, 'Tag', 'BiocadMPIProcesses');
         lim = findall(panel, 'Tag', 'BiocadMPILimitLabel');
