@@ -7,6 +7,10 @@ function varargout = biocadSimulationUI(action, app, varargin)
             varargout{1} = loadSimulation(app, varargin{1});
         case 'studyComplete'
             syncStudyResult(app, varargin{1});
+        case 'parent'
+            varargout{1} = simulationSubtabParent(app);
+        case 'select'
+            selectSimulationSubtab(app, varargin{1});
         otherwise
             error('BIOCAD:UnknownSimulationAction', 'Unknown Simulation UI action: %s', action);
     end
@@ -92,6 +96,37 @@ function buildSimulationTab(app)
 
     % Make the new parent the default result view.
     app.MainTabGroup.SelectedTab = simulationTab;
+end
+
+function parent = simulationSubtabParent(app)
+% Return the nested group used by the Simulation page.
+    parent = app.MainTabGroup;
+    simulationTab = findall(app.MainTabGroup, 'Type', 'uitab', ...
+        'Tag', 'BiocadSimulationTab');
+    if isempty(simulationTab), return; end
+    group = findall(simulationTab(1), 'Type', 'uitabgroup', ...
+        'Tag', 'BiocadSimulationTabGroup');
+    if ~isempty(group) && isvalid(group(1))
+        parent = group(1);
+    end
+end
+
+function selectSimulationSubtab(app, child)
+% Select a Simulation subtab while keeping MainTabGroup on Simulation.
+    if isempty(child) || ~isvalid(child), return; end
+    simulationTab = findall(app.MainTabGroup, 'Type', 'uitab', ...
+        'Tag', 'BiocadSimulationTab');
+    if isempty(simulationTab), return; end
+    parent = child.Parent;
+    if isa(parent, 'matlab.ui.container.TabGroup') && ...
+            strcmp(char(parent.Tag), 'BiocadSimulationTabGroup')
+        parent.SelectedTab = child;
+        app.MainTabGroup.SelectedTab = simulationTab(1);
+    else
+        % Backward-compatible fallback for an app opened before the tabs
+        % were moved under Simulation.
+        app.MainTabGroup.SelectedTab = child;
+    end
 end
 
 function browseSimulation(app)

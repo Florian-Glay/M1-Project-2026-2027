@@ -304,7 +304,10 @@ function varargout = buildValidationTab(app, action, varargin)
     function openTwo()
         if isempty(state.runDir), return, end
         buildSimulationComparisonTab(app, 'load', state.runDir, state.savedDir);
-        app.MainTabGroup.SelectedTab = findall(app.MainTabGroup, 'Tag', 'BiocadTwoSimulations');
+        comparisonTab = findall(app.MainTabGroup, 'Tag', 'BiocadTwoSimulations');
+        if ~isempty(comparisonTab)
+            biocadSimulationUI('select', app, comparisonTab(1));
+        end
     end
 
     function busy(on)
