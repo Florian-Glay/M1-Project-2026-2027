@@ -23,14 +23,18 @@ function varargout = biocadProbeUI(action, app, varargin)
 end
 % ================================================================ layout
 function buildTab(app)
+    parent = biocadSimulationUI('parent', app);
     tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadProbeTab');
     if ~isempty(tab)
         tab = tab(1);
+        if ~isequal(tab.Parent, parent)
+            tab.Parent = parent;
+        end
         if isappdata(tab, 'BiocadProbe')
             return
         end
     else
-        tab = uitab(app.MainTabGroup, 'Title', 'Probe impedance', 'Tag', 'BiocadProbeTab');
+        tab = uitab(parent, 'Title', 'Probe impedance', 'Tag', 'BiocadProbeTab');
     end
     METHODS = {'SPICE', 'FEM', 'ANA'};
     tab.BackgroundColor = [0.9412 0.9412 0.9412];
@@ -535,7 +539,9 @@ function loadFolder(app, folder, showTab)
     runComparison(app);
     if showTab
         tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
-        app.MainTabGroup.SelectedTab = tab(1);
+        if ~isempty(tab)
+            biocadSimulationUI('select', app, tab(1));
+        end
     end
 end
 

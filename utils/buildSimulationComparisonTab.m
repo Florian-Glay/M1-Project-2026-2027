@@ -1,11 +1,23 @@
-function buildSimulationComparisonTab(app)
+function buildSimulationComparisonTab(app, varargin)
 % Independent comparison workspace: two folders, one common solver.
+    requestedLoad = nargin >= 2 && strcmpi(string(varargin{1}), 'load');
+    parent = biocadSimulationUI('parent', app);
     tab = findall(app.MainTabGroup,'Type','uitab','Tag','BiocadTwoSimulations');
     if ~isempty(tab)
         tab = tab(1);
-        if isappdata(tab, 'BiocadTwoSimulationsContext'), return; end
+        if ~isequal(tab.Parent, parent)
+            tab.Parent = parent;
+        end
+        if isappdata(tab, 'BiocadTwoSimulationsContext')
+            context = getappdata(tab, 'BiocadTwoSimulationsContext');
+            if requestedLoad && isstruct(context) && isfield(context, 'loadFolders') && ...
+                    numel(varargin) >= 3
+                context.loadFolders(varargin{2}, varargin{3});
+            end
+            return
+        end
     else
-        tab = uitab(app.MainTabGroup,'Title','Compare simulations','Tag','BiocadTwoSimulations');
+        tab = uitab(parent,'Title','Compare simulations','Tag','BiocadTwoSimulations');
     end
     tab.Title = 'Compare simulations';
     layout = uigridlayout(tab,[2 2]);
@@ -57,10 +69,12 @@ function buildSimulationComparisonTab(app)
         'ColumnName',{'Information','Value'}, ...
         'ColumnWidth',{150,'auto'}, ...
         'RowName',[]);
-    % Marker used to distinguish an empty static .mlapp tab from a fully
-    % hydrated comparison workspace on subsequent init calls.
-    setappdata(tab, 'BiocadTwoSimulationsContext', true);
     loaded = {[],[]}; result = [];
+
+    % Keep a loader callback so Validation can reuse this workspace without
+    % rebuilding the tab or asking the user to browse for both folders.
+    setappdata(tab, 'BiocadTwoSimulationsContext', ...
+        struct('loadFolders', @loadFolders));
 
     function choose(index)
         start = char(app.settings.workingDir);
@@ -75,6 +89,27 @@ function buildSimulationComparisonTab(app)
         catch ME
             method.Enable = 'off'; status.Text = ME.message;
         end
+    end
+
+    function loadFolders(folder1, folder2)
+        foldersToLoad = {char(folder1), char(folder2)};
+        clearPlots();
+        for index = 1:2
+            if ~isfolder(foldersToLoad{index})
+                status.Text = sprintf('Folder not found: %s', foldersToLoad{index});
+                return
+            end
+            try
+                loaded{index} = CompareResults(foldersToLoad{index}, 'LoadOnly', true);
+                paths{index}.Text = foldersToLoad{index};
+                paths{index}.Tooltip = foldersToLoad{index};
+            catch ME
+                loaded{index} = [];
+                status.Text = ME.message;
+                return
+            end
+        end
+        refresh();
     end
 
     function clearPlots()
