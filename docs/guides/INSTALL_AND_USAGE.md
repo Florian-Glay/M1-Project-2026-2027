@@ -206,8 +206,6 @@ Why KLU: with MPI, Xyce switches to an iterative solver above about 10,000 unkno
 
 *Section written by Nadim (15 Dec 2026).*
 
-<!-- TODO: add the team package scripts to the repository, a results table from benchmark_table.csv, and a test on Ubuntu 24.04 (SuperLU_DIST 8.2.1). -->
-
 ### 9.1 Overview
 
 This adds a second Xyce 7.10 build, with the SuperLU_DIST parallel direct solver, next to the Xyce that BIOCAD already uses. It is exact (same impedance as KLU) and about 3× faster than KLU on large circuits.
