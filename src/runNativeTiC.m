@@ -9,6 +9,25 @@ function result = runNativeTiC(app)
         'studyFrequency', struct(), 'resultFolder', '');
     biocadMaterialUI('apply', app);
     model = app.loadedModel.model;
+    runFEM = isStudySelected(app, 'Finite Elements');
+    runANA = isStudySelected(app, 'Analytical');
+
+    % The TiC path used to run the native COMSOL study unconditionally.
+    % Respect the Study selection: when FEM is unchecked, run only the
+    % requested TLM/SPICE and analytical methods.
+    if ~runFEM
+        fprintf('[BIOCAD] TiC FEM disabled: skipping native COMSOL FEM study.\n');
+        environment = biocadEnvironmentUI(app);
+        if ~environment.xyce
+            error('BIOCAD:TiCXyceUnavailable', ...
+                'TiC SPICE/ANA requires Xyce MPI. %s', environment.xyceMessage);
+        end
+        assignAndRun(app, '', []);
+        result.resultFolder = fullfile(app.settings.workingDir, ...
+            app.lastResultFolderName);
+        return
+    end
+
     voltageUnits=struct('V',1,'mV',1e-3,'nV',1e-9);
     voltageUnit=char(app.VoltageUnitDropDown.Value);
     if isfield(voltageUnits,voltageUnit)
@@ -142,9 +161,8 @@ function result = runNativeTiC(app)
     end
 
     % The TiC model has a native COMSOL study, but it can also be used by
-    % BIOCAD's TLM pipeline for SPICE and ANA. Force the analytical option
-    % here: assignAndRun always includes SPICE, and this gives calcul = 3
-    % (TLM + analytical) without running a duplicate TLM FEM study.
+    % BIOCAD's TLM pipeline for SPICE and optionally ANA.  The native FEM
+    % result is passed separately, so the TLM stage must not run FEM again.
     environment = biocadEnvironmentUI(app);
     if ~environment.xyce
         error('BIOCAD:TiCXyceUnavailable', ...
@@ -152,7 +170,11 @@ function result = runNativeTiC(app)
     end
     originalStudies = app.StudiesListBox.Value;
     restoreStudies = onCleanup(@() restoreStudySelection(app, originalStudies)); %#ok<NASGU>
-    app.StudiesListBox.Value = {'Analytical'};
+    if runANA
+        app.StudiesListBox.Value = {'Analytical'};
+    else
+        app.StudiesListBox.Value = {};
+    end
     assignAndRun(app,meshTag,result);
 
     result.resultFolder = fullfile(app.settings.workingDir, app.lastResultFolderName);
@@ -166,6 +188,11 @@ function result = runNativeTiC(app)
     % tab group. Selecting it directly in MainTabGroup raises
     % "Invalid value for SelectedTab" after an otherwise successful run.
     selectResultTab(app, 'FEM', app.FEMTab);
+end
+
+function tf = isStudySelected(app, label)
+    value = app.StudiesListBox.Value;
+    tf = any(strcmp(string(value), string(label)));
 end
 
 function restoreStudySelection(app, value)

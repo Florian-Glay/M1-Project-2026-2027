@@ -24,15 +24,20 @@ function varargout = buildValidationTab(app, action, varargin)
         [varargout{1:nargout}] = api.(action)(varargin{:});
         return
     end
-    if ~isempty(findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadValidationTab'))
-        return
+    tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadValidationTab');
+    if ~isempty(tab)
+        tab = tab(1);
+        if isappdata(tab, 'BiocadValidationApi')
+            return
+        end
+    else
+        tab = uitab(app.MainTabGroup, 'Title', 'Validation', 'Tag', 'BiocadValidationTab');
     end
 
     root = biocadRoot(app);
     cases = biocadValidationCases(root);
     state = struct('result', [], 'runDir', '', 'savedDir', '');
 
-    tab = uitab(app.MainTabGroup, 'Title', 'Validation', 'Tag', 'BiocadValidationTab');
     layout = uigridlayout(tab, [1 2]);
     layout.ColumnWidth = {300, '1x'};
 
@@ -203,7 +208,8 @@ function varargout = buildValidationTab(app, action, varargin)
         if chkANA.Value, studies{end+1} = 'Analytical'; end
         app.StudiesListBox.Value = studies;
         global tlm;
-        tlm.conf.validationFourPoint=strcmp(c.id,'case3');
+        % Both Case 3 runs (with and without double layer) measure between the probes.
+        tlm.conf.validationFourPoint=ismember(c.id,{'case3','case3dl'});
         measurementGuard=onCleanup(@clearValidationMeasurement);
         field = findall(app.ToolsPanel_Plot_STUDY, 'Tag', 'BiocadOutputName');
         field(1).Value = name;

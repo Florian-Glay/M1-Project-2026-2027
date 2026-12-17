@@ -1,0 +1,14 @@
+order,function,line,code,largest_t,exponent,share
+1,Compute,332,"status = system(commande_xyce);",82.7700330713688,1.14898945054191,90.6016476482301
+1,biocadStudyUI>executeStudy,262,"fullfile(app.settings.workingDir, app.lastResultFolderName));",1.75204910574425,0.137586876695691,1.91782617271838
+1,biocadGeometryUI>renderModel,221,"mphmesh(model,tag,'parent',ax,'facealpha',0.65);",0.627860602058496,0.0338716023163236,0.687268120224864
+1,buildComparisonTab>loadFolder,182,"drawnow",0.610771802002469,0.0285876004800379,0.668562395653361
+1,biocadGeometryUI>renderModel,218,"mphgeom(model,'geom1','parent',ax,'facemode','on','facealpha',0.35);",0.536455501758817,0.0567468450735409,0.587214364254246
+1,Read3D,161,"complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);",0.503231301649888,0.0249720052714263,0.550846524832606
+1,Read3D,144,"xyceData=readmatrix(xyceCsvName);",0.376143001233218,0.143469147548029,0.411733261405065
+1,biocadMPILimit,7,"[status, output] = system('wsl --exec nproc');",0.336243501102404,-0.00872488860884414,0.368058512005418
+1,Read3D,567,"cb=colorbar(ax); cb.Label.String='Potential (V)';",0.314215101030182,-0.00803781668692944,0.343945807593704
+1,biocadSimulationUI>loadPotentialMaps,277,"numel(x), requested(k));",0.279567400916586,NaN,0.306019778075185
+1,biocadPlotImpedance,78,"legend(axesList{k},'show','Location','best','Interpreter','none');",0.244245700800781,0.0113742184851221,0.267355975374161
+1,CompareResults>readSpiceCsv,252,"ln = fgetl(fid);",0.209768100687743,NaN,0.229616140541613
+1,biocadSimulationUI>readCsvPotential,419,"line = fgetl(fid);",0.206386700676657,NaN,0.225914795972885

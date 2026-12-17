@@ -23,15 +23,20 @@ function varargout = biocadProbeUI(action, app, varargin)
 end
 % ================================================================ layout
 function buildTab(app)
-    if ~isempty(findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab'))
-        return
+    tab = findall(app.MainTabGroup, 'Type', 'uitab', 'Tag', 'BiocadProbeTab');
+    if ~isempty(tab)
+        tab = tab(1);
+        if isappdata(tab, 'BiocadProbe')
+            return
+        end
+    else
+        tab = uitab(app.MainTabGroup, 'Title', 'Probe impedance', 'Tag', 'BiocadProbeTab');
     end
     METHODS = {'SPICE', 'FEM', 'ANA'};
-    tab = uitab(app.MainTabGroup, 'Title', 'Probe impedance', 'Tag', 'BiocadProbeTab');
     tab.BackgroundColor = [0.9412 0.9412 0.9412];
 
     main = uigridlayout(tab, [1 2]);
-    main.ColumnWidth = {260, '1x'};
+    main.ColumnWidth = {340, '1x'};
     main.Padding = [6 6 6 6];
     main.BackgroundColor = tab.BackgroundColor;
     pnl = uipanel(main, 'Title', 'Probe impedance settings');
@@ -48,15 +53,15 @@ function buildTab(app)
     h.mode = uidropdown(g, ...
         'Items', {'Auto: pt3 / pt4 if they exist', '2-point: between the electrodes', ...
                   '4-point: between two COMSOL points'}, ...
-        'ItemsData', {'auto', '2', '4'}, 'Value', '2', ...
+        'ItemsData', {'auto', '2', '4'}, 'Value', '2', 'Tag', 'BiocadProbeMode', ...
         'ValueChangedFcn', @(~,~) updateInfo(app));
     uibutton(g, 'Text', 'Read points from COMSOL model', ...
-        'ButtonPushedFcn', @(~,~) refreshPoints(app));
+        'Tag', 'BiocadReadProbes', 'ButtonPushedFcn', @(~,~) selectPoints(app));
     uilabel(g, 'Text', 'Probe A', 'FontSize', 11);
-    h.probeA = uidropdown(g, 'Items', {'(no points read)'}, 'ItemsData', {''}, ...
+    h.probeA = uidropdown(g, 'Tag', 'BiocadProbeA', 'Items', {'(no points read)'}, 'ItemsData', {''}, ...
         'ValueChangedFcn', @(~,~) updateInfo(app));
     uilabel(g, 'Text', 'Probe B', 'FontSize', 11);
-    h.probeB = uidropdown(g, 'Items', {'(no points read)'}, 'ItemsData', {''}, ...
+    h.probeB = uidropdown(g, 'Tag', 'BiocadProbeB', 'Items', {'(no points read)'}, 'ItemsData', {''}, ...
         'ValueChangedFcn', @(~,~) updateInfo(app));
     h.info = uilabel(g, 'Text', 'Load a COMSOL model, then read its points.', ...
         'WordWrap', 'on', 'FontSize', 11, 'VerticalAlignment', 'top', ...
@@ -138,14 +143,37 @@ function buildTab(app)
 end
 
 % ========================================================= COMSOL points
+function selectPoints(app)
+    h0 = handles(app);
+    try
+        if isempty(app.loadedModel.model) && ~isempty(h0.res)
+            loadAssociatedModel(app, h0.res);
+        end
+    catch
+    end
+    refreshPoints(app);
+    h = handles(app);
+    if numel(h.points) >= 2
+        h.mode.Value = '4';
+    end
+    updateInfo(app);
+end
+
 function refreshPoints(app)
     h = handles(app);
+    if isempty(h), return, end
+    previousA = h.probeA.Value;
+    previousB = h.probeB.Value;
     model = [];
     try
         model = app.loadedModel.model;
     catch
     end
     if isempty(model)
+        h.points = struct('tag', {}, 'coord', {});
+        set(h.probeA, 'Items', {'(no model loaded)'}, 'ItemsData', {''}, 'Value', '');
+        set(h.probeB, 'Items', {'(no model loaded)'}, 'ItemsData', {''}, 'Value', '');
+        store(app, h);
         h.info.Text = 'No COMSOL model loaded (File tab), so no points to list.';
         return
     end
@@ -174,6 +202,8 @@ function refreshPoints(app)
         elseif numel(data) > 1
             h.probeB.Value = data{2};
         end
+        if ismember(previousA, data), h.probeA.Value = previousA; end
+        if ismember(previousB, data), h.probeB.Value = previousB; end
     end
     store(app, h);
     updateInfo(app);
@@ -192,12 +222,18 @@ function [points, unit] = listPoints(model)
     tags = {};
     try
         t = geom.feature().tags();
-        for k = 1:numel(t), tags{end+1} = char(t(k)); end %#ok<AGROW>
+        if ischar(t) || isstring(t), t = cellstr(t); end
+        for k = 1:numel(t)
+            if iscell(t), tags{end+1} = char(t{k}); else, tags{end+1} = char(t(k)); end %#ok<AGROW>
+        end
     catch
     end
     try
         t = geom.objectNames();
-        for k = 1:numel(t), tags{end+1} = char(t(k)); end %#ok<AGROW>
+        if ischar(t) || isstring(t), t = cellstr(t); end
+        for k = 1:numel(t)
+            if iscell(t), tags{end+1} = char(t{k}); else, tags{end+1} = char(t(k)); end %#ok<AGROW>
+        end
     catch
     end
     tags = unique(tags, 'stable');
@@ -207,13 +243,101 @@ function [points, unit] = listPoints(model)
         if any(strcmpi(tag, {'pt1', 'pt2'}))
             continue   % electrode points used by the source and the sense resistor
         end
-        try
-            c = double(geom.obj(tag).getVertexCoord());
-        catch
+        c = readPointCoord(geom, tag);
+        if isempty(c)
             continue
         end
         if size(c, 2) == 1 && numel(c) == 3
             points(end + 1) = struct('tag', tag, 'coord', c(:)'); %#ok<AGROW>
+        end
+    end
+    % TiC (and similar models) create the four PU electrodes in a workplane
+    % Array.  They are 2-D geometry objects, not Point features, so enumerate
+    % the resulting objects and use their centres as probe locations.
+    puPoints = listPickupGeometryPoints(model);
+    if ~isempty(puPoints)
+        points = [points, puPoints];
+    end
+    % Some COMSOL models implement sense probes as electric terminal
+    % features instead of geometry objects.  Add those only when the PU
+    % geometry did not already provide the individual probes.
+    if isempty(puPoints)
+        try
+            ec = model.component('comp1').physics('ec');
+            ft = ec.feature().tags();
+            if ischar(ft) || isstring(ft), ft = cellstr(ft); end
+            for k = 1:numel(ft)
+                if iscell(ft), tag = char(ft{k}); else, tag = char(ft(k)); end
+                if ~startsWith(lower(tag), 'term') || any(strcmpi(tag, {'term1','term2'})), continue, end
+                points(end+1) = struct('tag', tag, 'coord', [NaN NaN NaN]); %#ok<AGROW>
+            end
+        catch
+        end
+    end
+end
+
+function points = listPickupGeometryPoints(model)
+% Return individual objects from workplanes labelled PU/pick-up/probe.
+% A TiC PU workplane contains arr1(1,1)..arr1(4,1), which must remain
+% separate so the user can choose any two of the four probes.
+    points = struct('tag', {}, 'coord', {});
+    geom = model.component('comp1').geom('geom1');
+    try, featureTags = cellstr(string(geom.feature.tags())); catch, return; end
+    for k = 1:numel(featureTags)
+        featureTag = featureTags{k};
+        try
+            feature = geom.feature(featureTag);
+            label = lower(char(feature.label()));
+            if ~(contains(label, 'pu') || contains(label, 'pick-up') || ...
+                    contains(label, 'pickup') || contains(label, 'probe'))
+                continue
+            end
+            sequence = feature.geom();
+            objectNames = cellstr(string(sequence.objectNames()));
+        catch
+            continue
+        end
+        for j = 1:numel(objectNames)
+            objectTag = objectNames{j};
+            try
+                bb = double(sequence.obj(objectTag).getBoundingBox());
+                if numel(bb) >= 6
+                    c = [mean(bb(1:2)), mean(bb(3:4)), mean(bb(5:6))];
+                elseif numel(bb) >= 4
+                    % Workplane objects expose a 2-D bounding box.  The
+                    % TiC PU workplane lies on z=0, so promote its centre
+                    % to a 3-D coordinate for the electrical mesh.
+                    c = [mean(bb(1:2)), mean(bb(3:4)), 0];
+                else
+                    continue
+                end
+                if any(~isfinite(c)), continue; end
+                tag = [featureTag '/' objectTag];
+                if ~any(strcmp({points.tag}, tag))
+                    points(end+1) = struct('tag', tag, 'coord', c); %#ok<AGROW>
+                end
+            catch
+                % Ignore workplane helper objects without a final bounding box.
+            end
+        end
+    end
+end
+
+function c = readPointCoord(geom, tag)
+% COMSOL versions expose point coordinates either through geom.obj or the
+% geometry feature.  TiC uses the latter representation for pt3/pt4.
+    c = [];
+    candidates = {tag, [tag '(1)']};
+    for k = 1:numel(candidates)
+        try
+            c = double(geom.obj(candidates{k}).getVertexCoord());
+            if ~isempty(c), return, end
+        catch
+        end
+        try
+            c = double(geom.feature(candidates{k}).getVertexCoord());
+            if ~isempty(c), return, end
+        catch
         end
     end
 end
@@ -346,9 +470,25 @@ function loadFolder(app, folder, showTab)
     if isfile(infoFile)
         h.measurement = strtrim(fileread(infoFile));
     end
+    % Older four-point runs stored probe impedance in the main CSV.
+    loadedFourPoint = false;
+    try
+        loadedFourPoint = isfield(res.params, 'electrodes') && ...
+            isequal(double(res.params.electrodes), 4);
+    catch
+    end
+    if loadedFourPoint && isempty(resP)
+        resP = res;
+        h.resP = resP;
+        h.measurement = 'four-point result stored in the main result file';
+    end
+    % A result folder is not enough to enumerate alternative probes: load
+    % the COMSOL model recorded with the study when no model is active.
+    loadAssociatedModel(app, res);
     h.showElec.Enable = 'on';
     h.showProbe.Enable = onoff(~isempty(resP));
     h.showProbe.Value = ~isempty(resP);
+    if loadedFourPoint, h.showElec.Value = false; end
     if isempty(resP)
         h.showProbe.Text = 'Between the probes (no probe results)';
     else
@@ -376,10 +516,68 @@ function loadFolder(app, folder, showTab)
         h.refDrop.Value = available{1};
     end
     store(app, h);
+    try, refreshPoints(app); catch, end
+    if loadedFourPoint
+        h = handles(app);
+        h.mode.Value = '4';
+        try
+            savedTags = cellstr(res.params.probe_tags);
+            tags = {h.points.tag};
+            if numel(savedTags) == 2 && all(ismember(savedTags, tags))
+                h.probeA.Value = savedTags{1};
+                h.probeB.Value = savedTags{2};
+            end
+        catch
+        end
+        store(app, h);
+        updateInfo(app);
+    end
     runComparison(app);
     if showTab
         tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
         app.MainTabGroup.SelectedTab = tab(1);
+    end
+end
+
+function loadAssociatedModel(app, res)
+    try
+        if ~isfield(res, 'params') || ~isstruct(res.params)
+            return
+        end
+        modelFile = '';
+        if isfield(res.params, 'model_path'), modelFile = char(res.params.model_path); end
+        if (~isfile(modelFile)) && isfield(res.params, 'model_file')
+            projectRoot = fileparts(fileparts(mfilename('fullpath')));
+            try, configuredRoot = char(app.settings.srcDir); catch, configuredRoot = ''; end
+            roots = unique({configuredRoot, projectRoot, fileparts(configuredRoot), pwd}, 'stable');
+            modelFile = '';
+            for ir = 1:numel(roots)
+                if isempty(roots{ir}), continue, end
+                candidates = {fullfile(roots{ir}, 'models', char(res.params.model_file)), ...
+                              fullfile(roots{ir}, 'model', char(res.params.model_file))};
+                hit = find(cellfun(@isfile, candidates), 1);
+                if ~isempty(hit), modelFile = candidates{hit}; break, end
+            end
+        end
+        if ~isfile(modelFile), return; end
+        current = app.loadedModel.model;
+        if ~isempty(current)
+            try
+                if strcmpi(char(app.loadedModel.path), modelFile), return, end
+            catch
+            end
+        end
+        if isempty(which('mphload'))
+            return
+        end
+        model = mphload(modelFile);
+        app.loadedModel.model = model;
+        app.loadedModel.path = modelFile;
+        [~, n, e] = fileparts(modelFile);
+        app.loadedModel.filename = [n e];
+        try, biocadElectrodeUI('refresh', app); catch, end
+    catch err
+        warning('BIOCAD:ProbeModelLoad', 'Associated COMSOL model not loaded: %s', err.message);
     end
 end
 
@@ -714,7 +912,7 @@ function updateInfo(app)
     tags = {h.points.tag};
     switch mode
         case '2'
-            h.info.Text = 'Z between the two electrodes (same as the original BIOCAD).';
+            h.info.Text = 'Electrodes only. To select two probes, choose 4-point above or click Read points from COMSOL model.';
         case 'auto'
             if all(ismember({'pt3', 'pt4'}, tags))
                 h.info.Text = 'pt3 and pt4 found: Z between pt3 and pt4 (4-point).';
@@ -743,6 +941,7 @@ end
 function applySelection(app)
 % Called just before the study runs: pass the choice to the solvers.
     global tlm %#ok<GVMIS>
+    refreshPoints(app);
     h = handles(app);
     if isempty(h)
         return
