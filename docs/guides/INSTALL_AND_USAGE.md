@@ -269,7 +269,7 @@ Run steps 1 and 7 in Windows PowerShell, the others in the Ubuntu terminal.
 
 ### 9.4 Using it: the solver benchmark
 
-The benchmark runs with the BIOCAD version on the `Adel-branch` branch. With BIOCAD open, type in MATLAB:
+The benchmark needs the BIOCAD files from the team package (9.5) copied into the repository. With BIOCAD open, type in MATLAB:
 ```matlab
 a = findall(0,'Type','figure','Name','BIOCAD'); a = a(1).RunningAppInstance;
 run_solver_benchmark
@@ -290,15 +290,15 @@ Settings that matter:
 
 ### 9.5 Files in the team package
 
-Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of the `Adel-branch` folder. The models are already in the team's GitHub repository.
+Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`. The models are already in the team's GitHub repository.
 
 | File in the zip | What it is | Where it goes |
 |---|---|---|
 | `install/build_xyce_sludist.sh` | builds Trilinos 16.1 + Xyce 7.10 with SuperLU_DIST | any WSL folder (step 4) |
 | `install/patch_rowperm.sh` | BIOCAD patch for Ubuntu's SuperLU_DIST 9 | same folder (step 5) |
 | `install/wslconfig_example.txt` | WSL memory settings | `C:\Users\<you>\.wslconfig` (step 1) |
-| `biocad/src/Compute.m` | `Compute.m` of `Adel-branch` + an optional solver override used only by the benchmark | `src/` of `Adel-branch` |
-| `biocad/run_solver_benchmark.m` | starts the benchmark | root of `Adel-branch` |
+| `biocad/src/Compute.m` | `Compute.m` with an optional solver override used only by the benchmark | `src/` |
+| `biocad/run_solver_benchmark.m` | starts the benchmark | repository root |
 | `biocad/utils/biocadBenchSolvers.m` | the three solver settings | `utils/` |
 | `biocad/utils/biocadRunSolverBench.m` | runs one netlist with every solver | `utils/` |
 | `biocad/utils/biocadBenchmarkBatch.m` | drives BIOCAD case by case | `utils/` |
@@ -306,9 +306,9 @@ Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of the `Ade
 | `biocad/utils/aggregate_bench.py` | builds the results table | `utils/` |
 | `results/benchmark_table.csv` | reference results, to compare with a new run | for reference |
 | `README.txt` | this list | |
-| `biocad/run_klu_mesh3.m` | extra pass: KLU on mesh 3 of Cases 1 to 4 (20-min cap per run) | root of `Adel-branch` |
-| `biocad/run_tic5_rerun.m` | rerun of TiC mesh 5 with longer limits (KLU 4 h, GMRES 1 h) | root of `Adel-branch` |
-| `biocad/Watch_TiC_mesh5_progress.bat` + `watch_tic5_progress.sh` | live progress window for that rerun (double-click the .bat) | root of `Adel-branch` |
+| `biocad/run_klu_mesh3.m` | extra pass: KLU on mesh 3 of Cases 1 to 4 (20-min cap per run) | repository root |
+| `biocad/run_tic5_rerun.m` | rerun of TiC mesh 5 with longer limits (KLU 4 h, GMRES 1 h) | repository root |
+| `biocad/Watch_TiC_mesh5_progress.bat` + `watch_tic5_progress.sh` | live progress window for that rerun (double-click the .bat) | repository root |
 
 With the same models, mesh densities and these files, another run gives the same impedance and errors; times depend on the laptop's CPU and memory.
 
