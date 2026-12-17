@@ -53,6 +53,13 @@ function biocadResponsiveLayout(action, app)
             % resize gesture.  Debounce those notifications and apply only
             % the last size, so controls never visibly chase intermediate
             % dimensions.
+            % The sweep tab is grid-based, so its inexpensive layout pass
+            % can run immediately while the legacy pages remain debounced.
+            enableNativeMainTab(app);
+            try
+                biocadSweepUI('layout', app);
+            catch
+            end
             requestResize(app);
         case 'resize'
             if ~isvalid(app.UIFigure), return, end
