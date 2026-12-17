@@ -204,8 +204,6 @@ Why KLU: with MPI, Xyce switches to an iterative solver above about 10,000 unkno
 
 ## 9. Optional: a second Xyce build with SuperLU_DIST (solver benchmark)
 
-*Section written by Nadim (15 Dec 2026).*
-
 ### 9.1 Overview
 
 This adds a second Xyce 7.10 build, with the SuperLU_DIST parallel direct solver, next to the Xyce that BIOCAD already uses. It is exact (same impedance as KLU) and about 3× faster than KLU on large circuits.
@@ -271,7 +269,7 @@ Run steps 1 and 7 in Windows PowerShell, the others in the Ubuntu terminal.
 
 ### 9.4 Using it: the solver benchmark
 
-The benchmark runs with the BIOCAD version on Adel's branch. With BIOCAD open, type in MATLAB:
+The benchmark runs with the BIOCAD version on the `Adel-branch` branch. With BIOCAD open, type in MATLAB:
 ```matlab
 a = findall(0,'Type','figure','Name','BIOCAD'); a = a(1).RunningAppInstance;
 run_solver_benchmark
@@ -284,7 +282,7 @@ Settings that matter:
 |---|---|---|
 | Executable | `/usr/local/xyce_mpi_sludist/bin/Xyce` | the second build |
 | Netlist options | `.OPTIONS LINSOL TYPE=SUPERLUDIST` and `.OPTIONS LINSOL-AC TYPE=SUPERLUDIST` | DC and AC solves |
-| Processes | `mpirun -n 4` | fastest in our tests; 8 was slower |
+| Processes | `mpirun -n 4` | fastest in the tests; 8 was slower |
 | `XYCE_SLUD_ROWPERM` | `NOROWPERM` | the default ordering needs an MPI feature that crashes in WSL |
 | `--mca osc ^ucx` | on | avoids an MPI abort at the end of the run |
 | `OPENBLAS_NUM_THREADS` | `1` | one thread per MPI process |
@@ -292,27 +290,27 @@ Settings that matter:
 
 ### 9.5 Files in the team package
 
-Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of Adel's branch folder. The models are already in the team's GitHub repository.
+Everything is in `BIOCAD_SuperLU_DIST_team_package.zip`, in the root of the `Adel-branch` folder. The models are already in the team's GitHub repository.
 
 | File in the zip | What it is | Where it goes |
 |---|---|---|
 | `install/build_xyce_sludist.sh` | builds Trilinos 16.1 + Xyce 7.10 with SuperLU_DIST | any WSL folder (step 4) |
 | `install/patch_rowperm.sh` | BIOCAD patch for Ubuntu's SuperLU_DIST 9 | same folder (step 5) |
 | `install/wslconfig_example.txt` | WSL memory settings | `C:\Users\<you>\.wslconfig` (step 1) |
-| `biocad/src/Compute.m` | Adel's `Compute.m` + an optional solver override used only by the benchmark | `src/` of Adel's branch |
-| `biocad/run_solver_benchmark.m` | starts the benchmark | root of Adel's branch |
+| `biocad/src/Compute.m` | `Compute.m` of `Adel-branch` + an optional solver override used only by the benchmark | `src/` of `Adel-branch` |
+| `biocad/run_solver_benchmark.m` | starts the benchmark | root of `Adel-branch` |
 | `biocad/utils/biocadBenchSolvers.m` | the three solver settings | `utils/` |
 | `biocad/utils/biocadRunSolverBench.m` | runs one netlist with every solver | `utils/` |
 | `biocad/utils/biocadBenchmarkBatch.m` | drives BIOCAD case by case | `utils/` |
 | `biocad/utils/benchshim/uigetfile.m` | loads a model without the file dialog | `utils/benchshim/` |
 | `biocad/utils/aggregate_bench.py` | builds the results table | `utils/` |
-| `results/benchmark_table.csv` | our results, to compare with yours | for reference |
+| `results/benchmark_table.csv` | reference results, to compare with a new run | for reference |
 | `README.txt` | this list | |
-| `biocad/run_klu_mesh3.m` | extra pass: KLU on mesh 3 of Cases 1 to 4 (20-min cap per run) | root of Adel's branch |
-| `biocad/run_tic5_rerun.m` | rerun of TiC mesh 5 with longer limits (KLU 4 h, GMRES 1 h) | root of Adel's branch |
-| `biocad/Watch_TiC_mesh5_progress.bat` + `watch_tic5_progress.sh` | live progress window for that rerun (double-click the .bat) | root of Adel's branch |
+| `biocad/run_klu_mesh3.m` | extra pass: KLU on mesh 3 of Cases 1 to 4 (20-min cap per run) | root of `Adel-branch` |
+| `biocad/run_tic5_rerun.m` | rerun of TiC mesh 5 with longer limits (KLU 4 h, GMRES 1 h) | root of `Adel-branch` |
+| `biocad/Watch_TiC_mesh5_progress.bat` + `watch_tic5_progress.sh` | live progress window for that rerun (double-click the .bat) | root of `Adel-branch` |
 
-With the same models, mesh densities and these files, a teammate's run gives the same impedance and errors; times depend on the laptop's CPU and memory.
+With the same models, mesh densities and these files, another run gives the same impedance and errors; times depend on the laptop's CPU and memory.
 
 ### 9.6 Troubleshooting (SuperLU_DIST build)
 
