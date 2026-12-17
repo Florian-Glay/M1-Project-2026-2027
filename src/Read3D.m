@@ -184,9 +184,15 @@ end
 
 % Open the File
 
-name1=sprintf('%s.fem',tlm.conf.Name);     % Name of the file 
-fid=fopen(name1, 'r');                     % Open the File
+tlm.sol.fem=readBodeResults(sprintf('%s.fem',tlm.conf.Name));
+FEM=isempty(tlm.sol.fem);
+if ~FEM
+    values=tlm.sol.fem;
+    Z=10.^(values(:,2)/20).*exp(1i*pi/180*values(:,3));
+    biocadPlotImpedance(app,'FEM',values(:,1),Z,tlm.var.frequence);
+end
 
+<<<<<<< HEAD
 if fid>=0       % The file exists
     
     tlineref='* Values:'; 
@@ -293,6 +299,22 @@ else
     
 end
     
+=======
+tlm.sol.ana=readBodeResults(sprintf('%s.ana',tlm.conf.Name));
+ANA=isempty(tlm.sol.ana);
+if ~ANA
+    values=tlm.sol.ana;
+    Z=10.^(values(:,2)/20).*exp(1i*pi/180*values(:,3));
+    biocadPlotImpedance(app,'ANA',values(:,1),Z,tlm.var.frequence);
+    if isfield(tlm.sol,'anaStatus') && contains(tlm.sol.anaStatus.method,'semi-analytical')
+        title(app.UIAxesMagnitude_Bode_ANA,'ANA - Semi-analytical modal RC');
+        title(app.UIAxes_Nyquist_ANA,'ANA - Semi-analytical modal RC');
+    end
+else
+    fprintf('\nANA: no valid analytical result for this geometry.\n');
+end
+
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 SPI=1; %for debug purpose vsnz 11/10/2024
 
 if SPI==0 && FEM==0
@@ -574,7 +596,16 @@ for ii=1:1:3
         firstVrCol=5;
         lastVrCol=firstVrCol+nNodes-1;
 
-        if ~isempty(xyceData) && size(xyceData,2)>=lastVrCol
+        fieldFile=[char(tlm.conf.Name) '.fields.mat'];
+        if isfield(tlm.conf,'reducedCircuit') && tlm.conf.reducedCircuit && isfile(fieldFile)
+            fields=load(fieldFile,'frequency','potentialMagnitude');
+            [~,idxFreq]=min(abs(fields.frequency-f));
+            f=fields.frequency(idxFreq);
+            tlm.var.Volt1=fields.potentialMagnitude(:,idxFreq).';
+            tlm.var.VoltSpice=tlm.var.Volt1(:);
+            fprintf('\n\t . Reconstructed full RC field at F=%g Hz (certified reduction).\n',f);
+            SPI_COU=0;
+        elseif ~isempty(xyceData) && size(xyceData,2)>=lastVrCol
             [~,idxFreq]=min(abs(xyceData(:,2)-f));
             f=xyceData(idxFreq,2);
             tlm.var.Volt1=xyceData(idxFreq,firstVrCol:lastVrCol);

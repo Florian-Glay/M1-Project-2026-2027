@@ -1,0 +1,15 @@
+order,function,line,code,largest_t,exponent,share
+1,solveRCFrequencies,85,"Y(:,k)=(G+1i*2*pi*f(k)*C)\b;",15.183805002409,1.58533263563547,51.4557851809176
+1,biocadMPILimit,7,"[status, output] = system('wsl --exec nproc');",4.98353683361206,0.213128759897458,16.8885072424763
+1,biocadStudyUI>executeStudy,262,"fullfile(app.settings.workingDir, app.lastResultFolderName));",1.78175121201723,0.0890458994562837,6.03810491486506
+1,Compute,332,"status = system(commande_xyce);",0.85525510576837,0.0166033303571801,2.89833957893415
+1,biocadSimulationUI>loadPotentialMaps,243,"method, f(index));",0.725168304890984,0.187076064484314,2.45749365923499
+1,buildComparisonTab>loadFolder,182,"drawnow",0.647483804367032,0.00684612569004912,2.19423178448007
+1,biocadGeometryUI>renderModel,221,"mphmesh(model,tag,'parent',ax,'facealpha',0.65);",0.52801940356129,0.0270676248371429,1.78938368852178
+1,biocadGeometryUI>renderModel,218,"mphgeom(model,'geom1','parent',ax,'facemode','on','facealpha',0.35);",0.474391903199593,-0.0188775958628473,1.60764761261964
+1,Read3D,161,"complex(tlm.sol.spi(:,4),tlm.sol.spi(:,5)),tlm.var.frequence);",0.462230403117568,0.00338163152520265,1.56643399484734
+1,Read3D,567,"cb=colorbar(ax); cb.Label.String='Potential (V)';",0.384994502596642,0.015063008368346,1.30469236257342
+1,Read3D,541,"Res1=griddata(tlm.var.X1,tlm.var.Y1,tlm.var.Z1,real(tlm.var.Volt1(:)),X1,Y1,Z1,'linear');",0.365587302465747,NaN,1.23892408375661
+1,biocadSimulationUI>drawPotentialMap,468,"V = griddata(x, y, z, values, X, Y, Z, 'linear');",0.238132201606111,NaN,0.806996626244804
+1,biocadPlotImpedance,78,"legend(axesList{k},'show','Location','best','Interpreter','none');",0.22621880152576,0.0129108937091354,0.766623784574904
+1,biocadSimulationUI>drawPotentialMap,461,"values = accumarray(pointIndex, values, [], @mean);",0.226116301525068,NaN,0.766276426451181

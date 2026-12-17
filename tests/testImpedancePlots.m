@@ -19,7 +19,12 @@ for k=1:numel(methods)
     ax=app.(['UIAxes_Nyquist_' method]);
     line=findobj(ax,'Type','line','DisplayName',method);
     assert(isequal(line.XData,real(Z)') && isequal(line.YData,-imag(Z)'));
+<<<<<<< HEAD
     mid=findobj(ax,'Tag','BiocadFrequency_int');
+=======
+    % Markers are hidden from legends via HandleVisibility='off'.
+    mid=findall(ax,'Tag','BiocadFrequency_int');
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     assert(mid.XData==real(Z(2)));
     labels=findall(ax,'Tag','BiocadFrequencyLabel');
     assert(any(contains(string(get(labels,'String')),'requested 350 Hz')));
@@ -27,7 +32,11 @@ for k=1:numel(methods)
     assert(strcmp(ax.YLabel.String,'-Im(Z) (ohm)'));
     assert(numel(ax.Legend.String)==1 && strcmp(ax.Legend.String{1},method));
     for role={'min','int','max'}
+<<<<<<< HEAD
         assert(numel(findobj(ax,'Tag',['BiocadFrequency_' role{1}]))==1);
+=======
+        assert(numel(findall(ax,'Tag',['BiocadFrequency_' role{1}]))==1);
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     end
     % A second run replaces annotations instead of accumulating them.
     biocadPlotImpedance(app,method,f,Z,frequency);

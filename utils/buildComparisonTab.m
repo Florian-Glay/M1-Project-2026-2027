@@ -81,6 +81,7 @@ function buildComparisonTab(app, action, varargin)
     uilabel(pnl, 'Text', 'Export formats', 'FontWeight', 'bold', ...
             'Position', [10 210 235 22]);
     fmtList = uilistbox(pnl, 'Items', FORMATS, 'Multiselect', 'on', ...
+<<<<<<< HEAD
             'Value', {'csv', 'png'}, 'Position', [10 95 235 95]);
     exportBtn = uibutton(pnl, 'push', 'Text', 'Export', 'Enable', 'off', ...
             'Position', [10 62 235 28]);
@@ -88,6 +89,22 @@ function buildComparisonTab(app, action, varargin)
     statusLabel = uilabel(pnl, 'Text', 'Run a simulation, then open this tab, or use "Browse...".', ...
             'WordWrap', 'on', 'VerticalAlignment', 'top', ...
             'FontColor', [0.4 0.4 0.4], 'Position', [10 10 235 39]);
+=======
+            'Value', {'csv', 'png'}, 'Position', [10 150 235 58]);
+    exportBtn = uibutton(pnl, 'push', 'Text', 'Export', 'Enable', 'off', ...
+            'Position', [10 118 235 26]);
+
+    uilabel(pnl, 'Text', 'Top plot', 'FontWeight', 'bold', ...
+            'Position', [10 88 235 22]);
+    viewDrop = uidropdown(pnl, ...
+            'Items', {'Bode: |Z| (dB re 1 ohm)', 'Nyquist: -Im(Z) vs Re(Z)'}, ...
+            'ItemsData', {'bode', 'nyquist'}, 'Value', 'bode', ...
+            'Position', [10 64 235 22]);
+
+    statusLabel = uilabel(pnl, 'Text', 'Run a simulation, then open this tab, or use "Browse...".', ...
+            'WordWrap', 'on', 'VerticalAlignment', 'top', ...
+            'FontColor', [0.4 0.4 0.4], 'Position', [10 6 235 52]);
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
 
     axMag   = uiaxes(tab, 'Position', [275 455 645 100]);
     axPhase = uiaxes(tab, 'Position', [275 350 645 100]);
@@ -106,7 +123,11 @@ function buildComparisonTab(app, action, varargin)
     end
 
     ctx = struct('app', app, 'tab', tab, 'title', TAB_TITLE, 'methods', {METHODS}, ...
+<<<<<<< HEAD
                  'chk', chk, 'refDrop', refDrop,'measDrop', measDrop, 'thrEdit', thrEdit, 'phaseThrEdit', phaseThrEdit, ...
+=======
+                 'chk', chk, 'refDrop', refDrop,'measDrop', measDrop, 'thrEdit', thrEdit, 'phaseThrEdit', phaseThrEdit, 'viewDrop', viewDrop, ...
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
                  'fmtList', fmtList, 'exportBtn', exportBtn, ...
                  'pathLabel', pathLabel, 'statusLabel', statusLabel, ...
                  'summaryArea', summaryArea, ...
@@ -120,6 +141,10 @@ function buildComparisonTab(app, action, varargin)
     thrEdit.ValueChangedFcn   = @(~, ~) runComparison(ctx);
     phaseThrEdit.ValueChangedFcn = @(~, ~) runComparison(ctx);
     measDrop.ValueChangedFcn  = @(~, ~) runComparison(ctx);
+<<<<<<< HEAD
+=======
+    viewDrop.ValueChangedFcn  = @(~, ~) runComparison(ctx);
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     for k = 1:numel(METHODS)
         chk.(METHODS{k}).ValueChangedFcn = @(~, ~) runComparison(ctx);
     end
@@ -198,7 +223,13 @@ function success = loadFolder(ctx, folder)
     end
     ctx.refDrop.Items = res.available;
     % The analytical solution is the reference when it exists (validation).
+<<<<<<< HEAD
     if any(strcmp(res.available, 'ANA'))
+=======
+    if any(strcmp(res.available,'FEM')) && isfield(res,'analyticalKind') && contains(res.analyticalKind,'semi-analytical')
+        ctx.refDrop.Value='FEM';
+    elseif any(strcmp(res.available, 'ANA'))
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
         ctx.refDrop.Value = 'ANA';
     elseif any(strcmp(res.available, 'FEM'))
         ctx.refDrop.Value = 'FEM';
@@ -234,7 +265,12 @@ function runComparison(ctx)
     try
         res = CompareResults(res, 'Methods', sel, 'Reference', ctx.refDrop.Value, ...
                              'Threshold', ctx.thrEdit.Value, 'PhaseThreshold', ...
+<<<<<<< HEAD
                              ctx.phaseThrEdit.Value, 'Measure', ctx.measDrop.Value, 'Axes', ctx.axs);
+=======
+                             ctx.phaseThrEdit.Value, 'Measure', ctx.measDrop.Value, ...
+                             'View', ctx.viewDrop.Value, 'Axes', ctx.axs);
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
     catch err
         uialert(ctx.app.UIFigure, err.message, ctx.title);
         return
@@ -248,6 +284,9 @@ function runComparison(ctx)
     ctx.statusLabel.Text  = sprintf('%s compared with %s as reference.', ...
                                     strjoin(setdiff(res.methods, {res.reference}, 'stable'), ', '), ...
                                     res.reference);
+    if isfield(res,'analyticalKind') && contains(res.analyticalKind,'semi-analytical')
+        ctx.statusLabel.Text=[ctx.statusLabel.Text ' ANA is a semi-analytical RC model, sharing the SPICE discretization.'];
+    end
 end
 
 function onExport(ctx)

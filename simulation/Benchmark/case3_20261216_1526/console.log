@@ -1,0 +1,2358 @@
+BIOCAD benchmark: Case 3: four-point measurement (probes), MATLAB 24.1.0.2537033 (R2024a), 10 cores
+
+===== case3_L8_P1 =====
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchA_case3_L8_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 236 �l�ments, 77 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchA_case3_L8_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.249s; connectivity 0.001s; assembly 0.046s; netlist 0.025s
+
+	 * Circuit Statistics: 184 resistances and 184 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:26:54 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchA_case3_L8_P1/BenchA_case3_L8_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  184
+       R level 1 (Resistor)                   185
+       V level 1 (Independent Voltage Source)   1
+       ------------------------------------------
+       Total Devices                          370
+***** Setting up matrix structure...
+***** Number of Unknowns = 30
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000442028 seconds
+	Total Jacobian Load Time:		9.58443e-05 seconds
+	Total Linear Solution Time:		0.000432968 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.061368 seconds
+***** Total Elapsed Run Time:            0.107425 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.096 (100.0%)        0.403 (100.0%)
+  Analysis                                   1        0.038 (39.46%)        0.061 (15.15%)
+    AC                                       1        0.038 (39.42%)        0.061 (15.14%)
+      DC Nonlinear Solve                     1        0.003 ( 3.63%)        0.003 ( 0.80%)
+        Residual                             3        0.000 ( 0.51%)        0.000 ( 0.11%)
+        Jacobian                             1        0.000 ( 0.11%)        0.000 ( 0.02%)
+        Linear Solve                         1        0.000 ( 0.49%)        0.000 ( 0.11%)
+      AC Linear Solve                       46        0.012 (12.90%)        0.011 ( 2.85%)
+        Linear Solve                        46        0.012 (12.62%)        0.011 ( 2.83%)
+  Netlist Import                             1        0.002 ( 1.97%)        0.018 ( 4.36%)
+    Parse Context                            1        0.000 ( 0.00%)        0.009 ( 2.20%)
+    Distribute Devices                       1        0.001 ( 0.97%)        0.006 ( 1.45%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.000 ( 0.42%)        0.001 ( 0.17%)
+  Late Initialization                        1        0.022 (22.95%)        0.025 ( 6.14%)
+    Global Indices                           1        0.002 ( 2.44%)        0.002 ( 0.53%)
+  Setup Matrix Structure                     1        0.002 ( 2.36%)        0.003 ( 0.64%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        1.170 (100.0%)        0.096 ( 8.23%)        0.159 (13.63%)        3.164 (100.0%)        0.388 (12.27%)        0.404 (12.76%)
+  Analysis                                   8        0.484 (41.35%)        0.038 ( 3.24%)        0.064 ( 5.45%)        0.470 (14.85%)        0.058 ( 1.85%)        0.061 ( 1.93%)
+    AC                                       8        0.484 (41.32%)        0.038 ( 3.24%)        0.064 ( 5.44%)        0.470 (14.84%)        0.058 ( 1.84%)        0.061 ( 1.93%)
+      DC Nonlinear Solve                     8        0.028 ( 2.38%)        0.003 ( 0.30%)        0.003 ( 0.30%)        0.026 ( 0.81%)        0.003 ( 0.10%)        0.003 ( 0.10%)
+        Residual                            24        0.004 ( 0.31%)        0.000 ( 0.02%)        0.001 ( 0.04%)        0.003 ( 0.10%)        0.000 (<0.01%)        0.000 ( 0.01%)
+        Jacobian                             8        0.001 ( 0.07%)        0.000 (<0.01%)        0.000 (<0.01%)        0.001 ( 0.02%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.004 ( 0.32%)        0.000 ( 0.04%)        0.000 ( 0.04%)        0.003 ( 0.11%)        0.000 ( 0.01%)        0.000 ( 0.01%)
+      AC Linear Solve                      368        0.101 ( 8.64%)        0.012 ( 1.06%)        0.013 ( 1.09%)        0.092 ( 2.92%)        0.011 ( 0.36%)        0.012 ( 0.37%)
+        Linear Solve                       368        0.100 ( 8.51%)        0.012 ( 1.04%)        0.013 ( 1.07%)        0.092 ( 2.90%)        0.011 ( 0.36%)        0.012 ( 0.36%)
+  Netlist Import                             8        0.134 (11.44%)        0.002 ( 0.16%)        0.019 ( 1.66%)        0.140 ( 4.43%)        0.017 ( 0.53%)        0.018 ( 0.57%)
+    Parse Context                            8        0.067 ( 5.69%)        0.000 ( 0.00%)        0.010 ( 0.86%)        0.071 ( 2.23%)        0.008 ( 0.25%)        0.009 ( 0.29%)
+    Distribute Devices                       8        0.046 ( 3.96%)        0.001 ( 0.08%)        0.007 ( 0.58%)        0.048 ( 1.50%)        0.006 ( 0.18%)        0.006 ( 0.20%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.003 ( 0.27%)        0.000 ( 0.02%)        0.001 ( 0.05%)        0.003 ( 0.10%)        0.000 (<0.01%)        0.001 ( 0.02%)
+  Late Initialization                        8        0.221 (18.86%)        0.022 ( 1.89%)        0.030 ( 2.53%)        0.214 ( 6.77%)        0.025 ( 0.78%)        0.027 ( 0.86%)
+    Global Indices                           8        0.037 ( 3.16%)        0.002 ( 0.20%)        0.005 ( 0.44%)        0.034 ( 1.07%)        0.002 ( 0.07%)        0.005 ( 0.15%)
+  Setup Matrix Structure                     8        0.022 ( 1.87%)        0.002 ( 0.19%)        0.003 ( 0.24%)        0.021 ( 0.65%)        0.003 ( 0.08%)        0.003 ( 0.08%)
+
+Xyce completed in 0.74 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchA_case3_L8_P1.cir.FD.csv): impedance and nodal potentials
+
+ Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines
+
+		 . The Xyce CSV file has been exploited to extract frequencies
+	 . FEM : impedance between the probes -> probe\BenchA_case3_L8_P1.fem
+	 * Generate ascii file (BenchA_case3_L8_P1.fem): 'Electrical Impedance versus Frequency'
+
+	 * Generate ascii file (BenchA_case3_L8_P1_XX.fem_cou): '2D/3D map of the Electric Potential'
+
+ Solve the problem by Analytical Method
+
+	 . ANA: impedance between the probes (d = 0.0005 m) -> probe\BenchA_case3_L8_P1.ana
+	 * Generate ascii file (BenchA_case3_L8_P1.ana): 'Electrical Impedance versus Frequency'
+ANA status: Verified full planar layers with complete electrode coverage.
+
+ Time for Geometry is: 5.231500e-03; Time for TLM is: 1.445199e+00; Time for FEM is: 1.652591e+00; Time for ANA is: 5.168770e-02
+
+ Cost: FEM 53 DOF, 1.65 s | SPICE 184 R + 184 C, Xyce 0.74 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 236 Elements, 77 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchA_case3_L8_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchA_case3_L8_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L8_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L8_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM file (BenchA_case3_L8_P1_10Hz.fem_cou) has been exploited
+
+		 . The FEM File (BenchA_case3_L8_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM file (BenchA_case3_L8_P1_10000000000Hz.fem_cou) has been exploited
+
+ ******* End PostProcessing
+A: 77 unknowns, SPICE 1.45 s (gen 0.32, solve 0.74), FEM 1.65 s
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchB_case3_L8_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 236 �l�ments, 77 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchB_case3_L8_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.283s; connectivity 0.002s; assembly 0.052s; netlist 0.025s
+
+	 * Circuit Statistics: 184 resistances and 184 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:27:07 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchB_case3_L8_P1/BenchB_case3_L8_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  184
+       R level 1 (Resistor)                   185
+       V level 1 (Independent Voltage Source)   1
+       ------------------------------------------
+       Total Devices                          370
+***** Setting up matrix structure...
+***** Number of Unknowns = 30
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000196934 seconds
+	Total Jacobian Load Time:		9.20296e-05 seconds
+	Total Linear Solution Time:		0.000370026 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.058059 seconds
+***** Total Elapsed Run Time:            0.0939572 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.099 (100.0%)        0.386 (100.0%)
+  Analysis                                   1        0.033 (33.17%)        0.058 (14.94%)
+    AC                                       1        0.033 (33.11%)        0.058 (14.93%)
+      DC Nonlinear Solve                     1        0.003 ( 3.12%)        0.003 ( 0.73%)
+        Residual                             3        0.000 ( 0.22%)        0.000 ( 0.05%)
+        Jacobian                             1        0.000 ( 0.10%)        0.000 ( 0.02%)
+        Linear Solve                         1        0.000 ( 0.41%)        0.000 ( 0.10%)
+      AC Linear Solve                       46        0.011 (10.85%)        0.010 ( 2.64%)
+        Linear Solve                        46        0.011 (10.70%)        0.010 ( 2.62%)
+  Netlist Import                             1        0.008 ( 7.99%)        0.020 ( 5.09%)
+    Parse Context                            1        0.002 ( 1.80%)        0.013 ( 3.31%)
+    Distribute Devices                       1        0.002 ( 2.47%)        0.003 ( 0.89%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.000 ( 0.36%)        0.000 ( 0.08%)
+  Late Initialization                        1        0.014 (14.20%)        0.013 ( 3.35%)
+    Global Indices                           1        0.003 ( 2.79%)        0.003 ( 0.66%)
+  Setup Matrix Structure                     1        0.002 ( 1.69%)        0.002 ( 0.40%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        1.091 (100.0%)        0.100 ( 9.17%)        0.148 (13.52%)        3.037 (100.0%)        0.374 (12.33%)        0.387 (12.74%)
+  Analysis                                   8        0.453 (41.52%)        0.033 ( 3.02%)        0.060 ( 5.51%)        0.444 (14.61%)        0.055 ( 1.82%)        0.058 ( 1.90%)
+    AC                                       8        0.453 (41.49%)        0.033 ( 3.01%)        0.060 ( 5.51%)        0.443 (14.60%)        0.055 ( 1.81%)        0.058 ( 1.90%)
+      DC Nonlinear Solve                     8        0.025 ( 2.27%)        0.003 ( 0.28%)        0.003 ( 0.28%)        0.023 ( 0.75%)        0.003 ( 0.09%)        0.003 ( 0.09%)
+        Residual                            24        0.002 ( 0.15%)        0.000 ( 0.02%)        0.000 ( 0.02%)        0.002 ( 0.05%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Jacobian                             8        0.001 ( 0.07%)        0.000 (<0.01%)        0.000 (<0.01%)        0.001 ( 0.02%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.003 ( 0.30%)        0.000 ( 0.04%)        0.000 ( 0.04%)        0.003 ( 0.10%)        0.000 ( 0.01%)        0.000 ( 0.01%)
+      AC Linear Solve                      368        0.089 ( 8.12%)        0.011 ( 0.99%)        0.011 ( 1.03%)        0.082 ( 2.68%)        0.010 ( 0.33%)        0.010 ( 0.34%)
+        Linear Solve                       368        0.088 ( 8.02%)        0.011 ( 0.97%)        0.011 ( 1.02%)        0.081 ( 2.67%)        0.010 ( 0.33%)        0.010 ( 0.34%)
+  Netlist Import                             8        0.152 (13.95%)        0.008 ( 0.73%)        0.021 ( 1.94%)        0.159 ( 5.24%)        0.020 ( 0.65%)        0.020 ( 0.66%)
+    Parse Context                            8        0.099 ( 9.10%)        0.002 ( 0.16%)        0.014 ( 1.32%)        0.104 ( 3.43%)        0.013 ( 0.42%)        0.013 ( 0.44%)
+    Distribute Devices                       8        0.029 ( 2.69%)        0.002 ( 0.22%)        0.004 ( 0.36%)        0.028 ( 0.93%)        0.003 ( 0.11%)        0.004 ( 0.12%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.002 ( 0.18%)        0.000 ( 0.00%)        0.000 ( 0.04%)        0.003 ( 0.09%)        0.000 (<0.01%)        0.000 ( 0.01%)
+  Late Initialization                        8        0.102 ( 9.39%)        0.012 ( 1.07%)        0.016 ( 1.47%)        0.116 ( 3.81%)        0.013 ( 0.43%)        0.015 ( 0.48%)
+    Global Indices                           8        0.027 ( 2.48%)        0.001 ( 0.13%)        0.005 ( 0.44%)        0.033 ( 1.08%)        0.003 ( 0.08%)        0.004 ( 0.14%)
+  Setup Matrix Structure                     8        0.012 ( 1.12%)        0.001 ( 0.10%)        0.002 ( 0.16%)        0.013 ( 0.42%)        0.002 ( 0.05%)        0.002 ( 0.05%)
+
+Xyce completed in 0.76 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchB_case3_L8_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 4.656500e-03; Time for TLM is: 1.521810e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 184 R + 184 C, Xyce 0.76 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 236 Elements, 77 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchB_case3_L8_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchB_case3_L8_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L8_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L8_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchB_case3_L8_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L8_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L8_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchC_case3_L8_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 236 �l�ments, 77 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchC_case3_L8_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.177s; connectivity 0.001s; assembly 0.042s; netlist 0.023s
+
+	 * Circuit Statistics: 184 resistances and 184 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:27:17 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchC_case3_L8_P1/BenchC_case3_L8_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  184
+       R level 1 (Resistor)                   185
+       V level 1 (Independent Voltage Source)   1
+       ------------------------------------------
+       Total Devices                          370
+***** Setting up matrix structure...
+***** Number of Unknowns = 30
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000139952 seconds
+	Total Jacobian Load Time:		9.67979e-05 seconds
+	Total Linear Solution Time:		0.000315905 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.0512841 seconds
+***** Total Elapsed Run Time:            0.0781219 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.055 (100.0%)        0.353 (100.0%)
+  Analysis                                   1        0.028 (50.92%)        0.051 (14.45%)
+    AC                                       1        0.028 (50.89%)        0.051 (14.44%)
+      DC Nonlinear Solve                     1        0.002 ( 4.05%)        0.002 ( 0.57%)
+        Residual                             3        0.000 ( 0.29%)        0.000 ( 0.04%)
+        Jacobian                             1        0.000 ( 0.19%)        0.000 ( 0.03%)
+        Linear Solve                         1        0.000 ( 0.63%)        0.000 ( 0.09%)
+      AC Linear Solve                       46        0.009 (16.88%)        0.009 ( 2.62%)
+        Linear Solve                        46        0.009 (16.62%)        0.009 ( 2.60%)
+  Netlist Import                             1        0.005 ( 8.31%)        0.013 ( 3.66%)
+    Parse Context                            1        0.001 ( 2.64%)        0.008 ( 2.36%)
+    Distribute Devices                       1        0.002 ( 3.27%)        0.003 ( 0.82%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.000 ( 0.25%)        0.000 ( 0.09%)
+  Late Initialization                        1        0.010 (19.04%)        0.011 ( 3.23%)
+    Global Indices                           1        0.000 ( 0.84%)        0.001 ( 0.29%)
+  Setup Matrix Structure                     1        0.001 ( 1.05%)        0.001 ( 0.36%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        0.741 (100.0%)        0.055 ( 7.43%)        0.113 (15.23%)        2.758 (100.0%)        0.338 (12.25%)        0.353 (12.80%)
+  Analysis                                   8        0.383 (51.74%)        0.028 ( 3.75%)        0.053 ( 7.17%)        0.392 (14.20%)        0.049 ( 1.76%)        0.051 ( 1.85%)
+    AC                                       8        0.383 (51.72%)        0.028 ( 3.75%)        0.053 ( 7.17%)        0.392 (14.19%)        0.049 ( 1.76%)        0.051 ( 1.85%)
+      DC Nonlinear Solve                     8        0.018 ( 2.37%)        0.002 ( 0.29%)        0.002 ( 0.30%)        0.016 ( 0.58%)        0.002 ( 0.07%)        0.002 ( 0.07%)
+        Residual                            24        0.001 ( 0.17%)        0.000 ( 0.02%)        0.000 ( 0.02%)        0.001 ( 0.04%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Jacobian                             8        0.001 ( 0.11%)        0.000 ( 0.01%)        0.000 ( 0.01%)        0.001 ( 0.03%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.003 ( 0.37%)        0.000 ( 0.05%)        0.000 ( 0.05%)        0.003 ( 0.09%)        0.000 ( 0.01%)        0.000 ( 0.01%)
+      AC Linear Solve                      368        0.076 (10.23%)        0.009 ( 1.19%)        0.010 ( 1.38%)        0.074 ( 2.70%)        0.009 ( 0.33%)        0.009 ( 0.34%)
+        Linear Solve                       368        0.075 (10.12%)        0.009 ( 1.18%)        0.010 ( 1.37%)        0.074 ( 2.68%)        0.009 ( 0.33%)        0.009 ( 0.34%)
+  Netlist Import                             8        0.096 (12.96%)        0.005 ( 0.61%)        0.014 ( 1.89%)        0.103 ( 3.74%)        0.013 ( 0.46%)        0.013 ( 0.47%)
+    Parse Context                            8        0.064 ( 8.67%)        0.001 ( 0.19%)        0.009 ( 1.25%)        0.067 ( 2.41%)        0.008 ( 0.29%)        0.009 ( 0.31%)
+    Distribute Devices                       8        0.020 ( 2.69%)        0.000 ( 0.00%)        0.003 ( 0.43%)        0.022 ( 0.81%)        0.003 ( 0.10%)        0.003 ( 0.11%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 ( 0.00%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.002 ( 0.24%)        0.000 ( 0.00%)        0.000 ( 0.05%)        0.002 ( 0.07%)        0.000 (<0.01%)        0.000 ( 0.01%)
+  Late Initialization                        8        0.110 (14.79%)        0.010 ( 1.40%)        0.014 ( 1.93%)        0.103 ( 3.74%)        0.011 ( 0.41%)        0.013 ( 0.48%)
+    Global Indices                           8        0.021 ( 2.84%)        0.000 ( 0.06%)        0.003 ( 0.41%)        0.020 ( 0.72%)        0.001 ( 0.04%)        0.003 ( 0.10%)
+  Setup Matrix Structure                     8        0.011 ( 1.47%)        0.001 ( 0.08%)        0.002 ( 0.20%)        0.011 ( 0.40%)        0.001 ( 0.05%)        0.001 ( 0.05%)
+
+Xyce completed in 0.75 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchC_case3_L8_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 4.953300e-03; Time for TLM is: 1.416911e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 184 R + 184 C, Xyce 0.75 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 236 Elements, 77 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchC_case3_L8_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchC_case3_L8_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L8_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L8_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchC_case3_L8_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L8_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L8_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+C: full circuit, Xyce 0.75 s
+
+===== case3_L7_P1 =====
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchA_case3_L7_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 522 �l�ments, 150 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchA_case3_L7_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.152s; connectivity 0.000s; assembly 0.001s; netlist 0.013s
+
+	 * Circuit Statistics: 445 resistances and 445 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:27:27 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchA_case3_L7_P1/BenchA_case3_L7_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  445
+       R level 1 (Resistor)                   446
+       V level 1 (Independent Voltage Source)   1
+       ------------------------------------------
+       Total Devices                          892
+***** Setting up matrix structure...
+***** Number of Unknowns = 70
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000299931 seconds
+	Total Jacobian Load Time:		0.000358105 seconds
+	Total Linear Solution Time:		0.000644922 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.0727651 seconds
+***** Total Elapsed Run Time:            0.110647 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.098 (100.0%)        0.409 (100.0%)
+  Analysis                                   1        0.048 (49.33%)        0.072 (17.72%)
+    AC                                       1        0.048 (49.32%)        0.072 (17.71%)
+      DC Nonlinear Solve                     1        0.002 ( 2.27%)        0.003 ( 0.65%)
+        Residual                             3        0.000 ( 0.21%)        0.000 ( 0.07%)
+        Jacobian                             1        0.000 ( 0.39%)        0.000 ( 0.09%)
+        Linear Solve                         1        0.001 ( 0.72%)        0.001 ( 0.16%)
+      AC Linear Solve                       46        0.025 (25.21%)        0.023 ( 5.61%)
+        Linear Solve                        46        0.024 (24.92%)        0.023 ( 5.59%)
+  Netlist Import                             1        0.011 (11.67%)        0.021 ( 5.19%)
+    Parse Context                            1        0.002 ( 2.24%)        0.011 ( 2.60%)
+    Distribute Devices                       1        0.006 ( 5.83%)        0.007 ( 1.76%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.001 ( 0.80%)        0.001 ( 0.18%)
+  Late Initialization                        1        0.014 (14.15%)        0.014 ( 3.47%)
+    Global Indices                           1        0.004 ( 4.24%)        0.004 ( 0.96%)
+  Setup Matrix Structure                     1        0.001 ( 0.68%)        0.001 ( 0.34%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        1.246 (100.0%)        0.099 ( 7.93%)        0.173 (13.86%)        3.207 (100.0%)        0.393 (12.25%)        0.409 (12.76%)
+  Analysis                                   8        0.585 (46.91%)        0.048 ( 3.89%)        0.077 ( 6.19%)        0.567 (17.69%)        0.071 ( 2.20%)        0.072 ( 2.26%)
+    AC                                       8        0.584 (46.90%)        0.048 ( 3.89%)        0.077 ( 6.19%)        0.567 (17.68%)        0.071 ( 2.20%)        0.072 ( 2.26%)
+      DC Nonlinear Solve                     8        0.021 ( 1.70%)        0.002 ( 0.18%)        0.003 ( 0.23%)        0.021 ( 0.66%)        0.003 ( 0.08%)        0.003 ( 0.08%)
+        Residual                            24        0.002 ( 0.17%)        0.000 ( 0.01%)        0.000 ( 0.03%)        0.002 ( 0.07%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Jacobian                             8        0.003 ( 0.25%)        0.000 ( 0.03%)        0.000 ( 0.03%)        0.003 ( 0.09%)        0.000 ( 0.01%)        0.000 ( 0.01%)
+        Linear Solve                         8        0.006 ( 0.45%)        0.001 ( 0.06%)        0.001 ( 0.06%)        0.005 ( 0.16%)        0.001 ( 0.02%)        0.001 ( 0.02%)
+      AC Linear Solve                      368        0.199 (15.96%)        0.025 ( 1.97%)        0.025 ( 2.00%)        0.183 ( 5.70%)        0.023 ( 0.71%)        0.023 ( 0.71%)
+        Linear Solve                       368        0.198 (15.87%)        0.024 ( 1.96%)        0.025 ( 1.99%)        0.182 ( 5.68%)        0.023 ( 0.71%)        0.023 ( 0.71%)
+  Netlist Import                             8        0.170 (13.66%)        0.011 ( 0.92%)        0.023 ( 1.87%)        0.169 ( 5.26%)        0.021 ( 0.64%)        0.021 ( 0.67%)
+    Parse Context                            8        0.083 ( 6.70%)        0.002 ( 0.18%)        0.012 ( 0.97%)        0.085 ( 2.66%)        0.010 ( 0.31%)        0.011 ( 0.35%)
+    Distribute Devices                       8        0.062 ( 4.94%)        0.006 ( 0.46%)        0.008 ( 0.66%)        0.058 ( 1.82%)        0.007 ( 0.21%)        0.008 ( 0.24%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.004 ( 0.30%)        0.000 ( 0.03%)        0.001 ( 0.06%)        0.004 ( 0.12%)        0.000 ( 0.01%)        0.001 ( 0.02%)
+  Late Initialization                        8        0.128 (10.31%)        0.013 ( 1.07%)        0.017 ( 1.36%)        0.124 ( 3.86%)        0.014 ( 0.44%)        0.016 ( 0.49%)
+    Global Indices                           8        0.046 ( 3.66%)        0.004 ( 0.33%)        0.006 ( 0.48%)        0.042 ( 1.31%)        0.004 ( 0.12%)        0.005 ( 0.17%)
+  Setup Matrix Structure                     8        0.011 ( 0.86%)        0.001 ( 0.05%)        0.002 ( 0.12%)        0.011 ( 0.35%)        0.001 ( 0.04%)        0.001 ( 0.04%)
+
+Xyce completed in 0.76 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchA_case3_L7_P1.cir.FD.csv): impedance and nodal potentials
+
+ Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines
+
+		 . The Xyce CSV file has been exploited to extract frequencies
+	 . FEM : impedance between the probes -> probe\BenchA_case3_L7_P1.fem
+	 * Generate ascii file (BenchA_case3_L7_P1.fem): 'Electrical Impedance versus Frequency'
+
+	 * Generate ascii file (BenchA_case3_L7_P1_XX.fem_cou): '2D/3D map of the Electric Potential'
+
+ Solve the problem by Analytical Method
+
+	 . ANA: impedance between the probes (d = 0.0005 m) -> probe\BenchA_case3_L7_P1.ana
+	 * Generate ascii file (BenchA_case3_L7_P1.ana): 'Electrical Impedance versus Frequency'
+ANA status: Verified full planar layers with complete electrode coverage.
+
+ Time for Geometry is: 3.301600e-03; Time for TLM is: 1.323984e+00; Time for FEM is: 1.347721e+00; Time for ANA is: 5.493090e-02
+
+ Cost: FEM 109 DOF, 1.35 s | SPICE 445 R + 445 C, Xyce 0.76 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 522 Elements, 150 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchA_case3_L7_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchA_case3_L7_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L7_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L7_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM file (BenchA_case3_L7_P1_10Hz.fem_cou) has been exploited
+
+		 . The FEM File (BenchA_case3_L7_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM file (BenchA_case3_L7_P1_10000000000Hz.fem_cou) has been exploited
+
+ ******* End PostProcessing
+A: 150 unknowns, SPICE 1.32 s (gen 0.17, solve 0.76), FEM 1.35 s
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchB_case3_L7_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 522 �l�ments, 150 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchB_case3_L7_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.184s; connectivity 0.001s; assembly 0.039s; netlist 0.024s
+
+	 * Circuit Statistics: 445 resistances and 445 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:27:39 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchB_case3_L7_P1/BenchB_case3_L7_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  445
+       R level 1 (Resistor)                   446
+       V level 1 (Independent Voltage Source)   1
+       ------------------------------------------
+       Total Devices                          892
+***** Setting up matrix structure...
+***** Number of Unknowns = 70
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000221014 seconds
+	Total Jacobian Load Time:		0.000106812 seconds
+	Total Linear Solution Time:		0.000550985 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.068398 seconds
+***** Total Elapsed Run Time:            0.103793 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.087 (100.0%)        0.376 (100.0%)
+  Analysis                                   1        0.043 (49.84%)        0.068 (18.15%)
+    AC                                       1        0.043 (49.80%)        0.068 (18.14%)
+      DC Nonlinear Solve                     1        0.003 ( 2.97%)        0.002 ( 0.63%)
+        Residual                             3        0.000 ( 0.28%)        0.000 ( 0.06%)
+        Jacobian                             1        0.000 ( 0.14%)        0.000 ( 0.03%)
+        Linear Solve                         1        0.001 ( 0.69%)        0.001 ( 0.15%)
+      AC Linear Solve                       46        0.022 (25.21%)        0.023 ( 6.07%)
+        Linear Solve                        46        0.022 (25.02%)        0.023 ( 6.04%)
+  Netlist Import                             1        0.005 ( 5.69%)        0.020 ( 5.29%)
+    Parse Context                            1        0.002 ( 2.20%)        0.011 ( 2.80%)
+    Distribute Devices                       1        0.000 ( 0.25%)        0.006 ( 1.65%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.000 ( 0.45%)        0.001 ( 0.16%)
+  Late Initialization                        1        0.012 (14.30%)        0.012 ( 3.30%)
+    Global Indices                           1        0.001 ( 1.51%)        0.002 ( 0.54%)
+  Setup Matrix Structure                     1        0.002 ( 2.16%)        0.002 ( 0.46%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        1.021 (100.0%)        0.088 ( 8.58%)        0.140 (13.75%)        2.947 (100.0%)        0.361 (12.24%)        0.376 (12.77%)
+  Analysis                                   8        0.550 (53.85%)        0.043 ( 4.25%)        0.072 ( 7.09%)        0.533 (18.07%)        0.066 ( 2.25%)        0.068 ( 2.31%)
+    AC                                       8        0.549 (53.82%)        0.043 ( 4.25%)        0.072 ( 7.09%)        0.532 (18.06%)        0.066 ( 2.25%)        0.068 ( 2.31%)
+      DC Nonlinear Solve                     8        0.021 ( 2.02%)        0.002 ( 0.24%)        0.003 ( 0.25%)        0.019 ( 0.64%)        0.002 ( 0.08%)        0.002 ( 0.08%)
+        Residual                            24        0.002 ( 0.18%)        0.000 ( 0.02%)        0.000 ( 0.02%)        0.002 ( 0.06%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Jacobian                             8        0.001 ( 0.09%)        0.000 ( 0.01%)        0.000 ( 0.01%)        0.001 ( 0.03%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.005 ( 0.47%)        0.001 ( 0.06%)        0.001 ( 0.06%)        0.004 ( 0.15%)        0.001 ( 0.02%)        0.001 ( 0.02%)
+      AC Linear Solve                      368        0.197 (19.26%)        0.022 ( 2.15%)        0.025 ( 2.45%)        0.183 ( 6.20%)        0.023 ( 0.77%)        0.023 ( 0.78%)
+        Linear Solve                       368        0.196 (19.17%)        0.022 ( 2.13%)        0.025 ( 2.44%)        0.182 ( 6.18%)        0.023 ( 0.77%)        0.023 ( 0.77%)
+  Netlist Import                             8        0.156 (15.25%)        0.005 ( 0.49%)        0.022 ( 2.13%)        0.158 ( 5.37%)        0.020 ( 0.66%)        0.020 ( 0.68%)
+    Parse Context                            8        0.082 ( 8.00%)        0.002 ( 0.19%)        0.012 ( 1.14%)        0.084 ( 2.84%)        0.010 ( 0.35%)        0.011 ( 0.36%)
+    Distribute Devices                       8        0.049 ( 4.82%)        0.000 ( 0.02%)        0.007 ( 0.70%)        0.051 ( 1.73%)        0.006 ( 0.21%)        0.007 ( 0.22%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.004 ( 0.43%)        0.000 ( 0.04%)        0.001 ( 0.09%)        0.004 ( 0.14%)        0.000 ( 0.01%)        0.001 ( 0.03%)
+  Late Initialization                        8        0.124 (12.17%)        0.012 ( 1.22%)        0.016 ( 1.57%)        0.115 ( 3.90%)        0.012 ( 0.42%)        0.015 ( 0.50%)
+    Global Indices                           8        0.033 ( 3.27%)        0.001 ( 0.13%)        0.005 ( 0.46%)        0.031 ( 1.07%)        0.002 ( 0.07%)        0.004 ( 0.14%)
+  Setup Matrix Structure                     8        0.015 ( 1.48%)        0.002 ( 0.18%)        0.002 ( 0.18%)        0.014 ( 0.47%)        0.002 ( 0.06%)        0.002 ( 0.06%)
+
+Xyce completed in 0.75 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchB_case3_L7_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 3.803400e-03; Time for TLM is: 1.403144e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 445 R + 445 C, Xyce 0.75 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 522 Elements, 150 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchB_case3_L7_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchB_case3_L7_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L7_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L7_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchB_case3_L7_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L7_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L7_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchC_case3_L7_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 522 �l�ments, 150 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchC_case3_L7_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.181s; connectivity 0.001s; assembly 0.044s; netlist 0.029s
+
+	 * Circuit Statistics: 445 resistances and 445 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:27:48 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchC_case3_L7_P1/BenchC_case3_L7_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  445
+       R level 1 (Resistor)                   446
+       V level 1 (Independent Voltage Source)   1
+       ------------------------------------------
+       Total Devices                          892
+***** Setting up matrix structure...
+***** Number of Unknowns = 70
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000431061 seconds
+	Total Jacobian Load Time:		0.000279903 seconds
+	Total Linear Solution Time:		0.000634193 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.0704849 seconds
+***** Total Elapsed Run Time:            0.107436 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.111 (100.0%)        0.391 (100.0%)
+  Analysis                                   1        0.052 (46.49%)        0.070 (17.99%)
+    AC                                       1        0.052 (46.45%)        0.070 (17.98%)
+      DC Nonlinear Solve                     1        0.004 ( 3.76%)        0.004 ( 0.98%)
+        Residual                             3        0.000 ( 0.43%)        0.000 ( 0.11%)
+        Jacobian                             1        0.000 ( 0.28%)        0.000 ( 0.07%)
+        Linear Solve                         1        0.001 ( 0.62%)        0.001 ( 0.16%)
+      AC Linear Solve                       46        0.026 (23.76%)        0.024 ( 6.17%)
+        Linear Solve                        46        0.026 (23.60%)        0.024 ( 6.15%)
+  Netlist Import                             1        0.011 ( 9.53%)        0.021 ( 5.36%)
+    Parse Context                            1        0.002 ( 1.97%)        0.011 ( 2.85%)
+    Distribute Devices                       1        0.005 ( 4.75%)        0.007 ( 1.78%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.001 ( 0.77%)        0.001 ( 0.20%)
+  Late Initialization                        1        0.015 (13.37%)        0.014 ( 3.48%)
+    Global Indices                           1        0.002 ( 1.87%)        0.002 ( 0.49%)
+  Setup Matrix Structure                     1        0.002 ( 1.71%)        0.002 ( 0.45%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        1.111 (100.0%)        0.112 (10.05%)        0.152 (13.64%)        3.060 (100.0%)        0.373 (12.20%)        0.392 (12.80%)
+  Analysis                                   8        0.568 (51.08%)        0.052 ( 4.65%)        0.074 ( 6.65%)        0.544 (17.79%)        0.068 ( 2.21%)        0.070 ( 2.30%)
+    AC                                       8        0.567 (51.05%)        0.052 ( 4.64%)        0.074 ( 6.64%)        0.544 (17.78%)        0.068 ( 2.21%)        0.070 ( 2.30%)
+      DC Nonlinear Solve                     8        0.033 ( 3.00%)        0.004 ( 0.37%)        0.004 ( 0.38%)        0.031 ( 1.00%)        0.004 ( 0.12%)        0.004 ( 0.13%)
+        Residual                            24        0.004 ( 0.34%)        0.000 ( 0.04%)        0.000 ( 0.04%)        0.003 ( 0.11%)        0.000 ( 0.01%)        0.000 ( 0.01%)
+        Jacobian                             8        0.002 ( 0.22%)        0.000 ( 0.03%)        0.000 ( 0.03%)        0.002 ( 0.07%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.006 ( 0.50%)        0.001 ( 0.06%)        0.001 ( 0.06%)        0.005 ( 0.17%)        0.001 ( 0.02%)        0.001 ( 0.02%)
+      AC Linear Solve                      368        0.211 (18.99%)        0.026 ( 2.33%)        0.026 ( 2.38%)        0.194 ( 6.33%)        0.024 ( 0.79%)        0.024 ( 0.79%)
+        Linear Solve                       368        0.210 (18.90%)        0.026 ( 2.32%)        0.026 ( 2.37%)        0.193 ( 6.31%)        0.024 ( 0.79%)        0.024 ( 0.79%)
+  Netlist Import                             8        0.168 (15.08%)        0.011 ( 0.95%)        0.023 ( 2.06%)        0.166 ( 5.44%)        0.020 ( 0.66%)        0.021 ( 0.69%)
+    Parse Context                            8        0.085 ( 7.66%)        0.002 ( 0.20%)        0.012 ( 1.10%)        0.087 ( 2.86%)        0.010 ( 0.34%)        0.011 ( 0.36%)
+    Distribute Devices                       8        0.058 ( 5.23%)        0.005 ( 0.48%)        0.008 ( 0.71%)        0.055 ( 1.81%)        0.007 ( 0.22%)        0.007 ( 0.23%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.005 ( 0.43%)        0.000 ( 0.03%)        0.001 ( 0.08%)        0.005 ( 0.15%)        0.000 ( 0.01%)        0.001 ( 0.03%)
+  Late Initialization                        8        0.130 (11.72%)        0.015 ( 1.34%)        0.017 ( 1.49%)        0.120 ( 3.92%)        0.014 ( 0.44%)        0.015 ( 0.50%)
+    Global Indices                           8        0.029 ( 2.59%)        0.002 ( 0.19%)        0.004 ( 0.36%)        0.027 ( 0.87%)        0.002 ( 0.06%)        0.004 ( 0.12%)
+  Setup Matrix Structure                     8        0.017 ( 1.49%)        0.002 ( 0.17%)        0.002 ( 0.19%)        0.015 ( 0.50%)        0.002 ( 0.06%)        0.002 ( 0.06%)
+
+Xyce completed in 0.75 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchC_case3_L7_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 3.783400e-03; Time for TLM is: 1.435031e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 445 R + 445 C, Xyce 0.75 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 522 Elements, 150 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchC_case3_L7_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchC_case3_L7_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L7_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L7_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchC_case3_L7_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L7_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L7_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+C: full circuit, Xyce 0.75 s
+
+===== case3_L6_P1 =====
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchA_case3_L6_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 1789 �l�ments, 425 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchA_case3_L6_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.114s; connectivity 0.000s; assembly 0.002s; netlist 0.015s
+
+	 * Circuit Statistics: 1679 resistances and 1679 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:27:59 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchA_case3_L6_P1/BenchA_case3_L6_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  1679
+       R level 1 (Resistor)                   1680
+       V level 1 (Independent Voltage Source)    1
+       -------------------------------------------
+       Total Devices                          3360
+***** Setting up matrix structure...
+***** Number of Unknowns = 254
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.00048089 seconds
+	Total Jacobian Load Time:		0.00058794 seconds
+	Total Linear Solution Time:		0.00189805 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.263444 seconds
+***** Total Elapsed Run Time:            0.33896 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.316 (100.0%)        0.612 (100.0%)
+  Analysis                                   1        0.241 (76.31%)        0.263 (43.00%)
+    AC                                       1        0.241 (76.30%)        0.263 (42.99%)
+      DC Nonlinear Solve                     1        0.005 ( 1.58%)        0.005 ( 0.85%)
+        Residual                             3        0.000 ( 0.14%)        0.000 ( 0.08%)
+        Jacobian                             1        0.000 ( 0.13%)        0.001 ( 0.10%)
+        Linear Solve                         1        0.002 ( 0.66%)        0.002 ( 0.31%)
+      AC Linear Solve                       46        0.194 (61.36%)        0.188 (30.78%)
+        Linear Solve                        46        0.194 (61.29%)        0.188 (30.76%)
+  Netlist Import                             1        0.029 ( 9.32%)        0.052 ( 8.49%)
+    Parse Context                            1        0.006 ( 1.78%)        0.022 ( 3.55%)
+    Distribute Devices                       1        0.017 ( 5.49%)        0.024 ( 3.96%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.003 ( 0.84%)        0.002 ( 0.40%)
+  Late Initialization                        1        0.022 ( 6.91%)        0.021 ( 3.37%)
+    Global Indices                           1        0.004 ( 1.18%)        0.003 ( 0.56%)
+  Setup Matrix Structure                     1        0.003 ( 1.04%)        0.003 ( 0.51%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        3.023 (100.0%)        0.317 (10.48%)        0.394 (13.02%)        4.832 (100.0%)        0.595 (12.32%)        0.613 (12.68%)
+  Analysis                                   8        2.231 (73.78%)        0.241 ( 7.97%)        0.284 ( 9.41%)        2.088 (43.22%)        0.261 ( 5.40%)        0.263 ( 5.45%)
+    AC                                       8        2.230 (73.77%)        0.241 ( 7.97%)        0.284 ( 9.41%)        2.088 (43.21%)        0.261 ( 5.40%)        0.263 ( 5.44%)
+      DC Nonlinear Solve                     8        0.044 ( 1.45%)        0.005 ( 0.17%)        0.006 ( 0.19%)        0.042 ( 0.86%)        0.005 ( 0.11%)        0.005 ( 0.11%)
+        Residual                            24        0.004 ( 0.13%)        0.000 ( 0.01%)        0.001 ( 0.02%)        0.004 ( 0.08%)        0.000 (<0.01%)        0.000 ( 0.01%)
+        Jacobian                             8        0.004 ( 0.13%)        0.000 ( 0.01%)        0.001 ( 0.02%)        0.005 ( 0.10%)        0.001 ( 0.01%)        0.001 ( 0.01%)
+        Linear Solve                         8        0.017 ( 0.55%)        0.002 ( 0.07%)        0.002 ( 0.07%)        0.015 ( 0.31%)        0.002 ( 0.04%)        0.002 ( 0.04%)
+      AC Linear Solve                      368        1.632 (53.99%)        0.194 ( 6.41%)        0.206 ( 6.80%)        1.507 (31.18%)        0.188 ( 3.90%)        0.188 ( 3.90%)
+        Linear Solve                       368        1.630 (53.93%)        0.194 ( 6.40%)        0.205 ( 6.79%)        1.506 (31.17%)        0.188 ( 3.89%)        0.188 ( 3.90%)
+  Netlist Import                             8        0.417 (13.78%)        0.029 ( 0.97%)        0.057 ( 1.88%)        0.415 ( 8.60%)        0.052 ( 1.07%)        0.052 ( 1.08%)
+    Parse Context                            8        0.168 ( 5.54%)        0.006 ( 0.19%)        0.024 ( 0.79%)        0.174 ( 3.60%)        0.021 ( 0.44%)        0.022 ( 0.45%)
+    Distribute Devices                       8        0.200 ( 6.61%)        0.017 ( 0.57%)        0.027 ( 0.89%)        0.195 ( 4.04%)        0.024 ( 0.50%)        0.025 ( 0.51%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.018 ( 0.61%)        0.002 ( 0.05%)        0.003 ( 0.09%)        0.017 ( 0.35%)        0.002 ( 0.03%)        0.002 ( 0.05%)
+  Late Initialization                        8        0.194 ( 6.42%)        0.022 ( 0.72%)        0.025 ( 0.82%)        0.179 ( 3.71%)        0.021 ( 0.43%)        0.023 ( 0.47%)
+    Global Indices                           8        0.045 ( 1.50%)        0.004 ( 0.12%)        0.006 ( 0.20%)        0.042 ( 0.86%)        0.003 ( 0.07%)        0.006 ( 0.12%)
+  Setup Matrix Structure                     8        0.027 ( 0.88%)        0.003 ( 0.10%)        0.003 ( 0.11%)        0.025 ( 0.51%)        0.003 ( 0.06%)        0.003 ( 0.06%)
+
+Xyce completed in 0.97 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchA_case3_L6_P1.cir.FD.csv): impedance and nodal potentials
+
+ Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines
+
+		 . The Xyce CSV file has been exploited to extract frequencies
+	 . FEM : impedance between the probes -> probe\BenchA_case3_L6_P1.fem
+	 * Generate ascii file (BenchA_case3_L6_P1.fem): 'Electrical Impedance versus Frequency'
+
+	 * Generate ascii file (BenchA_case3_L6_P1_XX.fem_cou): '2D/3D map of the Electric Potential'
+
+ Solve the problem by Analytical Method
+
+	 . ANA: impedance between the probes (d = 0.0005 m) -> probe\BenchA_case3_L6_P1.ana
+	 * Generate ascii file (BenchA_case3_L6_P1.ana): 'Electrical Impedance versus Frequency'
+ANA status: Verified full planar layers with complete electrode coverage.
+
+ Time for Geometry is: 2.913800e-03; Time for TLM is: 1.515831e+00; Time for FEM is: 1.538055e+00; Time for ANA is: 7.893550e-02
+
+ Cost: FEM 333 DOF, 1.54 s | SPICE 1679 R + 1679 C, Xyce 0.97 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 1789 Elements, 425 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchA_case3_L6_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchA_case3_L6_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L6_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L6_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM file (BenchA_case3_L6_P1_10Hz.fem_cou) has been exploited
+
+		 . The FEM File (BenchA_case3_L6_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM file (BenchA_case3_L6_P1_10000000000Hz.fem_cou) has been exploited
+
+ ******* End PostProcessing
+A: 425 unknowns, SPICE 1.52 s (gen 0.13, solve 0.97), FEM 1.54 s
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchB_case3_L6_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 1789 �l�ments, 425 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchB_case3_L6_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.225s; connectivity 0.001s; assembly 0.045s; netlist 0.030s
+
+	 * Circuit Statistics: 1679 resistances and 1679 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:28:11 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchB_case3_L6_P1/BenchB_case3_L6_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  1679
+       R level 1 (Resistor)                   1680
+       V level 1 (Independent Voltage Source)    1
+       -------------------------------------------
+       Total Devices                          3360
+***** Setting up matrix structure...
+***** Number of Unknowns = 254
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.00052309 seconds
+	Total Jacobian Load Time:		0.000452042 seconds
+	Total Linear Solution Time:		0.00205612 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.281686 seconds
+***** Total Elapsed Run Time:            0.350246 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.332 (100.0%)        0.641 (100.0%)
+  Analysis                                   1        0.245 (73.68%)        0.282 (43.96%)
+    AC                                       1        0.245 (73.67%)        0.282 (43.95%)
+      DC Nonlinear Solve                     1        0.006 ( 1.82%)        0.006 ( 0.86%)
+        Residual                             3        0.001 ( 0.17%)        0.001 ( 0.08%)
+        Jacobian                             1        0.000 ( 0.15%)        0.000 ( 0.07%)
+        Linear Solve                         1        0.002 ( 0.68%)        0.002 ( 0.32%)
+      AC Linear Solve                       46        0.196 (58.93%)        0.203 (31.67%)
+        Linear Solve                        46        0.195 (58.86%)        0.203 (31.66%)
+  Netlist Import                             1        0.025 ( 7.54%)        0.045 ( 6.96%)
+    Parse Context                            1        0.003 ( 0.89%)        0.019 ( 2.90%)
+    Distribute Devices                       1        0.014 ( 4.27%)        0.019 ( 2.93%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.002 ( 0.67%)        0.002 ( 0.32%)
+  Late Initialization                        1        0.023 ( 6.96%)        0.021 ( 3.30%)
+    Global Indices                           1        0.004 ( 1.20%)        0.004 ( 0.57%)
+  Setup Matrix Structure                     1        0.002 ( 0.71%)        0.002 ( 0.34%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        3.248 (100.0%)        0.332 (10.23%)        0.426 (13.12%)        5.063 (100.0%)        0.623 (12.30%)        0.641 (12.65%)
+  Analysis                                   8        2.373 (73.08%)        0.245 ( 7.53%)        0.305 ( 9.40%)        2.240 (44.24%)        0.280 ( 5.53%)        0.282 ( 5.56%)
+    AC                                       8        2.373 (73.07%)        0.245 ( 7.53%)        0.305 ( 9.40%)        2.239 (44.23%)        0.280 ( 5.52%)        0.282 ( 5.56%)
+      DC Nonlinear Solve                     8        0.045 ( 1.37%)        0.002 ( 0.07%)        0.006 ( 0.19%)        0.044 ( 0.88%)        0.006 ( 0.11%)        0.006 ( 0.11%)
+        Residual                            24        0.004 ( 0.13%)        0.000 (<0.01%)        0.001 ( 0.02%)        0.004 ( 0.08%)        0.001 ( 0.01%)        0.001 ( 0.01%)
+        Jacobian                             8        0.003 ( 0.10%)        0.000 ( 0.00%)        0.000 ( 0.02%)        0.004 ( 0.07%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.018 ( 0.54%)        0.002 ( 0.05%)        0.002 ( 0.07%)        0.017 ( 0.33%)        0.002 ( 0.04%)        0.002 ( 0.04%)
+      AC Linear Solve                      368        1.743 (53.67%)        0.196 ( 6.02%)        0.221 ( 6.82%)        1.623 (32.05%)        0.203 ( 4.01%)        0.203 ( 4.01%)
+        Linear Solve                       368        1.741 (53.62%)        0.195 ( 6.02%)        0.221 ( 6.81%)        1.622 (32.04%)        0.203 ( 4.00%)        0.203 ( 4.01%)
+  Netlist Import                             8        0.342 (10.52%)        0.025 ( 0.77%)        0.049 ( 1.50%)        0.357 ( 7.06%)        0.044 ( 0.87%)        0.045 ( 0.89%)
+    Parse Context                            8        0.145 ( 4.45%)        0.003 ( 0.09%)        0.021 ( 0.63%)        0.149 ( 2.95%)        0.018 ( 0.35%)        0.019 ( 0.37%)
+    Distribute Devices                       8        0.148 ( 4.55%)        0.014 ( 0.44%)        0.021 ( 0.64%)        0.151 ( 2.98%)        0.018 ( 0.36%)        0.019 ( 0.38%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.016 ( 0.49%)        0.000 ( 0.01%)        0.003 ( 0.09%)        0.018 ( 0.36%)        0.002 ( 0.03%)        0.004 ( 0.08%)
+  Late Initialization                        8        0.197 ( 6.06%)        0.023 ( 0.71%)        0.025 ( 0.77%)        0.181 ( 3.58%)        0.021 ( 0.42%)        0.023 ( 0.45%)
+    Global Indices                           8        0.045 ( 1.39%)        0.004 ( 0.12%)        0.006 ( 0.19%)        0.041 ( 0.82%)        0.004 ( 0.07%)        0.006 ( 0.11%)
+  Setup Matrix Structure                     8        0.019 ( 0.60%)        0.002 ( 0.07%)        0.002 ( 0.08%)        0.018 ( 0.35%)        0.002 ( 0.04%)        0.002 ( 0.04%)
+
+Xyce completed in 1.09 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchB_case3_L6_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 4.321200e-03; Time for TLM is: 1.784662e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 1679 R + 1679 C, Xyce 1.09 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 1789 Elements, 425 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchB_case3_L6_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchB_case3_L6_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L6_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L6_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchB_case3_L6_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L6_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L6_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchC_case3_L6_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 1789 �l�ments, 425 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchC_case3_L6_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.197s; connectivity 0.001s; assembly 0.044s; netlist 0.033s
+
+	 * Circuit Statistics: 1679 resistances and 1679 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:28:21 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchC_case3_L6_P1/BenchC_case3_L6_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  1679
+       R level 1 (Resistor)                   1680
+       V level 1 (Independent Voltage Source)    1
+       -------------------------------------------
+       Total Devices                          3360
+***** Setting up matrix structure...
+***** Number of Unknowns = 254
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000691891 seconds
+	Total Jacobian Load Time:		0.000359058 seconds
+	Total Linear Solution Time:		0.00217104 seconds
+
+
+***** Total Simulation Solvers Run Time: 0.299496 seconds
+***** Total Elapsed Run Time:            0.382837 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        0.338 (100.0%)        0.661 (100.0%)
+  Analysis                                   1        0.267 (78.88%)        0.299 (45.26%)
+    AC                                       1        0.267 (78.86%)        0.299 (45.25%)
+      DC Nonlinear Solve                     1        0.007 ( 2.10%)        0.007 ( 1.02%)
+        Residual                             3        0.001 ( 0.23%)        0.001 ( 0.11%)
+        Jacobian                             1        0.000 ( 0.12%)        0.000 ( 0.05%)
+        Linear Solve                         1        0.002 ( 0.70%)        0.002 ( 0.33%)
+      AC Linear Solve                       46        0.210 (62.19%)        0.208 (31.38%)
+        Linear Solve                        46        0.210 (62.10%)        0.207 (31.36%)
+  Netlist Import                             1        0.019 ( 5.57%)        0.056 ( 8.53%)
+    Parse Context                            1        0.003 ( 0.95%)        0.028 ( 4.25%)
+    Distribute Devices                       1        0.012 ( 3.65%)        0.021 ( 3.22%)
+    Verify Devices                           1        0.000 ( 0.00%)        0.000 (<0.01%)
+    Instantiate                              1        0.000 ( 0.00%)        0.002 ( 0.28%)
+  Late Initialization                        1        0.024 ( 7.19%)        0.023 ( 3.40%)
+    Global Indices                           1        0.004 ( 1.05%)        0.003 ( 0.49%)
+  Setup Matrix Structure                     1        0.003 ( 0.97%)        0.003 ( 0.46%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8        3.459 (100.0%)        0.339 ( 9.79%)        0.464 (13.41%)        5.227 (100.0%)        0.646 (12.36%)        0.662 (12.67%)
+  Analysis                                   8        2.521 (72.88%)        0.267 ( 7.71%)        0.324 ( 9.36%)        2.378 (45.49%)        0.297 ( 5.68%)        0.299 ( 5.73%)
+    AC                                       8        2.520 (72.86%)        0.267 ( 7.70%)        0.324 ( 9.36%)        2.377 (45.48%)        0.297 ( 5.68%)        0.299 ( 5.73%)
+      DC Nonlinear Solve                     8        0.053 ( 1.53%)        0.003 ( 0.09%)        0.007 ( 0.21%)        0.054 ( 1.04%)        0.007 ( 0.13%)        0.007 ( 0.13%)
+        Residual                            24        0.005 ( 0.16%)        0.000 (<0.01%)        0.001 ( 0.02%)        0.005 ( 0.10%)        0.001 ( 0.01%)        0.001 ( 0.01%)
+        Jacobian                             8        0.003 ( 0.09%)        0.000 (<0.01%)        0.000 ( 0.01%)        0.003 ( 0.05%)        0.000 (<0.01%)        0.000 (<0.01%)
+        Linear Solve                         8        0.019 ( 0.53%)        0.002 ( 0.06%)        0.002 ( 0.07%)        0.017 ( 0.33%)        0.002 ( 0.04%)        0.002 ( 0.04%)
+      AC Linear Solve                      368        1.791 (51.78%)        0.210 ( 6.08%)        0.227 ( 6.55%)        1.661 (31.77%)        0.208 ( 3.97%)        0.208 ( 3.97%)
+        Linear Solve                       368        1.789 (51.71%)        0.210 ( 6.07%)        0.226 ( 6.54%)        1.660 (31.75%)        0.207 ( 3.97%)        0.207 ( 3.97%)
+  Netlist Import                             8        0.438 (12.65%)        0.019 ( 0.54%)        0.062 ( 1.79%)        0.453 ( 8.67%)        0.056 ( 1.08%)        0.057 ( 1.09%)
+    Parse Context                            8        0.218 ( 6.29%)        0.003 ( 0.09%)        0.031 ( 0.90%)        0.228 ( 4.37%)        0.028 ( 0.54%)        0.029 ( 0.55%)
+    Distribute Devices                       8        0.167 ( 4.84%)        0.012 ( 0.36%)        0.023 ( 0.67%)        0.170 ( 3.25%)        0.021 ( 0.40%)        0.021 ( 0.41%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 ( 0.00%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.017 ( 0.50%)        0.000 ( 0.00%)        0.003 ( 0.08%)        0.018 ( 0.34%)        0.002 ( 0.03%)        0.003 ( 0.05%)
+  Late Initialization                        8        0.216 ( 6.25%)        0.024 ( 0.70%)        0.028 ( 0.81%)        0.203 ( 3.88%)        0.023 ( 0.43%)        0.026 ( 0.49%)
+    Global Indices                           8        0.054 ( 1.56%)        0.004 ( 0.10%)        0.008 ( 0.22%)        0.050 ( 0.95%)        0.003 ( 0.06%)        0.007 ( 0.13%)
+  Setup Matrix Structure                     8        0.026 ( 0.76%)        0.003 ( 0.10%)        0.003 ( 0.10%)        0.024 ( 0.46%)        0.003 ( 0.06%)        0.003 ( 0.06%)
+
+Xyce completed in 1.09 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchC_case3_L6_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 3.686900e-03; Time for TLM is: 1.838298e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 1679 R + 1679 C, Xyce 1.09 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 1789 Elements, 425 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchC_case3_L6_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchC_case3_L6_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L6_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L6_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchC_case3_L6_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L6_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L6_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+C: full circuit, Xyce 1.09 s
+
+===== case3_L5_P1 =====
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchA_case3_L5_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 5849 �l�ments, 1209 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchA_case3_L5_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.132s; connectivity 0.000s; assembly 0.007s; netlist 0.033s
+
+	 * Circuit Statistics: 6029 resistances and 6029 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:28:33 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchA_case3_L5_P1/BenchA_case3_L5_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                   6029
+       R level 1 (Resistor)                    6030
+       V level 1 (Independent Voltage Source)     1
+       --------------------------------------------
+       Total Devices                          12060
+***** Setting up matrix structure...
+***** Number of Unknowns = 890
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000808954 seconds
+	Total Jacobian Load Time:		0.00116491 seconds
+	Total Linear Solution Time:		0.0165079 seconds
+
+
+***** Total Simulation Solvers Run Time: 3.63925 seconds
+***** Total Elapsed Run Time:            4.09406 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        3.913 (100.0%)        4.396 (100.0%)
+  Analysis                                   1        3.707 (94.73%)        3.639 (82.77%)
+    AC                                       1        3.707 (94.72%)        3.639 (82.77%)
+      DC Nonlinear Solve                     1        0.008 ( 0.21%)        0.023 ( 0.53%)
+        Residual                             3        0.000 (<0.01%)        0.001 ( 0.02%)
+        Jacobian                             1        0.000 ( 0.00%)        0.001 ( 0.03%)
+        Linear Solve                         1        0.007 ( 0.18%)        0.017 ( 0.38%)
+      AC Linear Solve                       46        3.554 (90.81%)        3.399 (77.32%)
+        Linear Solve                        46        3.553 (90.80%)        3.399 (77.32%)
+  Netlist Import                             1        0.103 ( 2.64%)        0.368 ( 8.37%)
+    Parse Context                            1        0.020 ( 0.51%)        0.169 ( 3.85%)
+    Distribute Devices                       1        0.064 ( 1.64%)        0.177 ( 4.02%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.010 ( 0.26%)        0.010 ( 0.22%)
+  Late Initialization                        1        0.076 ( 1.95%)        0.070 ( 1.60%)
+    Global Indices                           1        0.021 ( 0.54%)        0.019 ( 0.44%)
+  Setup Matrix Structure                     1        0.009 ( 0.23%)        0.008 ( 0.19%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8       35.327 (100.0%)        3.914 (11.08%)        4.497 (12.73%)       35.076 (100.0%)        4.376 (12.48%)        4.397 (12.54%)
+  Analysis                                   8       31.424 (88.95%)        3.707 (10.49%)        3.965 (11.22%)       29.083 (82.91%)        3.635 (10.36%)        3.639 (10.37%)
+    AC                                       8       31.421 (88.94%)        3.707 (10.49%)        3.965 (11.22%)       29.080 (82.91%)        3.635 (10.36%)        3.639 (10.37%)
+      DC Nonlinear Solve                     8        0.163 ( 0.46%)        0.008 ( 0.02%)        0.025 ( 0.07%)        0.185 ( 0.53%)        0.023 ( 0.07%)        0.023 ( 0.07%)
+        Residual                            24        0.003 (<0.01%)        0.000 (<0.01%)        0.001 (<0.01%)        0.007 ( 0.02%)        0.001 (<0.01%)        0.001 (<0.01%)
+        Jacobian                             8        0.009 ( 0.03%)        0.000 ( 0.00%)        0.001 (<0.01%)        0.009 ( 0.03%)        0.001 (<0.01%)        0.001 (<0.01%)
+        Linear Solve                         8        0.133 ( 0.38%)        0.007 ( 0.02%)        0.018 ( 0.05%)        0.132 ( 0.38%)        0.017 ( 0.05%)        0.017 ( 0.05%)
+      AC Linear Solve                      368       29.508 (83.53%)        3.554 (10.06%)        3.708 (10.50%)       27.195 (77.53%)        3.399 ( 9.69%)        3.400 ( 9.69%)
+        Linear Solve                       368       29.505 (83.52%)        3.553 (10.06%)        3.708 (10.50%)       27.194 (77.53%)        3.399 ( 9.69%)        3.399 ( 9.69%)
+  Netlist Import                             8        2.845 ( 8.05%)        0.103 ( 0.29%)        0.396 ( 1.12%)        2.944 ( 8.39%)        0.368 ( 1.05%)        0.368 ( 1.05%)
+    Parse Context                            8        1.308 ( 3.70%)        0.020 ( 0.06%)        0.185 ( 0.52%)        1.355 ( 3.86%)        0.169 ( 0.48%)        0.169 ( 0.48%)
+    Distribute Devices                       8        1.388 ( 3.93%)        0.064 ( 0.18%)        0.192 ( 0.54%)        1.410 ( 4.02%)        0.176 ( 0.50%)        0.177 ( 0.50%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.064 ( 0.18%)        0.003 (<0.01%)        0.011 ( 0.03%)        0.083 ( 0.24%)        0.010 ( 0.03%)        0.011 ( 0.03%)
+  Late Initialization                        8        0.725 ( 2.05%)        0.076 ( 0.22%)        0.093 ( 0.26%)        0.669 ( 1.91%)        0.070 ( 0.20%)        0.086 ( 0.24%)
+    Global Indices                           8        0.285 ( 0.81%)        0.021 ( 0.06%)        0.038 ( 0.11%)        0.262 ( 0.75%)        0.019 ( 0.06%)        0.035 ( 0.10%)
+  Setup Matrix Structure                     8        0.067 ( 0.19%)        0.005 ( 0.01%)        0.009 ( 0.03%)        0.066 ( 0.19%)        0.008 ( 0.02%)        0.008 ( 0.02%)
+
+Xyce completed in 5.11 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchA_case3_L5_P1.cir.FD.csv): impedance and nodal potentials
+
+ Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines
+
+		 . The Xyce CSV file has been exploited to extract frequencies
+	 . FEM : impedance between the probes -> probe\BenchA_case3_L5_P1.fem
+	 * Generate ascii file (BenchA_case3_L5_P1.fem): 'Electrical Impedance versus Frequency'
+
+	 * Generate ascii file (BenchA_case3_L5_P1_XX.fem_cou): '2D/3D map of the Electric Potential'
+
+ Solve the problem by Analytical Method
+
+	 . ANA: impedance between the probes (d = 0.0005 m) -> probe\BenchA_case3_L5_P1.ana
+	 * Generate ascii file (BenchA_case3_L5_P1.ana): 'Electrical Impedance versus Frequency'
+ANA status: Verified full planar layers with complete electrode coverage.
+
+ Time for Geometry is: 3.328700e-03; Time for TLM is: 5.773607e+00; Time for FEM is: 2.160920e+00; Time for ANA is: 1.069146e-01
+
+ Cost: FEM 1041 DOF, 2.16 s | SPICE 6029 R + 6029 C, Xyce 5.11 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 5849 Elements, 1209 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchA_case3_L5_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchA_case3_L5_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L5_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L5_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM file (BenchA_case3_L5_P1_10Hz.fem_cou) has been exploited
+
+		 . The FEM File (BenchA_case3_L5_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM file (BenchA_case3_L5_P1_10000000000Hz.fem_cou) has been exploited
+
+ ******* End PostProcessing
+A: 1209 unknowns, SPICE 5.77 s (gen 0.17, solve 5.11), FEM 2.16 s
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchB_case3_L5_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 5849 �l�ments, 1209 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchB_case3_L5_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.223s; connectivity 0.001s; assembly 0.061s; netlist 0.054s
+
+	 * Circuit Statistics: 6029 resistances and 6029 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:28:50 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchB_case3_L5_P1/BenchB_case3_L5_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                   6029
+       R level 1 (Resistor)                    6030
+       V level 1 (Independent Voltage Source)     1
+       --------------------------------------------
+       Total Devices                          12060
+***** Setting up matrix structure...
+***** Number of Unknowns = 890
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.00114989 seconds
+	Total Jacobian Load Time:		0.000965118 seconds
+	Total Linear Solution Time:		0.0120668 seconds
+
+
+***** Total Simulation Solvers Run Time: 3.63642 seconds
+***** Total Elapsed Run Time:            3.83615 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        3.849 (100.0%)        4.121 (100.0%)
+  Analysis                                   1        3.687 (95.79%)        3.636 (88.25%)
+    AC                                       1        3.686 (95.78%)        3.636 (88.24%)
+      DC Nonlinear Solve                     1        0.015 ( 0.40%)        0.018 ( 0.45%)
+        Residual                             3        0.001 ( 0.03%)        0.001 ( 0.03%)
+        Jacobian                             1        0.001 ( 0.03%)        0.001 ( 0.02%)
+        Linear Solve                         1        0.009 ( 0.23%)        0.012 ( 0.29%)
+      AC Linear Solve                       46        3.538 (91.92%)        3.407 (82.69%)
+        Linear Solve                        46        3.537 (91.91%)        3.407 (82.69%)
+  Netlist Import                             1        0.068 ( 1.76%)        0.145 ( 3.52%)
+    Parse Context                            1        0.013 ( 0.34%)        0.062 ( 1.50%)
+    Distribute Devices                       1        0.042 ( 1.10%)        0.063 ( 1.53%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.008 ( 0.21%)        0.008 ( 0.18%)
+  Late Initialization                        1        0.056 ( 1.47%)        0.053 ( 1.28%)
+    Global Indices                           1        0.013 ( 0.33%)        0.012 ( 0.28%)
+  Setup Matrix Structure                     1        0.007 ( 0.19%)        0.007 ( 0.16%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8       33.291 (100.0%)        3.850 (11.56%)        4.219 (12.67%)       32.888 (100.0%)        4.104 (12.48%)        4.121 (12.53%)
+  Analysis                                   8       31.420 (94.38%)        3.687 (11.07%)        3.962 (11.90%)       29.062 (88.37%)        3.632 (11.04%)        3.636 (11.06%)
+    AC                                       8       31.417 (94.37%)        3.686 (11.07%)        3.962 (11.90%)       29.059 (88.36%)        3.632 (11.04%)        3.636 (11.06%)
+      DC Nonlinear Solve                     8        0.155 ( 0.47%)        0.015 ( 0.05%)        0.020 ( 0.06%)        0.147 ( 0.45%)        0.018 ( 0.06%)        0.018 ( 0.06%)
+        Residual                            24        0.010 ( 0.03%)        0.001 (<0.01%)        0.001 (<0.01%)        0.009 ( 0.03%)        0.001 (<0.01%)        0.001 (<0.01%)
+        Jacobian                             8        0.008 ( 0.02%)        0.001 (<0.01%)        0.001 (<0.01%)        0.008 ( 0.02%)        0.001 (<0.01%)        0.001 (<0.01%)
+        Linear Solve                         8        0.101 ( 0.30%)        0.009 ( 0.03%)        0.013 ( 0.04%)        0.097 ( 0.29%)        0.012 ( 0.04%)        0.012 ( 0.04%)
+      AC Linear Solve                      368       29.556 (88.78%)        3.538 (10.63%)        3.717 (11.17%)       27.260 (82.89%)        3.407 (10.36%)        3.407 (10.36%)
+        Linear Solve                       368       29.553 (88.77%)        3.537 (10.62%)        3.717 (11.16%)       27.258 (82.88%)        3.407 (10.36%)        3.407 (10.36%)
+  Netlist Import                             8        1.121 ( 3.37%)        0.068 ( 0.20%)        0.158 ( 0.47%)        1.158 ( 3.52%)        0.145 ( 0.44%)        0.145 ( 0.44%)
+    Parse Context                            8        0.478 ( 1.44%)        0.013 ( 0.04%)        0.067 ( 0.20%)        0.494 ( 1.50%)        0.062 ( 0.19%)        0.062 ( 0.19%)
+    Distribute Devices                       8        0.508 ( 1.53%)        0.042 ( 0.13%)        0.070 ( 0.21%)        0.511 ( 1.55%)        0.063 ( 0.19%)        0.064 ( 0.20%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.063 ( 0.19%)        0.004 ( 0.01%)        0.009 ( 0.03%)        0.062 ( 0.19%)        0.007 ( 0.02%)        0.008 ( 0.03%)
+  Late Initialization                        8        0.468 ( 1.41%)        0.056 ( 0.17%)        0.059 ( 0.18%)        0.430 ( 1.31%)        0.053 ( 0.16%)        0.054 ( 0.16%)
+    Global Indices                           8        0.113 ( 0.34%)        0.013 ( 0.04%)        0.015 ( 0.05%)        0.104 ( 0.31%)        0.012 ( 0.04%)        0.014 ( 0.04%)
+  Setup Matrix Structure                     8        0.057 ( 0.17%)        0.007 ( 0.02%)        0.007 ( 0.02%)        0.052 ( 0.16%)        0.007 ( 0.02%)        0.007 ( 0.02%)
+
+Xyce completed in 4.92 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchB_case3_L5_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 4.251400e-03; Time for TLM is: 5.744634e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 6029 R + 6029 C, Xyce 4.92 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 5849 Elements, 1209 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchB_case3_L5_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchB_case3_L5_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L5_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L5_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchB_case3_L5_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L5_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L5_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchC_case3_L5_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 5849 �l�ments, 1209 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchC_case3_L5_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.181s; connectivity 0.001s; assembly 0.051s; netlist 0.055s
+
+	 * Circuit Statistics: 6029 resistances and 6029 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:29:08 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchC_case3_L5_P1/BenchC_case3_L5_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                   6029
+       R level 1 (Resistor)                    6030
+       V level 1 (Independent Voltage Source)     1
+       --------------------------------------------
+       Total Devices                          12060
+***** Setting up matrix structure...
+***** Number of Unknowns = 890
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.000834703 seconds
+	Total Jacobian Load Time:		0.000975847 seconds
+	Total Linear Solution Time:		0.0101621 seconds
+
+
+***** Total Simulation Solvers Run Time: 3.23888 seconds
+***** Total Elapsed Run Time:            3.441 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1        3.505 (100.0%)        3.737 (100.0%)
+  Analysis                                   1        3.317 (94.66%)        3.238 (86.65%)
+    AC                                       1        3.317 (94.65%)        3.238 (86.64%)
+      DC Nonlinear Solve                     1        0.012 ( 0.35%)        0.015 ( 0.40%)
+        Residual                             3        0.001 ( 0.03%)        0.001 ( 0.02%)
+        Jacobian                             1        0.001 ( 0.03%)        0.001 ( 0.03%)
+        Linear Solve                         1        0.007 ( 0.20%)        0.010 ( 0.27%)
+      AC Linear Solve                       46        3.182 (90.80%)        3.022 (80.86%)
+        Linear Solve                        46        3.182 (90.78%)        3.022 (80.86%)
+  Netlist Import                             1        0.099 ( 2.81%)        0.150 ( 4.02%)
+    Parse Context                            1        0.020 ( 0.58%)        0.056 ( 1.50%)
+    Distribute Devices                       1        0.060 ( 1.71%)        0.074 ( 1.97%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.009 ( 0.24%)        0.008 ( 0.21%)
+  Late Initialization                        1        0.052 ( 1.49%)        0.048 ( 1.28%)
+    Global Indices                           1        0.010 ( 0.29%)        0.009 ( 0.25%)
+  Setup Matrix Structure                     1        0.007 ( 0.20%)        0.006 ( 0.17%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8       29.897 (100.0%)        3.505 (11.72%)        3.776 (12.63%)       29.805 (100.0%)        3.717 (12.47%)        3.738 (12.54%)
+  Analysis                                   8       27.937 (93.44%)        3.317 (11.10%)        3.524 (11.79%)       25.872 (86.80%)        3.233 (10.85%)        3.238 (10.87%)
+    AC                                       8       27.935 (93.44%)        3.317 (11.10%)        3.524 (11.79%)       25.870 (86.80%)        3.233 (10.85%)        3.238 (10.86%)
+      DC Nonlinear Solve                     8        0.127 ( 0.42%)        0.012 ( 0.04%)        0.017 ( 0.06%)        0.121 ( 0.41%)        0.015 ( 0.05%)        0.015 ( 0.05%)
+        Residual                            24        0.008 ( 0.03%)        0.001 (<0.01%)        0.001 (<0.01%)        0.007 ( 0.02%)        0.001 (<0.01%)        0.001 (<0.01%)
+        Jacobian                             8        0.008 ( 0.03%)        0.001 (<0.01%)        0.001 (<0.01%)        0.008 ( 0.03%)        0.001 (<0.01%)        0.001 (<0.01%)
+        Linear Solve                         8        0.085 ( 0.28%)        0.007 ( 0.02%)        0.011 ( 0.04%)        0.081 ( 0.27%)        0.010 ( 0.03%)        0.010 ( 0.03%)
+      AC Linear Solve                      368       26.242 (87.77%)        3.182 (10.64%)        3.297 (11.03%)       24.177 (81.12%)        3.022 (10.14%)        3.022 (10.14%)
+        Linear Solve                       368       26.239 (87.76%)        3.182 (10.64%)        3.297 (11.03%)       24.176 (81.11%)        3.022 (10.14%)        3.022 (10.14%)
+  Netlist Import                             8        1.191 ( 3.98%)        0.099 ( 0.33%)        0.162 ( 0.54%)        1.204 ( 4.04%)        0.150 ( 0.50%)        0.151 ( 0.51%)
+    Parse Context                            8        0.448 ( 1.50%)        0.020 ( 0.07%)        0.061 ( 0.21%)        0.449 ( 1.51%)        0.056 ( 0.19%)        0.056 ( 0.19%)
+    Distribute Devices                       8        0.600 ( 2.01%)        0.060 ( 0.20%)        0.080 ( 0.27%)        0.585 ( 1.96%)        0.072 ( 0.24%)        0.074 ( 0.25%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.052 ( 0.17%)        0.002 (<0.01%)        0.010 ( 0.03%)        0.066 ( 0.22%)        0.007 ( 0.02%)        0.010 ( 0.03%)
+  Late Initialization                        8        0.429 ( 1.43%)        0.051 ( 0.17%)        0.055 ( 0.18%)        0.400 ( 1.34%)        0.048 ( 0.16%)        0.050 ( 0.17%)
+    Global Indices                           8        0.099 ( 0.33%)        0.010 ( 0.03%)        0.014 ( 0.05%)        0.091 ( 0.30%)        0.009 ( 0.03%)        0.013 ( 0.04%)
+  Setup Matrix Structure                     8        0.055 ( 0.19%)        0.007 ( 0.02%)        0.007 ( 0.02%)        0.051 ( 0.17%)        0.006 ( 0.02%)        0.006 ( 0.02%)
+
+Xyce completed in 4.36 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchC_case3_L5_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 3.955400e-03; Time for TLM is: 5.087841e+00
+
+ Cost: FEM NaN DOF, NaN s | SPICE 6029 R + 6029 C, Xyce 4.36 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 5849 Elements, 1209 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchC_case3_L5_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchC_case3_L5_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L5_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L5_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchC_case3_L5_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L5_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L5_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+C: full circuit, Xyce 4.36 s
+
+===== case3_L4_P1 =====
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchA_case3_L4_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 23496 �l�ments, 4467 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchA_case3_L4_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.105s; connectivity 0.000s; assembly 0.017s; netlist 0.084s
+
+	 * Circuit Statistics: 23476 resistances and 23476 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:29:20 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchA_case3_L4_P1/BenchA_case3_L4_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  23476
+       R level 1 (Resistor)                   23477
+       V level 1 (Independent Voltage Source)     1
+       --------------------------------------------
+       Total Devices                          46954
+***** Setting up matrix structure...
+***** Number of Unknowns = 3419
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.00580478 seconds
+	Total Jacobian Load Time:		0.00336695 seconds
+	Total Linear Solution Time:		0.237342 seconds
+
+
+***** Total Simulation Solvers Run Time: 81.2252 seconds
+***** Total Elapsed Run Time:            82.0676 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1     1:20.386 (100.0%)     1:22.383 (100.0%)
+  Analysis                                   1     1:19.693 (99.14%)     1:21.225 (98.59%)
+    AC                                       1     1:19.690 (99.13%)     1:21.222 (98.59%)
+      DC Nonlinear Solve                     1        0.271 ( 0.34%)        0.257 ( 0.31%)
+        Residual                             3        0.006 (<0.01%)        0.006 (<0.01%)
+        Jacobian                             1        0.004 (<0.01%)        0.003 (<0.01%)
+        Linear Solve                         1        0.250 ( 0.31%)        0.237 ( 0.29%)
+      AC Linear Solve                       46     1:18.960 (98.23%)     1:20.359 (97.54%)
+        Linear Solve                        46     1:18.960 (98.23%)     1:20.359 (97.54%)
+  Netlist Import                             1        0.380 ( 0.47%)        0.585 ( 0.71%)
+    Parse Context                            1        0.052 ( 0.06%)        0.187 ( 0.23%)
+    Distribute Devices                       1        0.249 ( 0.31%)        0.322 ( 0.39%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.042 ( 0.05%)        0.039 ( 0.05%)
+  Late Initialization                        1        0.271 ( 0.34%)        0.253 ( 0.31%)
+    Global Indices                           1        0.087 ( 0.11%)        0.080 ( 0.10%)
+  Setup Matrix Structure                     1        0.030 ( 0.04%)        0.028 ( 0.03%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8    11:02.072 (100.0%)     1:20.387 (12.14%)     1:23.124 (12.56%)    10:58.929 (100.0%)     1:22.356 (12.50%)     1:22.384 (12.50%)
+  Analysis                                   8    10:54.709 (98.89%)     1:19.693 (12.04%)     1:22.162 (12.41%)    10:49.720 (98.60%)     1:21.213 (12.33%)     1:21.225 (12.33%)
+    AC                                       8    10:54.681 (98.88%)     1:19.690 (12.04%)     1:22.158 (12.41%)    10:49.694 (98.60%)     1:21.210 (12.32%)     1:21.222 (12.33%)
+      DC Nonlinear Solve                     8        2.227 ( 0.34%)        0.271 ( 0.04%)        0.280 ( 0.04%)        2.054 ( 0.31%)        0.257 ( 0.04%)        0.257 ( 0.04%)
+        Residual                            24        0.051 (<0.01%)        0.006 (<0.01%)        0.006 (<0.01%)        0.046 (<0.01%)        0.006 (<0.01%)        0.006 (<0.01%)
+        Jacobian                             8        0.031 (<0.01%)        0.004 (<0.01%)        0.004 (<0.01%)        0.028 (<0.01%)        0.003 (<0.01%)        0.004 (<0.01%)
+        Linear Solve                         8        2.058 ( 0.31%)        0.250 ( 0.04%)        0.259 ( 0.04%)        1.899 ( 0.29%)        0.237 ( 0.04%)        0.237 ( 0.04%)
+      AC Linear Solve                      368    10:47.536 (97.80%)     1:18.960 (11.93%)     1:21.239 (12.27%)    10:42.871 (97.56%)     1:20.359 (12.20%)     1:20.359 (12.20%)
+        Linear Solve                       368    10:47.532 (97.80%)     1:18.960 (11.93%)     1:21.239 (12.27%)    10:42.870 (97.56%)     1:20.359 (12.20%)     1:20.359 (12.20%)
+  Netlist Import                             8        4.664 ( 0.70%)        0.380 ( 0.06%)        0.623 ( 0.09%)        4.683 ( 0.71%)        0.585 ( 0.09%)        0.586 ( 0.09%)
+    Parse Context                            8        1.477 ( 0.22%)        0.052 (<0.01%)        0.204 ( 0.03%)        1.498 ( 0.23%)        0.187 ( 0.03%)        0.187 ( 0.03%)
+    Distribute Devices                       8        2.625 ( 0.40%)        0.249 ( 0.04%)        0.348 ( 0.05%)        2.579 ( 0.39%)        0.321 ( 0.05%)        0.324 ( 0.05%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.291 ( 0.04%)        0.025 (<0.01%)        0.043 (<0.01%)        0.326 ( 0.05%)        0.038 (<0.01%)        0.044 (<0.01%)
+  Late Initialization                        8        2.208 ( 0.33%)        0.271 ( 0.04%)        0.279 ( 0.04%)        2.041 ( 0.31%)        0.253 ( 0.04%)        0.256 ( 0.04%)
+    Global Indices                           8        0.735 ( 0.11%)        0.087 ( 0.01%)        0.095 ( 0.01%)        0.674 ( 0.10%)        0.080 ( 0.01%)        0.087 ( 0.01%)
+  Setup Matrix Structure                     8        0.243 ( 0.04%)        0.030 (<0.01%)        0.030 (<0.01%)        0.223 ( 0.03%)        0.028 (<0.01%)        0.028 (<0.01%)
+
+Xyce completed in 83.77 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchA_case3_L4_P1.cir.FD.csv): impedance and nodal potentials
+
+ Solve the problem by Finite Element Method using COMSOL MULTIPHYSICS routines
+
+		 . The Xyce CSV file has been exploited to extract frequencies
+	 . FEM : impedance between the probes -> probe\BenchA_case3_L4_P1.fem
+	 * Generate ascii file (BenchA_case3_L4_P1.fem): 'Electrical Impedance versus Frequency'
+
+	 * Generate ascii file (BenchA_case3_L4_P1_XX.fem_cou): '2D/3D map of the Electric Potential'
+
+ Solve the problem by Analytical Method
+
+	 . ANA: impedance between the probes (d = 0.0005 m) -> probe\BenchA_case3_L4_P1.ana
+	 * Generate ascii file (BenchA_case3_L4_P1.ana): 'Electrical Impedance versus Frequency'
+ANA status: Verified full planar layers with complete electrode coverage.
+
+ Time for Geometry is: 2.553100e-03; Time for TLM is: 8.435026e+01; Time for FEM is: 3.965975e+00; Time for ANA is: 2.051756e-01
+
+ Cost: FEM 3754 DOF, 3.97 s | SPICE 23476 R + 23476 C, Xyce 83.77 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 23496 Elements, 4467 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchA_case3_L4_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchA_case3_L4_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L4_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchA_case3_L4_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM file (BenchA_case3_L4_P1_10Hz.fem_cou) has been exploited
+
+		 . The FEM File (BenchA_case3_L4_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM file (BenchA_case3_L4_P1_10000000000Hz.fem_cou) has been exploited
+
+ ******* End PostProcessing
+A: 4467 unknowns, SPICE 84.35 s (gen 0.21, solve 83.77), FEM 3.97 s
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchB_case3_L4_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 23496 �l�ments, 4467 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchB_case3_L4_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.273s; connectivity 0.001s; assembly 0.077s; netlist 0.105s
+
+	 * Circuit Statistics: 23476 resistances and 23476 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:31:00 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchB_case3_L4_P1/BenchB_case3_L4_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  23476
+       R level 1 (Resistor)                   23477
+       V level 1 (Independent Voltage Source)     1
+       --------------------------------------------
+       Total Devices                          46954
+***** Setting up matrix structure...
+***** Number of Unknowns = 3419
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.00228214 seconds
+	Total Jacobian Load Time:		0.00320101 seconds
+	Total Linear Solution Time:		0.18981 seconds
+
+
+***** Total Simulation Solvers Run Time: 80.3042 seconds
+***** Total Elapsed Run Time:            81.1041 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1     1:19.367 (100.0%)     1:21.389 (100.0%)
+  Analysis                                   1     1:18.779 (99.26%)     1:20.304 (98.67%)
+    AC                                       1     1:18.779 (99.26%)     1:20.302 (98.66%)
+      DC Nonlinear Solve                     1        0.210 ( 0.26%)        0.203 ( 0.25%)
+        Residual                             3        0.002 (<0.01%)        0.002 (<0.01%)
+        Jacobian                             1        0.003 (<0.01%)        0.003 (<0.01%)
+        Linear Solve                         1        0.198 ( 0.25%)        0.190 ( 0.23%)
+      AC Linear Solve                       46     1:18.119 (98.43%)     1:19.504 (97.68%)
+        Linear Solve                        46     1:18.119 (98.43%)     1:19.504 (97.68%)
+  Netlist Import                             1        0.365 ( 0.46%)        0.599 ( 0.74%)
+    Parse Context                            1        0.071 ( 0.09%)        0.209 ( 0.26%)
+    Distribute Devices                       1        0.237 ( 0.30%)        0.318 ( 0.39%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.026 ( 0.03%)        0.031 ( 0.04%)
+  Late Initialization                        1        0.205 ( 0.26%)        0.197 ( 0.24%)
+    Global Indices                           1        0.069 ( 0.09%)        0.063 ( 0.08%)
+  Setup Matrix Structure                     1        0.022 ( 0.03%)        0.021 ( 0.03%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8    10:53.339 (100.0%)     1:19.368 (12.15%)     1:22.023 (12.55%)    10:51.019 (100.0%)     1:21.367 (12.50%)     1:21.391 (12.50%)
+  Analysis                                   8    10:46.667 (98.98%)     1:18.779 (12.06%)     1:21.149 (12.42%)    10:42.384 (98.67%)     1:20.297 (12.33%)     1:20.304 (12.34%)
+    AC                                       8    10:46.658 (98.98%)     1:18.779 (12.06%)     1:21.147 (12.42%)    10:42.371 (98.67%)     1:20.295 (12.33%)     1:20.302 (12.33%)
+      DC Nonlinear Solve                     8        1.730 ( 0.26%)        0.210 ( 0.03%)        0.222 ( 0.03%)        1.625 ( 0.25%)        0.203 ( 0.03%)        0.203 ( 0.03%)
+        Residual                            24        0.019 (<0.01%)        0.002 (<0.01%)        0.003 (<0.01%)        0.019 (<0.01%)        0.002 (<0.01%)        0.002 (<0.01%)
+        Jacobian                             8        0.028 (<0.01%)        0.003 (<0.01%)        0.004 (<0.01%)        0.026 (<0.01%)        0.003 (<0.01%)        0.003 (<0.01%)
+        Linear Solve                         8        1.622 ( 0.25%)        0.198 ( 0.03%)        0.207 ( 0.03%)        1.519 ( 0.23%)        0.190 ( 0.03%)        0.190 ( 0.03%)
+      AC Linear Solve                      368    10:40.115 (97.98%)     1:18.119 (11.96%)     1:20.306 (12.29%)    10:36.034 (97.70%)     1:19.504 (12.21%)     1:19.504 (12.21%)
+        Linear Solve                       368    10:40.111 (97.98%)     1:18.119 (11.96%)     1:20.305 (12.29%)    10:36.033 (97.70%)     1:19.504 (12.21%)     1:19.504 (12.21%)
+  Netlist Import                             8        4.774 ( 0.73%)        0.365 ( 0.06%)        0.632 ( 0.10%)        4.792 ( 0.74%)        0.599 ( 0.09%)        0.599 ( 0.09%)
+    Parse Context                            8        1.659 ( 0.25%)        0.071 ( 0.01%)        0.228 ( 0.03%)        1.670 ( 0.26%)        0.208 ( 0.03%)        0.209 ( 0.03%)
+    Distribute Devices                       8        2.605 ( 0.40%)        0.237 ( 0.04%)        0.343 ( 0.05%)        2.550 ( 0.39%)        0.318 ( 0.05%)        0.320 ( 0.05%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.248 ( 0.04%)        0.023 (<0.01%)        0.041 (<0.01%)        0.274 ( 0.04%)        0.030 (<0.01%)        0.037 (<0.01%)
+  Late Initialization                        8        1.679 ( 0.26%)        0.205 ( 0.03%)        0.213 ( 0.03%)        1.592 ( 0.24%)        0.197 ( 0.03%)        0.199 ( 0.03%)
+    Global Indices                           8        0.565 ( 0.09%)        0.069 ( 0.01%)        0.074 ( 0.01%)        0.518 ( 0.08%)        0.063 (<0.01%)        0.068 ( 0.01%)
+  Setup Matrix Structure                     8        0.179 ( 0.03%)        0.022 (<0.01%)        0.022 (<0.01%)        0.164 ( 0.03%)        0.021 (<0.01%)        0.021 (<0.01%)
+
+Xyce completed in 82.77 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchB_case3_L4_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 5.449700e-03; Time for TLM is: 8.358740e+01
+
+ Cost: FEM NaN DOF, NaN s | SPICE 23476 R + 23476 C, Xyce 82.77 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 23496 Elements, 4467 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchB_case3_L4_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchB_case3_L4_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L4_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchB_case3_L4_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchB_case3_L4_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L4_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchB_case3_L4_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+
+ ******* Start the Simulation
+
+ Files are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs\BenchC_case3_L4_P1'
+
+ Draw the Geometry with COMSOL MULTIPHYSICS routines
+
+	 * Mesh Statitics: 23496 �l�ments, 4467 nodes
+
+ Generate the Netlist for SPICE simulation (file BenchC_case3_L4_P1.cir)
+
+	 . Recherche des indices du maillage ...
+Selection MilOrg : 2 TLM setup: materials 0.172s; connectivity 0.001s; assembly 0.058s; netlist 0.097s
+
+	 * Circuit Statistics: 23476 resistances and 23476 capacitances
+
+ Solve the problem by Transport Lattice Method
+
+Xyce (default) (WSL): 8 process(es)
+
+*****
+***** Welcome to the Xyce(TM) Parallel Electronic Simulator
+*****
+***** This is version Xyce Release 7.10.0-opensource
+***** Date: Wed Dec 16 15:32:33 CET 2026
+
+
+***** Executing netlist /mnt/c/Users/User/AppData/Local/Temp/biocad_benchmark_runs/BenchC_case3_L4_P1/BenchC_case3_L4_P1.cir
+
+***** Reading and parsing netlist...
+***** Setting up topology...
+
+***** Device Count Summary ...
+       C level 1 (Capacitor)                  23476
+       R level 1 (Resistor)                   23477
+       V level 1 (Independent Voltage Source)     1
+       --------------------------------------------
+       Total Devices                          46954
+***** Setting up matrix structure...
+***** Number of Unknowns = 3419
+***** Initializing...
+
+
+***** Solution Summary *****
+	Number Successful Steps Taken:		46
+	Number Failed Steps Attempted:		0
+	Number Jacobians Evaluated:		1
+	Number Linear Solves:			1
+	Number Failed Linear Solves:		0
+	Number Residual Evaluations:		3
+	Number Nonlinear Convergence Failures:	0
+	Total Residual Load Time:		0.00226521 seconds
+	Total Jacobian Load Time:		0.00317097 seconds
+	Total Linear Solution Time:		0.196323 seconds
+
+
+***** Total Simulation Solvers Run Time: 84.0285 seconds
+***** Total Elapsed Run Time:            84.8345 seconds
+*****
+***** End of Xyce(TM) Simulation
+*****
+
+Timing summary of processor 0
+                 Stats                   Count       CPU Time              Wall Time
+---------------------------------------- ----- --------------------- ---------------------
+Xyce                                         1     1:19.794 (100.0%)     1:25.115 (100.0%)
+  Analysis                                   1     1:19.194 (99.25%)     1:24.028 (98.72%)
+    AC                                       1     1:19.193 (99.25%)     1:24.027 (98.72%)
+      DC Nonlinear Solve                     1        0.220 ( 0.28%)        0.210 ( 0.25%)
+        Residual                             3        0.002 (<0.01%)        0.002 (<0.01%)
+        Jacobian                             1        0.003 (<0.01%)        0.003 (<0.01%)
+        Linear Solve                         1        0.205 ( 0.26%)        0.196 ( 0.23%)
+      AC Linear Solve                       46     1:18.571 (98.47%)     1:23.088 (97.62%)
+        Linear Solve                        46     1:18.571 (98.47%)     1:23.087 (97.62%)
+  Netlist Import                             1        0.368 ( 0.46%)        0.606 ( 0.71%)
+    Parse Context                            1        0.068 ( 0.09%)        0.216 ( 0.25%)
+    Distribute Devices                       1        0.239 ( 0.30%)        0.311 ( 0.37%)
+    Verify Devices                           1        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              1        0.022 ( 0.03%)        0.031 ( 0.04%)
+  Late Initialization                        1        0.213 ( 0.27%)        0.196 ( 0.23%)
+    Global Indices                           1        0.063 ( 0.08%)        0.058 ( 0.07%)
+  Setup Matrix Structure                     1        0.025 ( 0.03%)        0.023 ( 0.03%)
+
+
+Timing summary of 8 processors
+                                                     CPU Time              CPU Time              CPU Time              Wall Time             Wall Time             Wall Time
+                 Stats                   Count   Sum (% of System)     Min (% of System)     Max (% of System)     Sum (% of System)     Min (% of System)     Max (% of System)
+---------------------------------------- ----- --------------------- --------------------- --------------------- --------------------- --------------------- ---------------------
+Xyce                                         8    11:00.100 (100.0%)     1:19.795 (12.09%)     1:22.921 (12.56%)    11:20.838 (100.0%)     1:25.096 (12.50%)     1:25.116 (12.50%)
+  Analysis                                   8    10:53.322 (98.97%)     1:19.194 (12.00%)     1:22.035 (12.43%)    11:12.186 (98.73%)     1:24.022 (12.34%)     1:24.028 (12.34%)
+    AC                                       8    10:53.312 (98.97%)     1:19.193 (12.00%)     1:22.034 (12.43%)    11:12.177 (98.73%)     1:24.021 (12.34%)     1:24.027 (12.34%)
+      DC Nonlinear Solve                     8        1.822 ( 0.28%)        0.220 ( 0.03%)        0.229 ( 0.03%)        1.680 ( 0.25%)        0.210 ( 0.03%)        0.210 ( 0.03%)
+        Residual                            24        0.019 (<0.01%)        0.002 (<0.01%)        0.002 (<0.01%)        0.018 (<0.01%)        0.002 (<0.01%)        0.002 (<0.01%)
+        Jacobian                             8        0.028 (<0.01%)        0.003 (<0.01%)        0.004 (<0.01%)        0.025 (<0.01%)        0.003 (<0.01%)        0.003 (<0.01%)
+        Linear Solve                         8        1.705 ( 0.26%)        0.205 ( 0.03%)        0.214 ( 0.03%)        1.571 ( 0.23%)        0.196 ( 0.03%)        0.196 ( 0.03%)
+      AC Linear Solve                      368    10:45.659 (97.81%)     1:18.571 (11.90%)     1:21.028 (12.28%)    11:04.700 (97.63%)     1:23.087 (12.20%)     1:23.088 (12.20%)
+        Linear Solve                       368    10:45.655 (97.81%)     1:18.571 (11.90%)     1:21.028 (12.28%)    11:04.699 (97.63%)     1:23.087 (12.20%)     1:23.088 (12.20%)
+  Netlist Import                             8        4.845 ( 0.73%)        0.368 ( 0.06%)        0.650 ( 0.10%)        4.849 ( 0.71%)        0.606 ( 0.09%)        0.606 ( 0.09%)
+    Parse Context                            8        1.715 ( 0.26%)        0.068 ( 0.01%)        0.236 ( 0.04%)        1.729 ( 0.25%)        0.216 ( 0.03%)        0.216 ( 0.03%)
+    Distribute Devices                       8        2.560 ( 0.39%)        0.239 ( 0.04%)        0.339 ( 0.05%)        2.486 ( 0.37%)        0.310 ( 0.05%)        0.312 ( 0.05%)
+    Verify Devices                           8        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)        0.000 (<0.01%)
+    Instantiate                              8        0.230 ( 0.03%)        0.022 (<0.01%)        0.037 (<0.01%)        0.281 ( 0.04%)        0.031 (<0.01%)        0.043 (<0.01%)
+  Late Initialization                        8        1.682 ( 0.25%)        0.199 ( 0.03%)        0.216 ( 0.03%)        1.582 ( 0.23%)        0.196 ( 0.03%)        0.198 ( 0.03%)
+    Global Indices                           8        0.546 ( 0.08%)        0.063 (<0.01%)        0.071 ( 0.01%)        0.501 ( 0.07%)        0.058 (<0.01%)        0.065 (<0.01%)
+  Setup Matrix Structure                     8        0.195 ( 0.03%)        0.021 (<0.01%)        0.025 (<0.01%)        0.183 ( 0.03%)        0.023 (<0.01%)        0.023 (<0.01%)
+
+Xyce completed in 83.54 seconds with 8 workers/processes.
+
+	 * Xyce output (BenchC_case3_L4_P1.cir.FD.csv): impedance and nodal potentials
+
+ Time for Geometry is: 4.025900e-03; Time for TLM is: 8.424644e+01
+
+ Cost: FEM NaN DOF, NaN s | SPICE 23476 R + 23476 C, Xyce 83.54 s
+
+ ******* End the Simulation
+
+ ******* Start PostProcessing
+
+ Figures are saved in directory: 'C:\Users\User\AppData\Local\Temp\biocad_benchmark_runs'
+
+	 * Mesh Statitics: 23496 Elements, 4467 nodes
+
+ Generate Bode and Nyquist Plots for Electrical Impedance
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV file (BenchC_case3_L4_P1.cir.FD.csv) has been exploited
+
+	 * FEM Simulations
+
+ANA: no valid analytical result for this geometry.
+
+ Generate 2D Map for Electrical Potential
+
+	 * SPICE Simulations
+
+		 . The Xyce CSV map data (BenchC_case3_L4_P1.cir.FD.csv) has been exploited at F=10 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L4_P1.cir.FD.csv) has been exploited at F=251189 Hz
+
+		 . The Xyce CSV map data (BenchC_case3_L4_P1.cir.FD.csv) has been exploited at F=1e+10 Hz
+
+	 * FEM Simulations
+
+		 . The FEM File (BenchC_case3_L4_P1_10Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L4_P1_251188.6432Hz.fem_cou) does not exist in the current result directory
+
+		 . The FEM File (BenchC_case3_L4_P1_10000000000Hz.fem_cou) does not exist in the current result directory
+
+ ******* End PostProcessing
+C: full circuit, Xyce 83.54 s
+[Warning: Cannot set Position while WindowStyle is 'docked'] 
+[> In benchmark_biocad>plots (line 303)
+In benchmark_biocad (line 125)
+In chain_all>@()benchmark_biocad('Case','case3','Levels',[8,7,6,5,4],'Orders',1,'FullCircuitMax',5000,'Parallel',false) (line 9)
+In chain_all (line 17)] 
+[Warning: Cannot set Position while WindowStyle is 'docked'] 
+[> In benchmark_biocad>plots (line 318)
+In benchmark_biocad (line 125)
+In chain_all>@()benchmark_biocad('Case','case3','Levels',[8,7,6,5,4],'Orders',1,'FullCircuitMax',5000,'Parallel',false) (line 9)
+In chain_all (line 17)] 
+
+Benchmark written to C:\Users\User\OneDrive\Desktop\Project-Git\M1-Project-2026-2027\simulation\Benchmark\case3_20261216_1526

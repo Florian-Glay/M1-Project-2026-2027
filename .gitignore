@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Generated simulation outputs are local artifacts, not source files.
 simulation/validation/double_layer_diagnostic/
 *.mph.lock
@@ -7,3 +8,6 @@ models/case 2.mph
 
 # COMSOL model over GitHub 100 MB limit (kept locally)
 models/case 2.mph
+=======
+models/milieu_homogene_2_electrodes_extra_fin.mph
+>>>>>>> 7e34a4dcccf9a0b28bc28844328d9343dece7fa2
