@@ -18,6 +18,9 @@ function biocadResponsiveLayout(action, app)
             setappdata(app.UIFigure, 'BiocadResponsivePending', false);
             setappdata(app.UIFigure, 'BiocadResponsiveBusy', false);
             app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('request', app);
+            % Apply the layout once immediately.  A maximized App Designer
+            % window may not emit a SizeChanged event after startup.
+            biocadResponsiveLayout('resize', app);
             try
                 oldListener = getappdata(app.UIFigure, 'BiocadResponsiveTabListener');
                 if ~isempty(oldListener) && isvalid(oldListener), delete(oldListener); end
