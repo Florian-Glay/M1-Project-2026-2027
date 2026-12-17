@@ -10,9 +10,8 @@ function biocadResponsiveLayout(action, app)
             cancelResizeTimer(app.UIFigure);
             cancelBackgroundTimer(app.UIFigure);
             disableNativeAutoResize(app.UIFigure);
-            % Normalize the main tab group before taking the reference
-            % snapshot.  Otherwise the first resize pass can use the
-            % pre-normalized pixel rectangle and leave nested views offset.
+            % Synchronize the main tab group before taking the reference
+            % snapshot so nested views start from the current figure size.
             enableNativeMainTab(app);
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
@@ -98,6 +97,14 @@ function biocadResponsiveLayout(action, app)
                 sx, sy, hasTabGroup);
         case 'background'
             runBackgroundResize(app);
+        case 'environment'
+            % Environment status is rebuilt dynamically by Refresh and is
+            % not present in the captured control tree.  Lay out only the
+            % home page immediately, even when another page is selected.
+            if hasAppField(app, 'BiocadTab')
+                applySemanticLayout(app, app.BiocadTab);
+                drawnow nocallbacks
+            end
     end
 end
 
@@ -296,9 +303,11 @@ function applySemanticLayout(app, selectedTab)
             % The diagnostics panel is recreated by Refresh, so it may not
             % have been present during install.
             disableNativeAutoResize(env(1));
-            ep = env(1).Position;
-            envW = min(max(ep(3), 420), max(300, W-30));
-            envH = min(max(ep(4), 130), max(130, H*0.28));
+            % Do not use the current rectangle as a new reference: native
+            % auto-resize may already have distorted it after Refresh.
+            % The panel is created at this stable design size.
+            envW = min(588, max(300, W-30));
+            envH = min(130, max(90, H*0.28));
             envY = 20 + storeH + 28;
             menuBottom = max(0, H-mp(4));
             if envY + envH > menuBottom - 20
@@ -342,6 +351,14 @@ function tf = isAppTabSelected(app, fieldName, selectedTab)
             isequal(candidate, selectedTab);
     catch
         tf = false;
+    end
+end
+
+function tf = hasAppField(app, fieldName)
+    if isstruct(app)
+        tf = isfield(app, fieldName);
+    else
+        tf = isprop(app, fieldName);
     end
 end
 
