@@ -14,6 +14,14 @@ assert(abs(v*G*v'-2*(4+9+16)/6)<1e-12);
 [Gr,Cr,pr]=assembleQuadraticTetAdmittance(p,e([2 1 3 4]),1,2,3);
 assert(isequal(pr,p2));
 assert(norm(Gr-G,'fro')<1e-13 && norm(Cr-C,'fro')<1e-13);
+% A zero-volume element from a COMSOL boundary feature is ignored while the
+% valid element still contributes a finite circuit.
+warningState = warning('query','BIOCAD:DegenerateTetSkipped');
+warning('off',warningState.identifier);
+warningGuard = onCleanup(@() warning(warningState.state,warningState.identifier));
+eWithDegenerate=[e,[1;1;2;3]];
+[Gd,Cd]=assembleQuadraticTetAdmittance(p,eWithDegenerate,[1;1],2,3);
+assert(all(isfinite(nonzeros(Gd))) && all(isfinite(nonzeros(Cd))));
 % Conforming six-tetrahedron cube: shared edge DOFs and terminal current.
 p=[0 1 0 1 0 1 0 1;0 0 1 1 0 0 1 1;0 0 0 0 1 1 1 1];
 e=[1 2 4 8;1 4 3 8;1 3 7 8;1 7 5 8;1 5 6 8;1 6 2 8]';

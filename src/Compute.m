@@ -191,6 +191,23 @@ else
             fem_mesh_f_entity = [];
         end
     end
+
+    % COMSOL can expose zero-volume tetrahedra created by a boundary/local
+    % mesh feature.  Remove them once, before node lookup, material reading,
+    % TLM assembly and ANA all consume the same connectivity.
+    [validElements, validDomains, badTets] = filterDegenerateTets( ...
+        double(fem_mesh_p), double(fem_mesh_e)+1, double(fem_mesh_t));
+    if any(badTets)
+        fem_mesh_e = validElements - 1;
+        fem_mesh_t = validDomains;
+        tlm.var.study_mesh_elements = size(fem_mesh_e, 2);
+        fprintf('[BIOCAD] Removed %d degenerate tetrahedra; %d valid elements remain.\n', ...
+            nnz(badTets), size(fem_mesh_e, 2));
+        if tlm.conf.log == 1
+            fprintf(fil, '\nRemoved %d degenerate tetrahedra; %d valid elements remain.\n', ...
+                nnz(badTets), size(fem_mesh_e, 2));
+        end
+    end
 end
              
 % Search for the numbers of the points PT1, PT2, ... in the global mesh
