@@ -881,10 +881,6 @@ classdef biocad < matlab.apps.AppBase
             biocadEnvironmentUI(app);
             % Remove loading screen
             delete(app.LoadingPanel);
-            % Enable responsive resizing. Legacy fixed-position controls are
-            % scaled by the shared layout manager; uigridlayout panels from
-            % utils keep their own responsive row/column rules.
-            biocadResponsiveLayout('install', app);
             % Set application title
             app.UIFigure.Name = 'BIOCAD';
 
@@ -901,6 +897,10 @@ classdef biocad < matlab.apps.AppBase
 
         % Close request function: UIFigure
         function UIFigureCloseRequest(app, event)
+            try
+                biocadResponsiveLayout('uninstall', app);
+            catch
+            end
             % Delete all window of the app
             delete(app.externalFigure)
             delete(app)

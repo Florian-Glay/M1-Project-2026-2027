@@ -7,6 +7,9 @@ function biocadResponsiveLayout(action, app)
         case 'install'
             app.UIFigure.Resize = 'on';
             app.UIFigure.AutoResizeChildren = 'off';
+            cancelResizeTimer(app.UIFigure);
+            cancelBackgroundTimer(app.UIFigure);
+            disableNativeAutoResize(app.UIFigure);
             % Normalize the main tab group before taking the reference
             % snapshot.  Otherwise the first resize pass can use the
             % pre-normalized pixel rectangle and leave nested views offset.
@@ -14,13 +17,14 @@ function biocadResponsiveLayout(action, app)
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
             setappdata(app.UIFigure, 'BiocadResponsivePending', false);
-            app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('resize', app);
+            setappdata(app.UIFigure, 'BiocadResponsiveBusy', false);
+            app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('request', app);
             try
                 oldListener = getappdata(app.UIFigure, 'BiocadResponsiveTabListener');
                 if ~isempty(oldListener) && isvalid(oldListener), delete(oldListener); end
-                listener = addlistener(app.MainTabGroup, 'SelectionChanged', ...
-                    @(~,~) biocadResponsiveLayout('resize', app));
-                setappdata(app.UIFigure, 'BiocadResponsiveTabListener', listener);
+                % Every page is laid out during the deferred resize pass;
+                % changing tabs therefore needs no second visible pass.
+                setappdata(app.UIFigure, 'BiocadResponsiveTabListener', []);
             catch
             end
         case 'deferredinstall'
@@ -30,6 +34,24 @@ function biocadResponsiveLayout(action, app)
                 'TimerFcn', @(~,~) biocadResponsiveLayout('install', app));
             setappdata(app.UIFigure, 'BiocadResponsiveTimer', timerObj);
             start(timerObj);
+        case 'uninstall'
+            fig = app.UIFigure;
+            cancelResizeTimer(fig);
+            cancelBackgroundTimer(fig);
+            listener = getappdata(fig, 'BiocadResponsiveTabListener');
+            if ~isempty(listener) && isvalid(listener), delete(listener); end
+            deferred = getappdata(fig, 'BiocadResponsiveTimer');
+            if ~isempty(deferred) && isvalid(deferred)
+                stop(deferred);
+                delete(deferred);
+            end
+            fig.SizeChangedFcn = [];
+        case 'request'
+            % SizeChangedFcn can fire dozens of times during one Windows
+            % resize gesture.  Debounce those notifications and apply only
+            % the last size, so controls never visibly chase intermediate
+            % dimensions.
+            requestResize(app);
         case 'resize'
             if ~isvalid(app.UIFigure), return, end
             if getappdata(app.UIFigure, 'BiocadResponsiveBusy')
@@ -38,7 +60,7 @@ function biocadResponsiveLayout(action, app)
             end
             setappdata(app.UIFigure, 'BiocadResponsiveBusy', true);
             setappdata(app.UIFigure, 'BiocadResponsivePending', false);
-            guard = onCleanup(@() finishResize(app)); %#ok<NASGU>
+            guard = onCleanup(@() finishResize(app));
             state = getappdata(app.UIFigure, 'BiocadResponsiveLayout');
             if isempty(state), return, end
             root = app.UIFigure.Position;
@@ -47,36 +69,53 @@ function biocadResponsiveLayout(action, app)
             hasTabGroup = (isstruct(app) && isfield(app, 'MainTabGroup')) || ...
                 (~isstruct(app) && isprop(app, 'MainTabGroup'));
             selectedTab = [];
-            if hasTabGroup, selectedTab = app.MainTabGroup.SelectedTab; end
+            if hasTabGroup
+                selectedTab = app.MainTabGroup.SelectedTab;
+            end
+            activeItems = zeros(1, 0);
+            backgroundItems = zeros(1, 0);
             for k = 1:numel(state.items)
-                item = state.items(k);
-                if ~isvalid(item.handle) || ~isvalid(item.parent), continue, end
-                if ~isempty(item.tab) && ~isempty(selectedTab)
-                    if isvalid(item.tab) && ~isequal(item.tab, selectedTab)
-                        continue
-                    end
-                end
-                if hasTabGroup && isequal(item.handle, app.MainTabGroup), continue, end
-                if isa(item.handle, 'matlab.ui.container.Tab'), continue, end
-                p = item.position .* [sx sy sx sy];
-                if isa(item.handle, 'matlab.ui.control.Slider')
-                    p(4) = item.position(4);
-                elseif isLeafControl(item.handle)
-                    % Keep intrinsic control sizes. Scaling them is what
-                    % makes neighbouring legacy buttons overlap.
-                    p(3:4) = item.position(3:4);
-                end
-                try
-                    oldPosition = item.handle.Position;
-                    if max(abs(oldPosition-p)) > 0.25
-                        item.handle.Position = p;
-                    end
-                catch
+                itemTab = state.items(k).tab;
+                if isempty(selectedTab) || isempty(itemTab) || ...
+                        (isvalid(itemTab) && isequal(itemTab, selectedTab))
+                    activeItems(end+1) = k; %#ok<AGROW>
+                else
+                    backgroundItems(end+1) = k; %#ok<AGROW>
                 end
             end
-            % A few legacy panels use absolute positions internally.  Keep
-            % their important groups aligned after the generic scale pass.
+            % The visible page is always laid out first.  Hidden pages are
+            % then prepared by the same timer, so opening one later is free
+            % of visible corrective movement.
+            applyItems(app, state.items, activeItems, sx, sy, hasTabGroup);
             applySemanticLayout(app);
+            scheduleBackgroundResize(app, state.items, backgroundItems, ...
+                sx, sy, hasTabGroup);
+        case 'background'
+            runBackgroundResize(app);
+    end
+end
+
+function applyItems(app, items, indices, sx, sy, hasTabGroup)
+    for n = 1:numel(indices)
+        item = items(indices(n));
+        if ~isvalid(item.handle) || ~isvalid(item.parent), continue, end
+        if hasTabGroup && isequal(item.handle, app.MainTabGroup), continue, end
+        if isa(item.handle, 'matlab.ui.container.Tab'), continue, end
+        p = item.position .* [sx sy sx sy];
+        if isa(item.handle, 'matlab.ui.control.Slider')
+            p(4) = item.position(4);
+        elseif isLeafControl(item.handle)
+            % Keep intrinsic control sizes. Scaling them is what makes
+            % neighbouring legacy buttons overlap.
+            p(3:4) = item.position(3:4);
+        end
+        try
+            oldPosition = item.handle.Position;
+            if max(abs(oldPosition-p)) > 0.25
+                item.handle.Position = p;
+            end
+        catch
+        end
     end
 end
 
@@ -104,8 +143,89 @@ function finishResize(app)
         setappdata(fig, 'BiocadResponsiveBusy', false);
         if pending
             setappdata(fig, 'BiocadResponsivePending', false);
-            biocadResponsiveLayout('resize', app);
+            requestResize(app);
         end
+    catch
+    end
+end
+
+function requestResize(app)
+    try
+        fig = app.UIFigure;
+        if ~isvalid(fig), return, end
+        cancelBackgroundTimer(fig);
+        setappdata(fig, 'BiocadResponsivePending', true);
+        if logical(getappdata(fig, 'BiocadResponsiveBusy'))
+            return
+        end
+        timerObj = getappdata(fig, 'BiocadResponsiveResizeTimer');
+        if isempty(timerObj) || ~isvalid(timerObj)
+            % Wait until the native resize gesture has settled.  This
+            % prevents a slow corner drag from producing several visible
+            % intermediate layouts while remaining below perception.
+            timerObj = timer('ExecutionMode', 'singleShot', ...
+                'StartDelay', 0.12, ...
+                'TimerFcn', @(~,~) biocadResponsiveLayout('resize', app));
+            setappdata(fig, 'BiocadResponsiveResizeTimer', timerObj);
+        else
+            stop(timerObj);
+            timerObj.StartDelay = 0.12;
+        end
+        start(timerObj);
+    catch
+    end
+end
+
+function scheduleBackgroundResize(app, items, indices, sx, sy, hasTabGroup)
+    try
+        fig = app.UIFigure;
+        if ~isvalid(fig) || isempty(indices), return, end
+        cancelBackgroundTimer(fig);
+        info = struct('items', items, 'indices', indices, 'sx', sx, ...
+            'sy', sy, 'hasTabGroup', hasTabGroup);
+        setappdata(fig, 'BiocadResponsiveBackgroundData', info);
+        timerObj = timer('ExecutionMode', 'singleShot', 'StartDelay', 0.02, ...
+            'TimerFcn', @(~,~) biocadResponsiveLayout('background', app));
+        setappdata(fig, 'BiocadResponsiveBackgroundTimer', timerObj);
+        start(timerObj);
+    catch
+    end
+end
+
+function runBackgroundResize(app)
+    try
+        fig = app.UIFigure;
+        if ~isvalid(fig), return, end
+        info = getappdata(fig, 'BiocadResponsiveBackgroundData');
+        setappdata(fig, 'BiocadResponsiveBackgroundData', []);
+        if isempty(info), return, end
+        applyItems(app, info.items, info.indices, info.sx, info.sy, ...
+            info.hasTabGroup);
+    catch
+    end
+end
+
+function cancelResizeTimer(fig)
+    try
+        timerObj = getappdata(fig, 'BiocadResponsiveResizeTimer');
+        if ~isempty(timerObj) && isvalid(timerObj)
+            stop(timerObj);
+            delete(timerObj);
+        end
+        setappdata(fig, 'BiocadResponsiveResizeTimer', []);
+    catch
+    end
+end
+
+function cancelBackgroundTimer(fig)
+    try
+        timerObj = getappdata(fig, 'BiocadResponsiveBackgroundTimer');
+        if ~isempty(timerObj) && isvalid(timerObj)
+            stop(timerObj);
+            delete(timerObj);
+        end
+        setappdata(fig, 'BiocadResponsiveBackgroundTimer', []);
+        setappdata(fig, 'BiocadResponsiveBackgroundData', []);
     catch
     end
 end
@@ -146,18 +266,108 @@ function applySemanticLayout(app)
         menu = app.ToolsPanel_Menu;
         mp = menu.Position;
         setPos(menu, [0 max(0,H-mp(4)) W mp(4)]);
-        logo = app.BiocadLogo;
-        lp = logo.Position;
-        setPos(logo, [(W-lp(3))/2 max(170,(H-lp(4))*0.42) lp(3:4)]);
         env = findall(app.BiocadTab, 'Tag', 'BiocadEnvironmentPanel');
-        if ~isempty(env)
-            ep = env(1).Position;
-            setPos(env(1), [(W-ep(3))/2 max(35,(H-ep(4))*0.20) ep(3:4)]);
-        end
         store = app.StoreDirectoryButtonGroup;
         sp = store.Position;
-        setPos(store, [(W-sp(3))/2 20 sp(3:4)]);
+        % Keep the lower groups in a stable vertical stack.  Their children
+        % use absolute positions, so letting the groups drift independently
+        % is what made the logo overlap the diagnostics panel.
+        storeH = min(max(sp(4), 52), max(52, H*0.12));
+        storeW = min(max(sp(3), 420), max(300, W-30));
+        setPos(store, [(W-storeW)/2 20 storeW storeH]);
+        if ~isempty(env)
+            % The diagnostics panel is recreated by Refresh, so it may not
+            % have been present during install.
+            disableNativeAutoResize(env(1));
+            ep = env(1).Position;
+            envW = min(max(ep(3), 420), max(300, W-30));
+            envH = min(max(ep(4), 130), max(130, H*0.28));
+            envY = 20 + storeH + 28;
+            menuBottom = max(0, H-mp(4));
+            if envY + envH > menuBottom - 20
+                envH = max(90, menuBottom - 20 - envY);
+            end
+            setPos(env(1), [(W-envW)/2 envY envW envH]);
+            layoutEnvironmentPanel(env(1));
+        else
+            envW = min(max(sp(3), 420), max(300, W-30));
+            envH = 0;
+            envY = 20 + storeH + 28;
+        end
+        logo = app.BiocadLogo;
+        lp = logo.Position;
+        aspect = lp(4) / max(lp(3), 1);
+        logoW = min(max(0.96*envW, 280), max(280, W-30));
+        logoH = logoW * aspect;
+        logoY = envY + envH + 40;
+        availableTop = max(80, menuBottom - 20);
+        if logoY + logoH > availableTop
+            logoH = max(60, availableTop - logoY);
+            logoW = min(logoW, logoH / max(aspect, eps));
+            logoY = min(logoY, max(35, availableTop-logoH));
+        end
+        setPos(logo, [(W-logoW)/2 logoY logoW logoH]);
     catch
+    end
+end
+
+function layoutEnvironmentPanel(panel)
+    % This panel is recreated by Refresh and therefore is not part of the
+    % original capture tree.  Lay out its small set of children explicitly.
+    try
+        w = max(panel.Position(3), 1);
+        h = max(panel.Position(4), 1);
+        labels = findall(panel, '-isa', 'matlab.ui.control.Label');
+        textWidth = max(60, w-160);
+        for k = 1:numel(labels)
+            label = labels(k);
+            caption = string(label.Text);
+            if contains(caption, 'COMSOL', 'IgnoreCase', true)
+                setPos(label, [15 max(8,h-55) textWidth 24]);
+            elseif contains(caption, 'Xyce', 'IgnoreCase', true)
+                setPos(label, [15 max(8,h-85) textWidth 24]);
+            else
+                setPos(label, [15 8 textWidth 25]);
+            end
+        end
+        buttons = findall(panel, '-isa', 'matlab.ui.control.Button');
+        bx = max(15, w-115);
+        for k = 1:numel(buttons)
+            button = buttons(k);
+            if strcmpi(string(button.Text), 'Refresh')
+                setPos(button, [bx max(8,h-55) 100 24]);
+            else
+                setPos(button, [bx max(8,h-85) 100 24]);
+            end
+        end
+    catch
+    end
+end
+
+function disableNativeAutoResize(root)
+    % A panel can resize its children while the figure callback is running.
+    % That native pass races with our deterministic pass and is the source
+    % of the visible two-step deformation during a single drag.
+    try
+        % TabGroup must retain native page sizing; only its descendants
+        % (panels and controls) are owned by this layout pass.
+        if ~isa(root, 'matlab.ui.container.TabGroup') && ...
+                isprop(root, 'AutoResizeChildren')
+            root.AutoResizeChildren = 'off';
+        end
+    catch
+    end
+    if isa(root, 'matlab.ui.container.GridLayout'), return, end
+    try
+        children = root.Children;
+    catch
+        return
+    end
+    for k = 1:numel(children)
+        child = children(k);
+        if isvalid(child) && isLayoutContainer(child)
+            disableNativeAutoResize(child);
+        end
     end
 end
 
@@ -180,7 +390,10 @@ function tf = isLeafControl(h)
          isa(h, 'matlab.ui.control.CheckBox') || ...
          isa(h, 'matlab.ui.control.DropDown') || ...
          isa(h, 'matlab.ui.control.EditField') || ...
+         isa(h, 'matlab.ui.control.NumericEditField') || ...
          isa(h, 'matlab.ui.control.ListBox') || ...
+         isa(h, 'matlab.ui.control.Spinner') || ...
+         isa(h, 'matlab.ui.control.TextArea') || ...
          isa(h, 'matlab.ui.control.Label') || ...
          isa(h, 'matlab.ui.control.Image');
 end
@@ -203,7 +416,11 @@ function items = walk(parent, items, tabRoot)
     if isa(parent, 'matlab.ui.container.Tab') && isempty(tabRoot)
         tabRoot = parent;
     end
-    try, children = parent.Children; catch, return, end
+    try
+        children = parent.Children;
+    catch
+        return
+    end
     for k = 1:numel(children)
         h = children(k);
         if ~isvalid(h), continue, end
