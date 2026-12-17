@@ -29,6 +29,7 @@ after = b.Position;
 assert(after(1) > before(1) && after(3) == before(3));
 assert(tb.Position(3) == 120 && tb.Position(1) > 20);
 assert(tb2.Position(3) == 120 && tb2.Position(1) > 20);
+assert(abs(tg.Position(3) - (f.Position(3)-1)) < 1);
 % The tab group must keep native page sizing; only legacy descendants are
 % handled by the responsive pass.
 if isprop(tg, 'AutoResizeChildren')

@@ -64,6 +64,9 @@ function biocadResponsiveLayout(action, app)
             state = getappdata(app.UIFigure, 'BiocadResponsiveLayout');
             if isempty(state), return, end
             root = app.UIFigure.Position;
+            % Size the page container first.  Normalized tab-group
+            % positions can lag one resize event behind the figure.
+            enableNativeMainTab(app);
             sx = max(root(3), 1) / state.rootSize(1);
             sy = max(root(4), 1) / state.rootSize(2);
             hasTabGroup = (isstruct(app) && isfield(app, 'MainTabGroup')) || ...
@@ -87,7 +90,10 @@ function biocadResponsiveLayout(action, app)
             % then prepared by the same timer, so opening one later is free
             % of visible corrective movement.
             applyItems(app, state.items, activeItems, sx, sy, hasTabGroup);
-            applySemanticLayout(app);
+            applySemanticLayout(app, selectedTab);
+            % Paint the active page before hidden-page work is allowed to
+            % run; otherwise the user sees the resize in several stages.
+            drawnow nocallbacks
             scheduleBackgroundResize(app, state.items, backgroundItems, ...
                 sx, sy, hasTabGroup);
         case 'background'
@@ -120,17 +126,20 @@ function applyItems(app, items, indices, sx, sy, hasTabGroup)
 end
 
 function enableNativeMainTab(app)
-    % Let MATLAB stretch the top-level tab group natively.  This removes
-    % the largest visible lag; the detailed legacy controls are handled by
-    % the lightweight pass below.
+    % Keep the top-level tab group synchronized with the figure. Explicit
+    % pixels avoid a stale normalized width on some MATLAB releases.
     try
         group = app.MainTabGroup;
-        if ~isvalid(group) || ~strcmp(group.Units, 'pixels'), return, end
+        if ~isvalid(group), return, end
         root = app.UIFigure.Position;
-        p = group.Position;
-        group.Units = 'normalized';
-        group.Position = [p(1)/max(root(3),1), p(2)/max(root(4),1), ...
-            p(3)/max(root(3),1), p(4)/max(root(4),1)];
+        target = [1 26 max(1,root(3)-1) max(1,root(4)-26)];
+        if ~strcmp(group.Units, 'pixels')
+            group.Units = 'pixels';
+        end
+        current = group.Position;
+        if numel(current) ~= 4 || max(abs(current-target)) > 0.5
+            group.Position = target;
+        end
     catch
     end
 end
@@ -164,12 +173,12 @@ function requestResize(app)
             % prevents a slow corner drag from producing several visible
             % intermediate layouts while remaining below perception.
             timerObj = timer('ExecutionMode', 'singleShot', ...
-                'StartDelay', 0.12, ...
+                'StartDelay', 0.08, ...
                 'TimerFcn', @(~,~) biocadResponsiveLayout('resize', app));
             setappdata(fig, 'BiocadResponsiveResizeTimer', timerObj);
         else
             stop(timerObj);
-            timerObj.StartDelay = 0.12;
+            timerObj.StartDelay = 0.08;
         end
         start(timerObj);
     catch
@@ -230,9 +239,15 @@ function cancelBackgroundTimer(fig)
     end
 end
 
-function applySemanticLayout(app)
+function applySemanticLayout(app, selectedTab)
+    runStudyLayout = isempty(selectedTab) || ...
+        isAppTabSelected(app, 'STUDYTab', selectedTab);
+    homeLayout = isempty(selectedTab) || ...
+        isAppTabSelected(app, 'BiocadTab', selectedTab);
+
     % Study controls: two coherent rows, with MPI controls on the right.
-    try
+    if runStudyLayout
+      try
         panel = app.RunStudy;
         w = panel.Position(3); h = panel.Position(4);
         setPos(app.RunStudyLabel, [max(8,(min(w,220)-150)/2) h-30 150 22]);
@@ -252,11 +267,13 @@ function applySemanticLayout(app)
         setPos(spin, [x h-60 95 25]);
         setPos(lim, [x h-92 185 29]);
         setPos(note, [x 5 185 30]);
-    catch
+      catch
+      end
     end
 
     % Home page: centre the logo, diagnostics and store-directory group.
-    try
+    if homeLayout
+      try
         % Use the current figure size as the source of truth.  During a
         % drag, MATLAB can update the tab group one event later; using its
         % stale width is what shifted the logo to the left.
@@ -307,7 +324,24 @@ function applySemanticLayout(app)
             logoY = min(logoY, max(35, availableTop-logoH));
         end
         setPos(logo, [(W-logoW)/2 logoY logoW logoH]);
+      catch
+      end
+    end
+end
+
+function tf = isAppTabSelected(app, fieldName, selectedTab)
+    tf = false;
+    try
+        if isstruct(app)
+            if ~isfield(app, fieldName), return, end
+        elseif ~isprop(app, fieldName)
+            return
+        end
+        candidate = app.(fieldName);
+        tf = ~isempty(candidate) && isvalid(candidate) && ...
+            isequal(candidate, selectedTab);
     catch
+        tf = false;
     end
 end
 
