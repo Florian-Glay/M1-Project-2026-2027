@@ -414,6 +414,14 @@ function disableNativeAutoResize(root)
     % That native pass races with our deterministic pass and is the source
     % of the visible two-step deformation during a single drag.
     try
+        % The sweep tab is composed of native grid layouts.  Its tab-level
+        % auto-resize must stay enabled so the grid receives the new page
+        % size immediately when the figure is reduced.
+        if isa(root, 'matlab.ui.container.Tab') && ...
+                strcmp(string(root.Tag), 'BiocadSweepTab')
+            root.AutoResizeChildren = 'on';
+            return
+        end
         % TabGroup must retain native page sizing; only its descendants
         % (panels and controls) are owned by this layout pass.
         if ~isa(root, 'matlab.ui.container.TabGroup') && ...
