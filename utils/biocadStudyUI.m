@@ -11,6 +11,7 @@ function varargout = biocadStudyUI(action, app, varargin)
                 buildValidationTab(app);
             end
             biocadProbeUI('init', app);   % version 2: Probe impedance tab
+            biocadResponsiveLayout('install', app);
         case 'selection'
             refreshLimit(app);
             spinner = findall(app.RunStudy, 'Tag', 'BiocadMPIProcesses');
