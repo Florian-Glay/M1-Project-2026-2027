@@ -1,5 +1,13 @@
 function varargout = biocadSimulationUI(action, app, varargin)
-% Group the SPICE, FEM, ANA and Comparison views under one Simulation tab.
+% Group the result views under one Simulation tab:
+%   SPICE | FEM | ANA | Comparison      read the folder chosen in the header;
+%   Compare simulations | Probe impedance   have their own folder controls,
+%                                           so the header is hidden for them.
+% Actions: 'init', 'load', 'studyComplete', plus
+%   'group'  : tab group that holds the Simulation views (parent for new views)
+%   'show'   : select a view (or, with no view, a result view) and the
+%              Simulation tab in the main tab group
+%   'layout' : show or hide the header for the selected view
     switch action
         case 'init'
             buildSimulationTab(app);
@@ -7,6 +15,12 @@ function varargout = biocadSimulationUI(action, app, varargin)
             varargout{1} = loadSimulation(app, varargin{1});
         case 'studyComplete'
             syncStudyResult(app, varargin{1});
+        case 'group'
+            varargout{1} = simulationGroup(app);
+        case 'show'
+            showView(app, varargin{:});
+        case 'layout'
+            layoutSimulation(app);
         otherwise
             error('BIOCAD:UnknownSimulationAction', 'Unknown Simulation UI action: %s', action);
     end
@@ -74,15 +88,100 @@ function buildSimulationTab(app)
     end
 
     ctx = struct('tab', simulationTab, 'group', group, 'pathLabel', pathLabel, ...
-        'statusLabel', statusLabel, 'loadedFolder', '');
+        'statusLabel', statusLabel, 'loadedFolder', '', 'header', header, ...
+        'headerGap', header.Position(2) - sum(group.Position([2 4])));
     setappdata(simulationTab, 'BiocadSimulationContext', ctx);
     setappdata(app.UIFigure, 'BiocadSimulationContext', ctx);
 
     lastButton.ButtonPushedFcn = @(~, ~) loadLastSimulation(app);
     browseButton.ButtonPushedFcn = @(~, ~) browseSimulation(app);
+    % Compare simulations and Probe impedance join this group later
+    % (biocadStudyUI). They choose their own folders: hide the header there.
+    group.SelectionChangedFcn = @(~, ~) layoutSimulation(app);
 
     % Make the new parent the default result view.
     app.MainTabGroup.SelectedTab = simulationTab;
+end
+
+function group = simulationGroup(app)
+% Parent of the Simulation views; the main tab group if Simulation is absent.
+    group = app.MainTabGroup;
+    found = findall(app.MainTabGroup, 'Type', 'uitabgroup', ...
+        'Tag', 'BiocadSimulationTabGroup');
+    if ~isempty(found)
+        group = found(1);
+    end
+end
+
+function tf = ownsFolder(tab)
+% Views with their own folder controls (the header does not apply to them).
+    tf = any(strcmp(get(tab, 'Tag'), {'BiocadTwoSimulations', 'BiocadProbeTab'}));
+end
+
+function showView(app, view)
+% Select a view and every tab above it, up to the main tab group.
+% Without a view: open Simulation on a result view (SPICE, FEM, ANA, ...).
+    if nargin < 2 || isempty(view)
+        if isempty(findall(app.MainTabGroup, 'Type', 'uitab', ...
+                'Tag', 'BiocadSimulationTab'))
+            return
+        end
+        group = simulationGroup(app);
+        view = group.SelectedTab;
+        if isempty(view) || ownsFolder(view)
+            tabs = group.Children;
+            for k = 1:numel(tabs)
+                if ~ownsFolder(tabs(k))
+                    view = tabs(k);
+                    break
+                end
+            end
+        end
+    end
+    node = view(1);
+    while isgraphics(node) && ~isa(node, 'matlab.ui.Figure')
+        parent = node.Parent;
+        if isa(node, 'matlab.ui.container.Tab') && ...
+                isa(parent, 'matlab.ui.container.TabGroup')
+            parent.SelectedTab = node;
+        end
+        if isequal(parent, app.MainTabGroup), break, end
+        node = parent;
+    end
+    layoutSimulation(app);
+end
+
+function layoutSimulation(app)
+% Folder header above the result views. Views with their own folder
+% controls hide it and use the full height of the Simulation tab.
+    ctx = getappdata(app.UIFigure, 'BiocadSimulationContext');
+    if isempty(ctx) || ~isfield(ctx, 'header') || ...
+            ~isvalid(ctx.group) || ~isvalid(ctx.header)
+        return
+    end
+    group = ctx.group;
+    header = ctx.header;
+    own = ~isempty(group.SelectedTab) && ownsFolder(group.SelectedTab);
+    if own
+        top = header.Position(2) + header.Position(4);
+        header.Visible = 'off';
+    else
+        top = header.Position(2) - ctx.headerGap;
+    end
+    for tab = reshape(group.Children, 1, [])
+        try
+            tab.AutoResizeChildren = 'off';   % fixed layouts stay as drawn
+        catch
+        end
+    end
+    position = group.Position;
+    position(4) = max(1, top - position(2));
+    if ~isequal(group.Position, position)
+        group.Position = position;
+    end
+    if ~own
+        header.Visible = 'on';
+    end
 end
 
 function browseSimulation(app)

@@ -1,105 +1,161 @@
-# BIOCAD
+# BIOCAD — bio-impedance of 3D microsystems (M1 project 2026–2027) · v3
 
-L'application principale est `biocad.mlapp` (MATLAB App Designer). Elle utilise les fonctions MATLAB de `src/` pour les calculs et de `utils/` pour l'interface et l'environnement. Les images sont dans `Assets/`. Les modèles COMSOL sont dans `models/`, les exemples de statistiques Imaris dans `celldemo_Statistics/` et les résultats dans `simulation/`.
+BIOCAD is a MATLAB App Designer application that computes the electrical
+impedance Z(f) of a microsystem drawn in COMSOL, with three independent
+methods:
 
-## Démarrage
+| Method | How | Tool |
+|---|---|---|
+| **SPICE** | R–C network built from the COMSOL mesh, solved by Xyce (WSL/MPI) after a certified reduction | always run |
+| **FEM** | Finite elements, COMSOL LiveLink | optional (always run for TiC) |
+| **ANA** | Exact layered formula (planar stacks) or semi-analytical modal RC (general geometries) | optional |
 
-Ouvrir `biocad.mlapp` avec MATLAB et lancer l'application. Au démarrage, elle ajoute `Assets/`, `utils/` et `src/` au chemin MATLAB. La simulation complète nécessite COMSOL LiveLink, Xyce sous WSL et la configuration MPI décrite dans les guides d'installation.
+Version 3 adds the **parametric sweep**: one or more material parameters are
+varied automatically, geometry and mesh unchanged, and the spectra are
+overlaid and exported. See `docs/reports/BIOCAD_Parametric_Sweep_Report_v3.docx`.
 
-## Code source de l'application
+---
 
-`docs/reference/biocad.m.txt` est une copie lisible du code MATLAB contenu dans `biocad.mlapp`. Après une modification dans App Designer, l'actualiser depuis l'archive ZIP : extraire le texte de `matlab/document.xml` (élément `w:t`) en UTF-8. Le fichier `.mlapp` reste la source exécutée par MATLAB.
+## Quick start
 
-## Organisation du projet
+1. Start **MATLAB with COMSOL LiveLink** (COMSOL server running, Java enabled).
+2. `cd` to this folder and run `biocad` (or open `biocad.mlapp` and press Run).
+3. **File → Import mph** → choose a model in `models/`.
+4. Check the **Materials**, **Electrodes** and **Study** tabs, then **Run**.
+5. For a series of simulations, use the **Parametric sweep** tab.
 
-| Emplacement | Rôle | Nécessaire pour lancer BIOCAD ? |
-| --- | --- | --- |
-| `biocad.mlapp`, `src/`, `utils/`, `Assets/` | Application, calculs, interface et ressources | Oui |
-| `models/` | Modèles COMSOL | Le modèle choisi est nécessaire pour simuler |
-| `simulation/` | Résultats des études | Les anciens résultats ne sont pas requis ; dossier de sortie utilisé par défaut |
-| `simulation/validation/` | Circuits, maillages, CSV, journaux et aperçus des validations | Non, conservés pour traçabilité |
-| `tests/` | Tests numériques et interface | Non, utiles au développement |
-| `tests/validation/` | Scripts de reproduction des audits et benchmarks | Non |
-| `docs/guides/` | Guides d'installation FR/EN | Non à l'exécution |
-| `docs/reports/` | Rapports SPICE/FEM et KLU | Non |
-| `docs/reference/` | Copie lisible de l'application | Non |
-| `celldemo_Statistics/`, `examples/` | Données et étude d'exemple | Non, sauf utilisation de ces exemples |
+### The window
 
-Les nouveaux fichiers `src/assembleTetAdmittance.m`, `src/seriesSlabImpedance.m`
-font partie du code de l'application : les conserver.
-L'ancien dossier `audit/` a été réparti dans les emplacements ci-dessus.
+Main tabs, left to right: **Biocad · File · Geometry & Mesh · Electrodes ·
+Materials · Study · Simulation · Validation · Parametric sweep**.
 
-Depuis la racine du dépôt, tests MATLAB :
-`addpath('src','utils','tests','tests/validation'); testNumerics; testStudyUI;`
-`validate_simulation` reproduit le contrôle de l'étude de référence.
+All results are in the **Simulation** tab, as views:
 
-## Updates
+| View | Shows | Folder |
+|---|---|---|
+| SPICE, FEM, ANA | One method: \|Z\| (Ω, log scale), phase, Nyquist, potential maps | *Simulation folder* header (Last simulation / Browse…) |
+| Comparison | SPICE, FEM and ANA of one run, gap to a reference method | same header |
+| Compare simulations | One method in two runs | its own two Browse… buttons |
+| Probe impedance | Between the electrodes (2-point) and between two COMSOL points (4-point) | its own Last run / Browse… |
 
-### Matériaux
+The header is hidden for the last two views, which choose their own folders
+and then use the full height. The window can be maximised: the Simulation
+views and the Parametric sweep tab grow with it.
 
-Dans l'onglet des matériaux, le milieu de culture est dans un panneau rose et la matrice extracellulaire dans un panneau bleu, chacun avec ses champs de conductivité et de permittivité. Le panneau bleu apparaît quand le modèle COMSOL contient un matériau nommé `Matrix`, `Extracellular matrix` ou `Matrice extracellulaire`. Pour `26_04_02_TiC_elec.mph`, ces matériaux correspondent à `mat3` et `mat4` ; les valeurs saisies sont appliquées au modèle en mémoire avant l'étude. Les champs historiques CM1 et CM2 restent utilisés en interne pour ces deux matériaux.
+Requirements: MATLAB R2026b, COMSOL 6.3 with LiveLink for MATLAB, Xyce
+under WSL with MPI (`docs/guides/*Installation_Guide*.pdf`). Parallel
+Computing Toolbox is optional.
 
-### Comparaison des résultats
+---
 
-L'onglet `Comparison` compare les impédances SPICE/Xyce (`*.cir.FD.csv`), FEM (`*.fem`) et ANA (`*.ana`) d'un même dossier de simulation. Il charge automatiquement la dernière étude de la session lorsque l'onglet est ouvert. `Last simulation` recharge cette étude ; `Browse...` permet de choisir un autre dossier. Il faut au moins deux méthodes disponibles pour calculer les écarts. La référence et le seuil de divergence sont modifiables ; les exports sont enregistrés dans le sous-dossier `comparison/` du dossier choisi.
+## Project structure
 
-
-### Xyce et analyse 3D
-
-Les études 3D à deux électrodes utilisent les matériaux réellement affectés
-aux domaines COMSOL et conservent les électrodes flottantes équipotentielles.
-Les champs sont quadratiques pour les géométries générales ; les empilements
-plans vérifiés gardent les éléments linéaires, exacts pour ce cas.
-
-Le réseau RC est réduit par projection passive. Sa réponse est contrôlée
-contre le réseau complet à **chaque fréquence demandée**, avec une tolérance
-relative de 0,05 %. Xyce résout ensuite le petit circuit RC équivalent avec
-un seul processus. Les réglages MPI restent utilisés pour les circuits complets.
-Les cartes de potentiel viennent du réseau spatial complet et sont conservées
-dans `*.fields.mat`, séparément des résultats Xyce du circuit réduit.
-
-FEM et SPICE utilisent le même maillage et la même liste de fréquences.
-Un maillage invalide est raffiné avant le calcul ; le maillage FEM n'est plus
-reconstruit avec d'autres réglages avant SPICE. Les coûts FEM, réduction et
-Xyce sont enregistrés séparément.
-
-### ANA : deux méthodes explicitement distinguées
-
-- **Couches planes vérifiées** : formule analytique exacte des couches en
-  série, avec exclusion des domaines d'électrodes idéales.
-- **TiC et géométries générales** : réponse **semi-analytique modale RC**,
-  calculée par une somme de termes `r/(s+p)`. Elle partage la discrétisation
-  spatiale de SPICE ; FEM reste la référence indépendante. L'interface et
-  `*.ana_status.json` indiquent cette distinction.
-
-L'ancienne plaque homogène obtenue par moyenne des matériaux n'est plus
-utilisée comme référence ANA. L'accord entre méthodes ne constitue pas,
-à lui seul, une étude de convergence du maillage vers le milieu continu.
-
-### Vérification
-
-Depuis la racine du dépôt, sans serveur COMSOL :
-```matlab
-addpath('src','utils','tests');
-testReducedNetwork;
-testQuadraticAssembly;
-testAnalyticalIO;
-testNumerics;
-testAssemblyEquivalence;
-testStudyUI;
-testImpedancePlots;
 ```
-Validation indépendante COMSOL/Xyce sur 73 fréquences (100 Hz à 10 GHz) :
-```matlab
-addpath('tests/validation');
-validateElectricalAgreement('TiC',9,9,2);
+M1-Project-2026-2027_v3/
+├── biocad.mlapp            Application (entry point). Adds Assets/, utils/, src/ to the path.
+├── README.md               This file
+├── .gitignore
+│
+├── src/                    Numerical engine: mesh → netlist, Xyce, FEM, ANA, post-processing
+├── utils/                  Interface modules (one file per tab) and the parametric-sweep engine
+├── Assets/                 Icons and images of the application
+│
+├── models/                 COMSOL models (.mph), flat: the code refers to them by name
+│   └── README.md           What each model contains and what it is used for
+│
+├── scripts/                Reproducible campaigns
+│   └── run_parametric_study.m   All simulations of the v3 report
+├── tests/                  Unit and interface tests
+│   ├── test_parametric_sweep.m  Sweep validation against closed-form impedances
+│   └── validation/         Audit and benchmark scripts (used by the Validation tab)
+│
+├── results/                Results kept as references (inputs of the reports)
+│   └── parametric_study/   Output of scripts/run_parametric_study.m
+├── simulation/             Default working store of the application (scratch, not versioned)
+│
+├── docs/
+│   ├── README.md           Documentation index
+│   ├── guides/             Installation (EN/FR), parametric sweep, Git workflow
+│   ├── reports/            Technical reports, incl. the v3 Word report
+│   ├── reference/          Readable copy of the code inside biocad.mlapp
+│   ├── notes/              Working notes (hand calculations)
+│   └── history/            Update history, previous README
+│
+├── data/celldemo_Statistics/   Imaris statistics example (cell import)
+└── examples/studies/           Saved example study
 ```
-Le niveau demandé 9 est raffiné si COMSOL ne peut pas produire un maillage
-électrique valide. Les fichiers MPH d'origine ne sont pas sauvegardés.
-Pour rejouer le circuit corrigé sur le maillage et les matériaux archivés de
-Case 3.2, avec sa référence FEM déjà calculée :
+
+**Rule of thumb.** Only `biocad.mlapp`, `src/`, `utils/`, `Assets/` and the
+model you use are needed to run BIOCAD. `simulation/` is scratch space;
+anything worth keeping goes to `results/` with a short README.
+
+Do **not** move `src/`, `utils/`, `Assets/`, `models/`, `simulation/` or
+`tests/validation/`: their locations are used by the application.
+
+---
+
+## Typical workflows
+
+**Single study** — Import a model, set materials, electrodes, frequencies and
+methods, press Run. Results: `simulation/<name>/` (SPICE `*.cir.FD.csv`,
+FEM `*.fem`, ANA `*.ana`, `run_params.json`). The Simulation tab shows
+|Z| in Ω (log scale), phase and Nyquist plots.
+
+**Parametric sweep** — Parametric sweep tab: pick up to three parameters
+(only those whose material exists in the model are offered; the grey hint
+shows the model's current value), type values (`0.5, 1, 2`, `0.5:0.5:2`,
+`lin(a,b,n)`, `log(a,b,n)`), choose grid or one-at-a-time, mesh level and
+name, press **Run sweep**. Guide: `docs/guides/PARAMETRIC_SWEEP.md`.
+
+From a script:
 ```matlab
-validateReducedSnapshot(fullfile(pwd,'simulation','validation', ...
-    'Case_3_2_level5_9ppd'),'Case_3_2');
+app = biocad;
+biocadLoadModel(app, fullfile('models', 'case_4_model.mph'));
+S = biocadParametricSweep('run', app, struct('name', 'my_sweep', ...
+    'parameters', struct('key', 'CM2_sigma', 'values', [0.5 1 2]), 'meshDensity', 9));
 ```
-Les sorties de validation sont distinctes des anciennes études utilisateur.
+
+**Reproduce the v3 campaign** (≈ 2 h 10 min on an 8-core laptop):
+```matlab
+addpath('scripts'); campaign = run_parametric_study();     % or (app, {'V','G'})
+```
+
+**Validate the sweep tool** (≈ 5 min): `addpath('tests'); test_parametric_sweep();`
+
+**Unit tests without COMSOL**:
+```matlab
+addpath('src', 'utils', 'tests');
+testReducedNetwork; testQuadraticAssembly; testAnalyticalIO; testNumerics;
+testAssemblyEquivalence; testStudyUI; testImpedancePlots;
+```
+
+---
+
+## Naming conventions in COMSOL (important)
+
+BIOCAD recognises materials and objects **by their label**:
+
+| COMSOL label (case, spaces, `_`, `-` ignored) | Role in BIOCAD |
+|---|---|
+| `Culture medium` (or `MilOrga`) | CM1 — culture medium |
+| `Matrix`, `Extracellular matrix`, `Matrice extracellulaire` | CM2 — central matrix |
+| `Double layer` | Electrical double layer (thin volume, εr = Cdl·e/ε0) |
+| anything containing `Electrode` | Electrodes |
+| points `pt3`, `pt4` (geometry) | Probes of the 4-point measurement |
+
+A material with another name keeps the values defined in COMSOL and cannot be
+swept.
+
+---
+
+## Versions
+
+| Folder | Content |
+|---|---|
+| `M1-Project-2026-2027` | Team repository (Git) |
+| `M1-Project-2026-2027_parametric_sweep` | v2: parametric sweep developed and validated |
+| `M1-Project-2026-2027_v3` | **This folder**: organised project, campaign and report |
+
+Detailed history: `docs/history/historique_updates_biocad.txt`.
+The technical notes of the previous README (Xyce reduction, ANA methods,
+MATLAB workers) are kept in `docs/history/README_v2_FR.md`.

@@ -17,6 +17,10 @@ function biocadMaterialUI(action, app)
                     app.CM2_conduct, app.CM2_permit);
             end
             syncOtherVolumeMaterials('refresh',app);
+            try
+                biocadSweepUI('refresh', app);   % sweep tab: only this model's materials
+            catch
+            end
         case 'apply'
             [mediumTag, matrixTag, doubleLayerTag] = materialTags(app.loadedModel.model);
             writeMaterial(app.loadedModel.model, doubleLayerTag, ...

@@ -1,0 +1,2 @@
+index,run,sigma_CM2_S_per_m,ok,seconds,xyce_seconds,fem_seconds,ana_seconds,mesh_nodes,measurement,message
+1,run_001,1.5,1,680.5044786,1.2066332,142.935045,0.0830662,5638,no probes: electrodes only,

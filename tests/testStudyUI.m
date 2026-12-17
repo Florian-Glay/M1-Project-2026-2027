@@ -1,5 +1,5 @@
-function testStudyUI
-root=fileparts(fileparts(mfilename('fullpath'))); addpath(fullfile(root,'utils'));
+function testStudyUI(outputImage)
+root=fileparts(fileparts(mfilename('fullpath'))); addpath(fullfile(root,'utils'),fullfile(root,'src'));
 % Isolated Study controls in the actual designer dimensions, no COMSOL needed.
 app.UIFigure=uifigure('Visible','off','Position',[100 100 950 740]);
 guard=onCleanup(@() delete(app.UIFigure)); %#ok<NASGU>
@@ -18,5 +18,25 @@ assert(isequal(app.TransportLatticeListBox.Items,{'SPICE'}));
 spinner=findall(app.RunStudy,'Tag','BiocadMPIProcesses');
 assert(strcmp(spinner.Visible,'on'));
 assert(biocadStudyUI('selection',app)==spinner.Value);
-fprintf('PASS: Study offers only standard SPICE with the existing MPI selection.\n');
+workers=findall(app.ToolsPanel_Plot_STUDY,'Tag','BiocadMATLABWorkers');
+capacity=biocadWorkerCapacity();
+assert(workers.Limits(2)==max(2,capacity.maximum));
+assert(strcmp(workers.Visible,'off') && workers.Value==1);
+mpiValue=spinner.Value;
+workers.Value=1;
+assert(biocadStudyUI('workerSelection',app)==1 && spinner.Value==mpiValue);
+if capacity.toolboxAvailable
+    workers.Value=capacity.maximum;
+    assert(biocadStudyUI('workerSelection',app)==1);
+end
+for ram=[16 32 64]
+    cap=biocadWorkerCapacity(ram*1024^3,32);
+    assert(cap.maximum==ram/8 && cap.budgetBytes==ram*1024^3/2);
+end
+assert(biocadWorkerCapacity(31.46*1024^3,16).maximum==4);
+% A UI already open before the update acquires the worker control on demand.
+delete(workers);
+assert(biocadStudyUI('workerSelection',app)>=1);
+if nargin>0, exportapp(app.UIFigure,outputImage); end
+fprintf('PASS: independent MPI/MATLAB selectors, 16/32/64 GiB RAM caps and saved selections.\n');
 end

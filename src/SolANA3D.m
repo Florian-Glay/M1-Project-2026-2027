@@ -5,7 +5,7 @@ p=double(fem_mesh_p); e=double(fem_mesh_e)+1; d=double(fem_mesh_t);
 tlm.sol.val=[]; tlm.sol.fre=[];
 status=struct('available',false,'method','planar layers','reason','');
 try
-    if tlm.conf.points~=2 || tlm.conf.Cell~=0
+    if ~ismember(tlm.conf.points,[2 4]) || tlm.conf.Cell~=0
         error('BIOCAD:AnalyticalGeometry','Exact 3D ANA requires two electrodes and no cell interfaces.');
     end
     if isfield(tlm.ind,'floatingElectrodeNodes') && ~isempty(tlm.ind.floatingElectrodeNodes)
@@ -83,6 +83,14 @@ frequencies=readStudyFrequencies(tlm.conf.Name);
 f=frequencies(:,2);
 Z=seriesSlabImpedance(f,lengths(keep),area, ...
     tlm.dom.sig(domains(keep)),tlm.dom.eps(domains(keep)));
+if tlm.conf.points==4
+    positions=sort([tlm.var.ptCoord.mesu1(axisIndex),tlm.var.ptCoord.mesu2(axisIndex)]);
+    bounds=min(p(axisIndex,:))+[0 cumsum(lengths)];
+    sections=max(0,min(bounds(2:end),positions(2))-max(bounds(1:end-1),positions(1)));
+    selected=keep & sections>0;
+    assert(any(selected),'BIOCAD:Probes','No material between the probe planes.');
+    Z=seriesSlabImpedance(f,sections(selected),area,tlm.dom.sig(domains(selected)),tlm.dom.eps(domains(selected)));
+end
 tl= [f,20*log10(abs(Z)),angle(Z)*180/pi];
 tlm.sol.fre=frequencies;
 tlm.sol.val=zeros(numel(f),8);

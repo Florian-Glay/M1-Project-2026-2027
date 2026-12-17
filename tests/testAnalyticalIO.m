@@ -81,6 +81,9 @@ probeRows = readBodeResults(fullfile('probe', 'reader_csv.ana'));
 assert(size(probeRows,1) == numel(f));
 probeExpected=5e-4./(area*(sigma(3)+1i*w*epsilon(3)));
 assert(max(abs(probeRows(:,2)-20*log10(abs(probeExpected))))<1e-10);
+probe.conf.points=4;
+fourPoint=SolANA3D(probe,model);
+assert(max(abs((fourPoint.sol.val(:,7)+1i*fourPoint.sol.val(:,8))./probeExpected-1))<1e-10);
 
 tlm.conf.Name = 'imported';
 tlm.var = struct();

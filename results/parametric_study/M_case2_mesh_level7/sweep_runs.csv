@@ -1,0 +1,2 @@
+index,run,Cdl_F_per_m2,epsr_DL_applied,ok,seconds,xyce_seconds,fem_seconds,ana_seconds,mesh_nodes,measurement,message
+1,run_001,0.1,112940.906737303,1,262.9224504,1.2278205,222.8477727,0.0689333,9413,no probes: electrodes only,

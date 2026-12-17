@@ -1,7 +1,22 @@
-function buildSimulationComparisonTab(app)
+function buildSimulationComparisonTab(app, action, varargin)
 % Independent comparison workspace: two folders, one common solver.
+% It is a view of the Simulation tab (Simulation > Compare simulations).
+%   buildSimulationComparisonTab(app)                          build the view
+%   buildSimulationComparisonTab(app,'load',dir1,dir2[,ref])   load two result
+%       folders; ref = 'SIM1' or 'SIM2' sets the reference simulation.
+    if nargin >= 2 && strcmp(action,'load')
+        tab = findall(app.MainTabGroup,'Tag','BiocadTwoSimulations');
+        if isempty(tab)
+            buildSimulationComparisonTab(app);
+            tab = findall(app.MainTabGroup,'Tag','BiocadTwoSimulations');
+        end
+        loader = getappdata(tab(1),'BiocadTwoSimulationsLoad');
+        loader(varargin{:});
+        return
+    end
     if ~isempty(findall(app.MainTabGroup,'Tag','BiocadTwoSimulations')), return; end
-    tab = uitab(app.MainTabGroup,'Title','Compare simulations','Tag','BiocadTwoSimulations');
+    tab = uitab(biocadSimulationUI('group',app),'Title','Compare simulations', ...
+        'Tag','BiocadTwoSimulations');
     layout = uigridlayout(tab,[2 2]);
     layout.RowHeight = {92,'1x'};
     layout.ColumnWidth = {255,'1x'};
@@ -52,12 +67,27 @@ function buildSimulationComparisonTab(app)
         'ColumnWidth',{150,'auto'}, ...
         'RowName',[]);
     loaded = {[],[]}; result = [];
+    setappdata(tab,'BiocadTwoSimulationsLoad',@loadFolders);
 
     function choose(index)
         start = char(app.settings.workingDir);
         if ~isfolder(start), start = pwd; end
         folder = uigetdir(start,sprintf('Select simulation %d',index));
         if isequal(folder,0), return; end
+        setFolder(index,folder);
+    end
+
+    function loadFolders(varargin)
+        % Used by the Validation tab: (dir1, dir2[, 'SIM1' | 'SIM2']).
+        if numel(varargin) >= 3 && any(strcmp(varargin{3},reference.ItemsData))
+            reference.Value = varargin{3};
+        end
+        for index = 1:min(2,numel(varargin))
+            setFolder(index,char(varargin{index}));
+        end
+    end
+
+    function setFolder(index,folder)
         loaded{index} = []; paths{index}.Text = folder; paths{index}.Tooltip = folder;
         clearPlots();
         try

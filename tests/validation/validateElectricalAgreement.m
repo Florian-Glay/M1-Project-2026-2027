@@ -1,4 +1,4 @@
-function validateElectricalAgreement(whichModel, level, pointsPerDecade, elementOrder, meshOverride)
+function validateElectricalAgreement(whichModel, level, pointsPerDecade, elementOrder, meshOverride, benchmarkWorkers)
 % Independent COMSOL / exported Xyce comparison on the same physical model.
 % Does not save or alter the shipped MPH files.
 if nargin<1, whichModel='TiC'; end
@@ -6,6 +6,7 @@ if nargin<2, level=3; end
 if nargin<3, pointsPerDecade=2; end
 if nargin<4, elementOrder=2; end
 if nargin<5, meshOverride=''; end
+if nargin<6, benchmarkWorkers=[]; end
 root=fileparts(fileparts(fileparts(mfilename('fullpath'))));
 addpath(fullfile(root,'src'),fullfile(root,'utils'));
 addpath('C:/Program Files/COMSOL/COMSOL63/Multiphysics/mli');
@@ -14,6 +15,8 @@ mphstart(port);
 serverGuard=onCleanup(@() com.comsol.model.util.ModelUtil.disconnect()); %#ok<NASGU>
 if strcmp(whichModel,'TiC')
     file='26_04_02_TiC_elec.mph'; meshTag='mesh3'; studyTag='std3';
+elseif strcmp(whichModel,'Case4')
+    file='case_4_model.mph'; meshTag='mesh1'; studyTag='std1';
 else
     file='case_3_2_model.mph'; meshTag='mesh1'; studyTag='std1';
 end
@@ -23,6 +26,10 @@ if ~isempty(meshOverride), folder=[folder '_' meshOverride]; end
 if ~isfolder(folder), mkdir(folder); end
 totalTimer=tic;
 model=mphload(fullfile(root,'models',file));
+if strcmp(whichModel,'Case4')
+    addpath(fullfile(root,'tests'));
+    testDomainTerminalMaterials(model);
+end
 model.component('comp1').geom('geom1').run();
 fprintf('Loaded %s; building mesh level %d\n',file,level);
 for effectiveLevel=level:-1:1
@@ -87,6 +94,10 @@ fprintf('MATERIALS\n'); disp(table((1:numel(tlm.dom.sig))',tlm.dom.sig',tlm.dom.
     'VariableNames',{'Domain','Sigma','Epsilon','Material'}));
 save(fullfile(folder,'input.mat'),'tlm','fem_mesh_p','fem_mesh_e','fem_mesh_t','fem_mesh_f','fem_mesh_f_entity');
 [tlm,~]=CalculRC3D(tlm,model);
+if ~isempty(benchmarkWorkers)
+    benchmarkRCWorkers(tlm,benchmarkWorkers,folder);
+    return
+end
 [tlm,~]=EcriNetList3Dnew(tlm,model);
 f=logspace(2,10,8*pointsPerDecade+1)';
 step=model.study(studyTag).feature('freq');

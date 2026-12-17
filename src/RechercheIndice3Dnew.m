@@ -33,6 +33,9 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % On récupère les coordonnées une seule fois pour gagner en vitesse
     scale = tlm.var.scale;
     tlm.conf.fourPoint = false; % Recompute for this run, never reuse old probes.
+    tlm.var.probeMessage = '';
+    tlm.ind = struct();
+    tlm.var.probes = [];
     selectedPair = isfield(tlm.conf, 'electrodeSelection') && ...
         isstruct(tlm.conf.electrodeSelection) && ...
         isfield(tlm.conf.electrodeSelection, 'sourceElectrode') && ...
@@ -54,11 +57,17 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     % Cette fonction interne trouve l'indice du nœud le plus proche d'une coordonnée [x;y;z]
     find_node = @(target) find_nearest_node(fem_mesh_p, target);
 
+    % tlm is global and survives from one study to the next: start the
+    % indices afresh, or a domain found in the previous model (for example
+    % the Case 4 "Matrix") is kept for a model that has none, and the
+    % analytical solution then uses the wrong slabs.
+    tlm.ind = struct();
+
     % Identification des points clés
     tlm.ind.pt.elec1 = find_node(coord_pt1); % Point sur l'électrode de masse
     tlm.ind.pt.elec2 = find_node(coord_pt2); % Point sur l'électrode terminale
 
-    end
+    end % Legacy point-based electrodes.
 
     % Resolve the COMSOL 3D selections and assign each domain its properties.
 
@@ -103,18 +112,36 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
     probeTags = {'pt3','pt4'};
     explicitProbes = isfield(tlm.conf,'probeTags');
     if explicitProbes, probeTags = tlm.conf.probeTags; end
+    if tlm.conf.points==4, probeTags={'pt3','pt4'}; explicitProbes=true; end
     if ~isempty(probeTags)
         assert(numel(probeTags)==2,'BIOCAD:Probes','Select exactly two probe points.');
         coords = [];
-        try
-            for k=1:2
-                coords(:,k)=double(model.component('comp1').geom('geom1').obj(char(probeTags{k})).getVertexCoord())*scale;
+        probeError = '';
+        for attempt=1:2
+            try
+                if attempt==2
+                    % The geometry objects of a freshly loaded or edited model may
+                    % not be available yet: build the geometry and read again.
+                    model.component('comp1').geom('geom1').run();
+                end
+                coords = [];
+                for k=1:2
+                    coords(:,k)=double(model.component('comp1').geom('geom1').obj(char(probeTags{k})).getVertexCoord())*scale;
+                end
+                probeError = '';
+                break
+            catch ME
+                coords=[];
+                probeError = ME.message;
             end
-        catch ME
+        end
+        if isempty(coords)
             if explicitProbes
-                error('BIOCAD:Probes','Cannot read the selected probes: %s',ME.message);
+                error('BIOCAD:Probes','Cannot read the probe points %s / %s: %s', ...
+                    char(probeTags{1}),char(probeTags{2}),probeError);
             end
-            coords=[];
+            tlm.var.probeMessage = sprintf('2-point: probe points %s / %s not readable (%s)', ...
+                char(probeTags{1}),char(probeTags{2}),probeError);
         end
         if ~isempty(coords)
             sourcePosition=fem_mesh_p(:,tlm.ind.pt.elec2);
@@ -127,14 +154,32 @@ function [tlm,model]=RechercheIndice3Dnew(tlm,model)
             tlm.var.probeTagSrc=char(probeTags{order(1)});
             tlm.var.probeTagRet=char(probeTags{order(2)});
             tlm.var.EcartementSonde=norm(probeSrc-probeRet);
+            tlm.var.probes=struct('high',probeSrc/scale,'low',probeRet/scale,'spacing',norm(probeSrc-probeRet));
             tlm.conf.fourPoint=true;
         end
     end
+    % Say which impedance this run computes (Command Window + Study report).
+    if tlm.conf.fourPoint
+        tlm.var.probeMessage = sprintf('4-point: between %s and %s (d = %g m)', ...
+            tlm.var.probeTagSrc, tlm.var.probeTagRet, tlm.var.EcartementSonde);
+    elseif ~isfield(tlm.var,'probeMessage') || isempty(tlm.var.probeMessage) || ...
+            ~startsWith(tlm.var.probeMessage,'2-point: probe points')
+        if isempty(probeTags)
+            tlm.var.probeMessage = '2-point: between the electrodes only (Simulation > Probe impedance set to "Electrodes only")';
+        else
+            tlm.var.probeMessage = '2-point: between the electrodes';
+        end
+    end
+    fprintf('\n\t . Measurement: %s', tlm.var.probeMessage);
 
     % COMSOL's material selections are authoritative. Display names must
     % never turn insulating glass/PDMS into conductive culture medium.
+    tiedDomains=[];
+    if ~isfield(tlm.conf,'idealElectrodes') || tlm.conf.idealElectrodes
+        tiedDomains=[tlm.ind.dom.elec1(:);tlm.ind.dom.elec2(:)];
+    end
     [tlm.dom.sig, tlm.dom.eps, tlm.dom.materialTags] = ...
-        readComsolDomainMaterials(model, fem_mesh_t);
+        readComsolDomainMaterials(model, fem_mesh_t, tiedDomains);
     optional = {'DoubleLayer','DoubleLayer'; 'Matrix','MilOrgb'; ...
         'PDMS','PDMS'; 'Glass','Glass'; 'Plastic Cap','Plastic_Cap'};
     for k=1:size(optional,1)

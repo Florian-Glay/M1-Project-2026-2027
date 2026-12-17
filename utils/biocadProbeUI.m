@@ -1,5 +1,6 @@
 function varargout = biocadProbeUI(action, app, varargin)
-% BIOCAD version 2 - "Probe impedance" tab.
+% BIOCAD - "Probe impedance" view of the Simulation tab
+% (Simulation > Probe impedance).
 % Actions: 'init', 'refreshPoints', 'apply', 'studyComplete'
     switch action
         case 'init'
@@ -27,7 +28,8 @@ function buildTab(app)
         return
     end
     METHODS = {'SPICE', 'FEM', 'ANA'};
-    tab = uitab(app.MainTabGroup, 'Title', 'Probe impedance', 'Tag', 'BiocadProbeTab');
+    tab = uitab(biocadSimulationUI('group', app), 'Title', 'Probe impedance', ...
+        'Tag', 'BiocadProbeTab');
     tab.BackgroundColor = [0.9412 0.9412 0.9412];
 
     main = uigridlayout(tab, [1 2]);
@@ -46,9 +48,12 @@ function buildTab(app)
 
     uilabel(g, 'Text', '1. Measurement points (before Run)', 'FontWeight', 'bold');
     h.mode = uidropdown(g, ...
-        'Items', {'Auto: pt3 / pt4 if they exist', '2-point: between the electrodes', ...
-                  '4-point: between two COMSOL points'}, ...
-        'ItemsData', {'auto', '2', '4'}, 'Value', '2', ...
+        'Items', {'Auto: electrodes + pt3 / pt4', ...
+                  'Electrodes only (no probes)', ...
+                  'Electrodes + 2 chosen points'}, ...
+        'ItemsData', {'auto', '2', '4'}, 'Value', 'auto', ...
+        'Tooltip', ['Auto and the last choice compute BOTH impedances: between the ' ...
+                    'electrodes and between the two probe points (4-point measurement).'], ...
         'ValueChangedFcn', @(~,~) updateInfo(app));
     uibutton(g, 'Text', 'Read points from COMSOL model', ...
         'ButtonPushedFcn', @(~,~) refreshPoints(app));
@@ -349,7 +354,12 @@ function loadFolder(app, folder, showTab)
     h.showElec.Enable = 'on';
     h.showProbe.Enable = onoff(~isempty(resP));
     h.showProbe.Value = ~isempty(resP);
-    if isempty(resP)
+    % Probe points of the loaded model that this run did not compute.
+    skipped = isempty(resP) && ~isempty(h.points) && ...
+        ~strncmpi(h.measurement, 'probes', 6);
+    if isempty(resP) && skipped
+        h.showProbe.Text = 'Between the probes (not computed in this run)';
+    elseif isempty(resP)
         h.showProbe.Text = 'Between the probes (no probe results)';
     else
         h.showProbe.Text = 'Between the probes';
@@ -377,9 +387,15 @@ function loadFolder(app, folder, showTab)
     end
     store(app, h);
     runComparison(app);
+    if skipped
+        h = handles(app);
+        h.status.Text = [h.status.Text ' The probes were not computed in this run: ' ...
+            'set menu 1 to "Auto" and run the study again.'];
+        store(app, h);
+    end
     if showTab
         tab = findall(app.MainTabGroup, 'Tag', 'BiocadProbeTab');
-        app.MainTabGroup.SelectedTab = tab(1);
+        biocadSimulationUI('show', app, tab(1));
     end
 end
 
@@ -712,14 +728,26 @@ function updateInfo(app)
     h.probeA.Enable = onoff(fourPoint);
     h.probeB.Enable = onoff(fourPoint);
     tags = {h.points.tag};
+    h.info.FontColor = [0.25 0.25 0.25];
     switch mode
         case '2'
-            h.info.Text = 'Z between the two electrodes (same as the original BIOCAD).';
+            if isempty(tags)
+                h.info.Text = 'Z between the two electrodes only (as in the original BIOCAD).';
+            else
+                % The model has probe points: say clearly that they are skipped.
+                h.info.Text = sprintf(['Electrodes only: %s will NOT be computed. ' ...
+                    'Choose Auto to get the probes too.'], strjoin(tags(1:min(2, end)), ' / '));
+                h.info.FontColor = [0.78 0.33 0];
+            end
         case 'auto'
             if all(ismember({'pt3', 'pt4'}, tags))
-                h.info.Text = 'pt3 and pt4 found: Z between pt3 and pt4 (4-point).';
+                h.info.Text = ['pt3 and pt4 found: the run gives Z between the electrodes ' ...
+                    'AND between pt3 and pt4.'];
+            elseif isempty(h.points)
+                h.info.Text = ['No pt3 / pt4 read yet: they are read again at Run. ' ...
+                    'Without them, Z between the electrodes only.'];
             else
-                h.info.Text = 'No pt3/pt4 read: Z between the electrodes (2-point).';
+                h.info.Text = 'No pt3 / pt4 in this model: Z between the electrodes only.';
             end
         case '4'
             a = h.probeA.Value; b = h.probeB.Value;
@@ -747,6 +775,13 @@ function applySelection(app)
     if isempty(h)
         return
     end
+    % Always read the points of the model that is loaded NOW, so the lists
+    % never belong to a previous model and are never empty on the first run.
+    try
+        refreshPoints(app);
+        h = handles(app);
+    catch
+    end
     switch h.mode.Value
         case 'auto'
             if isstruct(tlm) && isfield(tlm, 'conf') && isfield(tlm.conf, 'probeTags')
@@ -758,7 +793,7 @@ function applySelection(app)
             a = h.probeA.Value; b = h.probeB.Value;
             if isempty(a) || isempty(b)
                 error('BIOCAD:Probes', ['4-point mode: read the points from the COMSOL ' ...
-                    'model and choose probe A and probe B (Probe impedance tab).']);
+                    'model and choose probe A and probe B (Simulation > Probe impedance).']);
             end
             if strcmp(a, b)
                 error('BIOCAD:Probes', 'Probe A and probe B must be two different points.');

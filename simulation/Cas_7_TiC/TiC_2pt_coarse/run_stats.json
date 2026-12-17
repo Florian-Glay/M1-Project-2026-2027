@@ -1,0 +1,16 @@
+{
+  "mesh_level": 6,
+  "mesh_density_name": "Coarse",
+  "mesh_nodes": 5778,
+  "mesh_elements": 32124,
+  "mesh_seconds": 4.2288845,
+  "fem_dof": 44289,
+  "fem_seconds_solver": 47.7378667,
+  "fem_p1_dof": 5778,
+  "fem_p1_seconds_solver": 31.5011587,
+  "spice_nodes": 5591,
+  "spice_resistors": 38043,
+  "spice_capacitors": 38043,
+  "spice_seconds_setup": 3.3545863,
+  "spice_seconds_xyce": 22.224537
+}

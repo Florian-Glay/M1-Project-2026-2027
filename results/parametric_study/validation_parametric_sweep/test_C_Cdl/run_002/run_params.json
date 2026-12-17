@@ -1,0 +1,32 @@
+{
+  "source": "BIOCAD study",
+  "date": "2026-12-16 23:53:30",
+  "matlab": "2026b",
+  "model_file": "case_2_model.mph",
+  "model_path": "C:\\Users\\adele\\Desktop\\project M1 - git\\M1-Project-2026-2027_v3\\models\\case_2_model.mph",
+  "mesh_tag": "mesh1",
+  "mesh_density": 9,
+  "mesh_density_name": "Extremely coarse",
+  "mesh_nodes": 1001,
+  "mesh_elements": 4619,
+  "electrodes": 2,
+  "methods": [
+    "SPICE",
+    "FEM",
+    "ANA"
+  ],
+  "freq_min_Hz": 100,
+  "freq_max_Hz": 1.0E+10,
+  "freq_int_Hz": 100000,
+  "points_per_decade": 9,
+  "excitation": "voltage",
+  "voltage_V": 0.025,
+  "culture_medium": {
+    "sigma_S_per_m": 1.5,
+    "eps_r": 80
+  },
+  "double_layer": {
+    "sigma_S_per_m": 0,
+    "eps_r": 112940.90673730322
+  }
+}

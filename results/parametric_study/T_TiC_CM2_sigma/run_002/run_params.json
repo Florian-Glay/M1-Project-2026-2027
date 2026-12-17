@@ -1,0 +1,35 @@
+{
+  "source": "BIOCAD study",
+  "date": "2026-12-17 00:06:18",
+  "matlab": "2026b",
+  "model_file": "26_04_02_TiC_elec.mph",
+  "model_path": "C:\\Users\\adele\\Desktop\\project M1 - git\\M1-Project-2026-2027_v3\\models\\26_04_02_TiC_elec.mph",
+  "mesh_tag": "mesh3",
+  "mesh_density": 8,
+  "mesh_density_name": "Extra coarse",
+  "mesh_nodes": 1944,
+  "mesh_elements": 10298,
+  "electrodes": 2,
+  "methods": [
+    "SPICE",
+    "ANA"
+  ],
+  "freq_min_Hz": 100,
+  "freq_max_Hz": 1.0E+10,
+  "freq_int_Hz": 100000,
+  "points_per_decade": 9,
+  "excitation": "voltage",
+  "voltage_V": 0.025,
+  "culture_medium": {
+    "sigma_S_per_m": 1.5,
+    "eps_r": 80
+  },
+  "matrix": {
+    "sigma_S_per_m": 0.75,
+    "eps_r": 80
+  },
+  "double_layer": {
+    "sigma_S_per_m": 1E-12,
+    "eps_r": 1700
+  }
+}

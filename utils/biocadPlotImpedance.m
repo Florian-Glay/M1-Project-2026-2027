@@ -8,20 +8,20 @@ function biocadPlotImpedance(app, method, f, Z, studyFrequency)
     f=f(valid); Z=Z(valid);
     if isempty(f), return; end
     [f,order]=sort(f); Z=Z(order);
-    magnitude=20*log10(abs(Z)); phase=angle(Z)*180/pi;
+    magnitude=abs(Z); phase=angle(Z)*180/pi;   % |Z| in ohm (log axis)
     axesList={app.(['UIAxesMagnitude_Bode_' method]), ...
         app.(['UIAxesPhase_Bode_' method]),app.(['UIAxes_Nyquist_' method])};
     for k=1:3
         cla(axesList{k}); legend(axesList{k},'off');
         axesList{k}.NextPlot='replace';
     end
-    semilogx(axesList{1},f,magnitude,'LineWidth',1.4,'DisplayName',method);
+    loglog(axesList{1},f,magnitude,'LineWidth',1.4,'DisplayName',method);
     semilogx(axesList{2},f,phase,'LineWidth',1.4,'DisplayName',method);
     plot(axesList{3},real(Z),-imag(Z),'LineWidth',1.4,'DisplayName',method);
     title(axesList{1},[method ' - Impedance magnitude']);
     title(axesList{2},[method ' - Impedance phase']);
     title(axesList{3},[method ' - Nyquist']);
-    xlabel(axesList{1},'Frequency (Hz)'); ylabel(axesList{1},'Magnitude (dB re 1 ohm)');
+    xlabel(axesList{1},'Frequency (Hz)'); ylabel(axesList{1},'|Z| (\Omega)');
     xlabel(axesList{2},'Frequency (Hz)'); ylabel(axesList{2},'Phase (deg)');
     xlabel(axesList{3},'Re(Z) (ohm)'); ylabel(axesList{3},'-Im(Z) (ohm)');
     for k=1:3
@@ -94,7 +94,12 @@ function addFrequencyAnnotation(ax,x,y,label,direction,tag,drawLabel)
     else
         anchorX=x+0.08*xSpan*direction(1);
     end
-    anchorY=y+0.10*ySpan*direction(2);
+    if strcmp(ax.YScale,'log') && y>0 && all(yLimits>0)
+        % Same vertical offset as on a linear axis, in decades.
+        anchorY=y*10^(0.10*log10(yLimits(2)/yLimits(1))*direction(2));
+    else
+        anchorY=y+0.10*ySpan*direction(2);
+    end
 
     plot(ax,x,y,'k.','MarkerSize',13,'HandleVisibility','off','Tag',tag);
     if ~drawLabel

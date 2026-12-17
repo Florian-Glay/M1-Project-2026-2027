@@ -1,6 +1,8 @@
-function [sigma, epsilon, materialTags] = readComsolDomainMaterials(model, domains)
+function [sigma, epsilon, materialTags] = readComsolDomainMaterials(model, domains, tiedDomains)
 % Read the actual 3D material assignments, independently of display labels.
 % Boundary coatings are not volume materials and must not overwrite bulk.
+% Only explicitly tied domain terminals may omit a volume material.
+if nargin<3, tiedDomains=[]; end
 domains = unique(double(domains(:)));
 sigma = nan(1,max(domains)); epsilon = sigma;
 materialTags = strings(size(sigma));
@@ -43,6 +45,19 @@ for k=1:numel(features)
     if strcmp(char(feature.getString('epsilonr_mat')),'userdef')
         epsilon(assigned)=biocadMaterialScalar(model,feature.getStringArray('epsilonr'))*8.8541878128e-12;
     end
+end
+missing = domains(~isfinite(sigma(domains)) | ~isfinite(epsilon(domains)));
+for k=1:numel(features)
+    feature=physics.feature(char(features(k)));
+    if ~strcmp(char(feature.getType),'DomainTerminal') || ~feature.isActive(), continue; end
+    selection=mphgetselection(feature.selection);
+    if selection.dimension~=3, continue; end
+    assigned=intersect(missing,intersect(double(selection.entities(:)),double(tiedDomains(:))));
+    % These elements have no voltage drop after the equipotential constraint.
+    % Zero bulk admittance avoids inventing a conductivity or permittivity.
+    sigma(assigned)=0;
+    epsilon(assigned)=0;
+    materialTags(assigned)="ideal-terminal:"+features(k);
 end
 missing = domains(~isfinite(sigma(domains)) | ~isfinite(epsilon(domains)));
 if ~isempty(missing)

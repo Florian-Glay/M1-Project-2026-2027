@@ -1,0 +1,10 @@
+index,run,sigma_CM2_S_per_m,epsr_CM2,ok,seconds,xyce_seconds,fem_seconds,ana_seconds,mesh_nodes,measurement,message
+1,run_001,0.5,20,1,16.9726319,0.9655189,5.7583766,0.0312561,52,no probes: electrodes only,
+2,run_002,1,20,1,12.366622,0.7436584,5.4602376,0.0362178,52,no probes: electrodes only,
+3,run_003,2,20,1,12.4587365,0.8655375,5.6692703,0.0227153,52,no probes: electrodes only,
+4,run_004,0.5,80,1,11.9171786,0.9669261,5.425411,0.0284802,52,no probes: electrodes only,
+5,run_005,1,80,1,11.5099841,0.7523568,5.3439893,0.0344071,52,no probes: electrodes only,
+6,run_006,2,80,1,13.6306306,0.863347,6.5036131,0.0391042,52,no probes: electrodes only,
+7,run_007,0.5,320,1,12.5574413,0.7599457,5.2156039,0.0301676,52,no probes: electrodes only,
+8,run_008,1,320,1,12.6975983,0.867858,5.5077957,0.0268677,52,no probes: electrodes only,
+9,run_009,2,320,1,11.7435785,0.8592435,4.9301584,0.0249441,52,no probes: electrodes only,

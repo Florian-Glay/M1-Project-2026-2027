@@ -1,0 +1,6 @@
+index,run,Cdl_F_per_m2,epsr_DL_applied,ok,seconds,xyce_seconds,fem_seconds,ana_seconds,mesh_nodes,measurement,message
+1,run_001,0.025,28235.2266843258,1,25.8279491,2.3969572,12.6249605,0.1257398,995,probes pt3 and pt4 (d = 0.0005 m along x),
+2,run_002,0.05,56470.4533686516,1,26.11556,2.4931543,13.2635688,0.0825956,995,probes pt3 and pt4 (d = 0.0005 m along x),
+3,run_003,0.1,112940.906737303,1,24.8677254,2.3164397,13.1121907,0.0918696,995,probes pt3 and pt4 (d = 0.0005 m along x),
+4,run_004,0.2,225881.813474606,1,25.894514,2.4041545,13.2868576,0.0888889,995,probes pt3 and pt4 (d = 0.0005 m along x),
+5,run_005,0.4,451763.626949213,1,25.4238338,2.7305573,13.2911189,0.1163983,995,probes pt3 and pt4 (d = 0.0005 m along x),

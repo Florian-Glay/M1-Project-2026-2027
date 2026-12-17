@@ -1,0 +1,29 @@
+{
+  "mesh_elements": 119,
+  "mesh_nodes": 52,
+  "spice_element_order": 1,
+  "spice_nodes": 52,
+  "spice_resistors": 2,
+  "spice_capacitors": 2,
+  "spice_seconds_xyce": 0.7483448,
+  "spice_seconds_total": 3.2965264,
+  "reduced_order": 2,
+  "reduction_seconds": 0.0510582,
+  "network_sweep": {
+    "requested": 1,
+    "workers": 1,
+    "reason": "Small network: serial execution",
+    "memoryBudgetBytes": 8.589934592E+9,
+    "estimatedWorkerBytes": 4.294967296E+9,
+    "poolSeconds": 0.0001582,
+    "solveSeconds": 0.0030895,
+    "totalSeconds": 0.0494891
+  },
+  "modal_reduction_seconds": 0.000497,
+  "netlist_field_export_seconds": 0.0174641,
+  "reduction_max_error_percent": 1.7424992726979016E-13,
+  "fem_seconds_total": 6.5564212,
+  "fem_seconds_solver": 5.3781558,
+  "fem_dof": 178,
+  "ana_seconds": 0.0340496
+}

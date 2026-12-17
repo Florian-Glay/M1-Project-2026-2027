@@ -1,1 +1,13 @@
+# Large model kept locally only
 models/milieu_homogene_2_electrodes_extra_fin.mph
+
+# Working store of the application (scratch results)
+simulation/*
+!simulation/README.md
+
+# MATLAB / editor temporary files
+*.asv
+*.bak
+*.autosave
+slprj/
+*~

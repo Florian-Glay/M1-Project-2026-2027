@@ -203,6 +203,10 @@ function selectResultTab(app, title, fallbackTab)
                 'Title', title);
             if ~isempty(resultTab)
                 resultGroup(1).SelectedTab = resultTab(1);
+                try
+                    biocadSimulationUI('layout', app);   % folder header back on
+                catch
+                end
             end
         end
         return

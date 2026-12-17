@@ -45,6 +45,19 @@ function [tlm,model]=CalculRC3D(tlm,model)
     % The electrode's own R/C elements are kept: they carry no current once
     % both ends are tied, and they keep every node connected for Xyce.
     tlm.bulk.ties = electrodeTies(tlm, double(fem_mesh_e)+1, double(fem_mesh_t));
+    % A material-free terminal is valid only if all its vertices are tied.
+    if isfield(tlm.dom,'materialTags')
+        idealDomains=find(startsWith(tlm.dom.materialTags,'ideal-terminal:'));
+        for domain=idealDomains(:).'
+            nodes=unique(double(fem_mesh_e(:,fem_mesh_t==domain)))+1;
+            tied=false;
+            for k=1:numel(tlm.bulk.ties)
+                tied=tied || all(ismember(nodes,tlm.bulk.ties(k).nodes));
+            end
+            assert(tied,'BIOCAD:UntiedTerminal', ...
+                'Material-free terminal domain %d must be tied to one electrode potential.',domain);
+        end
+    end
     if isfield(tlm.ind,'floatingElectrodeNodes')
         for k=1:numel(tlm.ind.floatingElectrodeNodes)
             nodes=tlm.ind.floatingElectrodeNodes{k};

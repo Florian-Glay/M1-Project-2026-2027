@@ -1,0 +1,11 @@
+{
+  "materials": 1.3096704,
+  "connectivity": 0.0004282,
+  "assembly": 0.0109254,
+  "netlist": 0.8284214,
+  "solver": 0.9568877,
+  "total": 3.8289217,
+  "other": 0.72258860000000025,
+  "execution": "standard_mpi",
+  "workers": 8
+}
