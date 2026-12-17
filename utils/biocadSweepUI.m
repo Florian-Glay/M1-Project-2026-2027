@@ -11,7 +11,6 @@ function varargout = biocadSweepUI(action, app, varargin)
     switch action
         case 'init'
             buildTab(app);
-            biocadResizableWindow(app);   % lets the BIOCAD window be resized / maximized
         case 'refresh'
             refreshParameters(app);
         case 'parse'
