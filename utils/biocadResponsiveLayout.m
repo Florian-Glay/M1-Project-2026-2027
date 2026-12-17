@@ -10,15 +10,17 @@ function biocadResponsiveLayout(action, app)
             cancelResizeTimer(app.UIFigure);
             cancelBackgroundTimer(app.UIFigure);
             disableNativeAutoResize(app.UIFigure);
-            % Normalize the main tab group before taking the reference
-            % snapshot.  Otherwise the first resize pass can use the
-            % pre-normalized pixel rectangle and leave nested views offset.
+            % Synchronize the main tab group before taking the reference
+            % snapshot so nested views start from the current figure size.
             enableNativeMainTab(app);
             state = captureTree(app.UIFigure);
             setappdata(app.UIFigure, 'BiocadResponsiveLayout', state);
             setappdata(app.UIFigure, 'BiocadResponsivePending', false);
             setappdata(app.UIFigure, 'BiocadResponsiveBusy', false);
             app.UIFigure.SizeChangedFcn = @(~,~) biocadResponsiveLayout('request', app);
+            % Apply the layout once immediately.  A maximized App Designer
+            % window may not emit a SizeChanged event after startup.
+            biocadResponsiveLayout('resize', app);
             try
                 oldListener = getappdata(app.UIFigure, 'BiocadResponsiveTabListener');
                 if ~isempty(oldListener) && isvalid(oldListener), delete(oldListener); end
@@ -51,6 +53,13 @@ function biocadResponsiveLayout(action, app)
             % resize gesture.  Debounce those notifications and apply only
             % the last size, so controls never visibly chase intermediate
             % dimensions.
+            % The sweep tab is grid-based, so its inexpensive layout pass
+            % can run immediately while the legacy pages remain debounced.
+            enableNativeMainTab(app);
+            try
+                biocadSweepUI('layout', app);
+            catch
+            end
             requestResize(app);
         case 'resize'
             if ~isvalid(app.UIFigure), return, end
@@ -91,6 +100,10 @@ function biocadResponsiveLayout(action, app)
             % of visible corrective movement.
             applyItems(app, state.items, activeItems, sx, sy, hasTabGroup);
             applySemanticLayout(app, selectedTab);
+            try
+                biocadSweepUI('layout', app);
+            catch
+            end
             % Paint the active page before hidden-page work is allowed to
             % run; otherwise the user sees the resize in several stages.
             drawnow nocallbacks
@@ -98,6 +111,14 @@ function biocadResponsiveLayout(action, app)
                 sx, sy, hasTabGroup);
         case 'background'
             runBackgroundResize(app);
+        case 'environment'
+            % Environment status is rebuilt dynamically by Refresh and is
+            % not present in the captured control tree.  Lay out only the
+            % home page immediately, even when another page is selected.
+            if hasAppField(app, 'BiocadTab')
+                applySemanticLayout(app, app.BiocadTab);
+                drawnow nocallbacks
+            end
     end
 end
 
@@ -250,11 +271,21 @@ function applySemanticLayout(app, selectedTab)
       try
         panel = app.RunStudy;
         w = panel.Position(3); h = panel.Position(4);
-        setPos(app.RunStudyLabel, [max(8,(min(w,220)-150)/2) h-30 150 22]);
-        setPos(app.FigCheckBox, [18 h-60 44 22]);
-        setPos(app.LogCheckBox, [108 h-60 44 22]);
-        setPos(app.PreviewallButton, [12 18 74 43]);
-        setPos(app.RunButton, [95 18 53 43]);
+        % Keep the checkboxes and their buttons on the same two columns.
+        % Previously their x positions differed, which made Preview/Run
+        % look shifted relative to Fig/Log after resizing.
+        leftX = 18;
+        rightX = 108;
+        previewW = 74;
+        runW = 53;
+        groupRight = rightX + runW;
+        titleW = 150;
+        titleX = max(8, (leftX + groupRight - titleW) / 2);
+        setPos(app.RunStudyLabel, [titleX h-30 titleW 22]);
+        setPos(app.FigCheckBox, [leftX h-60 44 22]);
+        setPos(app.LogCheckBox, [rightX h-60 44 22]);
+        setPos(app.PreviewallButton, [leftX 18 previewW 43]);
+        setPos(app.RunButton, [rightX 18 runW 43]);
         title = findall(panel, 'Tag', 'BiocadMPITitle');
         spin = findall(panel, 'Tag', 'BiocadMPIProcesses');
         lim = findall(panel, 'Tag', 'BiocadMPILimitLabel');
@@ -296,9 +327,11 @@ function applySemanticLayout(app, selectedTab)
             % The diagnostics panel is recreated by Refresh, so it may not
             % have been present during install.
             disableNativeAutoResize(env(1));
-            ep = env(1).Position;
-            envW = min(max(ep(3), 420), max(300, W-30));
-            envH = min(max(ep(4), 130), max(130, H*0.28));
+            % Do not use the current rectangle as a new reference: native
+            % auto-resize may already have distorted it after Refresh.
+            % The panel is created at this stable design size.
+            envW = min(588, max(300, W-30));
+            envH = min(130, max(90, H*0.28));
             envY = 20 + storeH + 28;
             menuBottom = max(0, H-mp(4));
             if envY + envH > menuBottom - 20
@@ -345,6 +378,14 @@ function tf = isAppTabSelected(app, fieldName, selectedTab)
     end
 end
 
+function tf = hasAppField(app, fieldName)
+    if isstruct(app)
+        tf = isfield(app, fieldName);
+    else
+        tf = isprop(app, fieldName);
+    end
+end
+
 function layoutEnvironmentPanel(panel)
     % This panel is recreated by Refresh and therefore is not part of the
     % original capture tree.  Lay out its small set of children explicitly.
@@ -383,6 +424,14 @@ function disableNativeAutoResize(root)
     % That native pass races with our deterministic pass and is the source
     % of the visible two-step deformation during a single drag.
     try
+        % The sweep tab is composed of native grid layouts.  Its tab-level
+        % auto-resize must stay enabled so the grid receives the new page
+        % size immediately when the figure is reduced.
+        if isa(root, 'matlab.ui.container.Tab') && ...
+                strcmp(string(root.Tag), 'BiocadSweepTab')
+            root.AutoResizeChildren = 'on';
+            return
+        end
         % TabGroup must retain native page sizing; only its descendants
         % (panels and controls) are owned by this layout pass.
         if ~isa(root, 'matlab.ui.container.TabGroup') && ...

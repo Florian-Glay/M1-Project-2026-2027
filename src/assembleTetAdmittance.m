@@ -10,6 +10,11 @@ assert(all(domains>=1 & domains==fix(domains)) && ...
     all(domains<=numel(sigma)) && all(domains<=numel(epsilon)), 'Invalid material domains.');
 assert(all(isfinite(sigma(domains))) && all(sigma(domains)>=0) && ...
     all(isfinite(epsilon(domains))) && all(epsilon(domains)>=0), 'Invalid material properties.');
+[elements,domains,bad] = filterDegenerateTets(p,elements,domains);
+nt = size(elements,2);
+if any(bad)
+    assert(nt>0,'BIOCAD:DegenerateTet','No valid electrical tetrahedra remain.');
+end
 % Six off-diagonal entries per tet, vectorized in bounded batches.
 % Diagonals follow from partition of unity (sum grad Ni = 0).
 ii=zeros(6*nt,1); jj=ii; gg=ii; cc=ii;
@@ -20,10 +25,6 @@ for first=1:50000:nt
     b=p(:,nodes(3,:))-p(:,nodes(1,:));
     c=p(:,nodes(4,:))-p(:,nodes(1,:));
     bc=cross(b,c,1); determinant=sum(a.*bc,1);
-    scale=sqrt(sum(a.^2,1).*sum(b.^2,1).*sum(c.^2,1));
-    if any(~isfinite(determinant) | abs(determinant)<=1e-14*scale)
-        error('BIOCAD:DegenerateTet','Degenerate tetrahedron in batch starting at %d.',first);
-    end
     grad=cell(1,4);
     grad{2}=bc./determinant;
     grad{3}=cross(c,a,1)./determinant;
